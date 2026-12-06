@@ -35,3 +35,6 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# aptgame 데이터 갱신 중간 파일
+tools/aptgame/*.json
