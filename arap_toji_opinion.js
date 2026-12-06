@@ -37,6 +37,13 @@ function tradeScopeText(zones,tradeDate,baseDate){
   var name=urban?'도시지역 외 토지를 포함하는 토지로서':k.length===1?k[0]+' 내 토지로서':'도시지역 외 토지로서';
   return scope(name,5);
 }
+// 화면 미리 보기(토지건물.html gaReasonNote) — 의견서 양식 「2) 거래사례의 선정 및 그 이유」 문장 그대로. 채택 사례가 없으면 null.
+function tradeReasonText(){
+  if(typeof TRADES==='undefined'||typeof GA==='undefined'||!TRADES[GA.idx])return null;
+  var scope=tradeScopeText(null,TRADES[GA.idx].date,val('base_gijun')),m=scope.match(/(\d)년을 초과한$/);
+  return {over:!!m,years:m?+m[1]:0,text:'본건은 '+scope+' 거래사례 중 본건의 용도지역, 이용상황, 지리적 접근성, 가치형성요인의 유사성 등을 고려하여 본건과 비교하기에 적정하다고 판단되는 거래사례#'+tNo(GA.idx)+'을 선정하였음.'};
+}
+window.tradeReasonText=tradeReasonText;
 function factors(prefix,values){
   var m={};['가로','접근','환경','획지','행정','기타'].forEach(function(k,i){m[prefix+'_'+k]=fixed(num(values[i]),2);});return m;
 }
