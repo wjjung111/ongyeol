@@ -14,7 +14,7 @@ function unzip(buf){const out={},zlib=require('zlib');let e=buf.length-22;while(
 const textOf=f=>{const z=unzip(fs.readFileSync(f));const x=Object.keys(z).filter(n=>/section\d+\.xml$/.test(n)).map(n=>z[n].toString('utf8')).join('');
   return {x,t:x.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g,'').replace(/<\/hp:p>/g,' ').replace(/<[^>]+>/g,'').replace(/\s+/g,' ')};};
 const server=http.createServer((req,res)=>{const f=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
+  res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
 const units=[['1','101','67.88','근린생활시설'],['2','201','121.92','근린생활시설'],['3','301','56.16','다세대주택'],['3','302','62.90','다세대주택'],['4','401','51.02','다세대주택'],['4','402','55.96','다세대주택'],['5','501','100.86','다세대주택']];
 const ov={caseNo:'TESTMULTI',client:'검증 의뢰인',owner:'검증 소유자',jibun:'서울특별시 강동구 성내동 420-5',kind:'근린생활시설 및 다세대주택',mainUse:'근린생활시설 및 다세대주택',
   structure:'철근콘크리트구조',floors:'5/0',approvalDate:'2003.07.09',nearDesc:"지하철5호선 '둔촌동역' 북서측",extWall:'몰탈위 페인팅 마감',windowType:'샷시 창호',toiceRaw:{'420-5':'제2종일반주거지역'},

@@ -16,7 +16,7 @@ function unzip(buf){const out={},zlib=require('zlib');let e=buf.length-22;while(
 const secText=z=>{const x=Object.keys(z).filter(n=>/section\d+\.xml$/.test(n)).map(n=>z[n].toString('utf8')).join('');
   return {x,t:x.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g,'').replace(/<\/hp:p>/g,' ').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/[ ]+/g,' ')};};
 const server=http.createServer((req,res)=>{const f=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!f.startsWith(root)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript':'application/octet-stream');fs.createReadStream(f).pipe(res);});
+  res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript':'application/octet-stream');fs.createReadStream(f).pipe(res);});
 
 // 의견서 고정 문구 — 고친 뒤 / 고치기 전
 const OPIN_NEW=['기법을 적용하여 감정평가하였음.','「감정평가에 관한 규칙」 제9조에 의거','같은 감정평가방법을 적용함.','“거래사례비교법”','“원가법”','“수익환원법”','구분소유권 감정평가 시 대상의',

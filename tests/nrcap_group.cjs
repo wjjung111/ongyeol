@@ -15,7 +15,7 @@ const INJECT=`;(function(){var C=window.ARAP_INDEX_DATA.capReturn;var R=["서울
 const STRIP=`;(function(){var C=window.ARAP_INDEX_DATA.capReturn;Object.keys(C.types).forEach(function(k){delete C.types[k].group;});})();`;
 const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.split('?')[0]);const f=path.join(root,n.slice(1));
   if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');
+  res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');
   let body=fs.readFileSync(f);if(n==='/arap_index_data.js')body=body.toString()+(withGroup?INJECT:STRIP);res.end(body);});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL||undefined});try{

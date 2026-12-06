@@ -5,7 +5,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{const f=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
+  res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
 const H='상세물건번호\t시군구\t소재지\t지번\t상세물건구분\t지목\t용도지역\t기타주소\t거래시점\t전체면적\t전용면적\t물건금액\t단가\t사용승인일자';
 const TSV=[H,
   '1\t서울특별시 강동구\t 성내동\t501-6\t건물\t대\t제2종일반주거지역\t이스트리버빌 203호\t2026-08-21\t47.02\t47.02\t520,000,000\t11,059,123\t2023-12-20',

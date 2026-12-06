@@ -4,7 +4,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{const f=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
+  res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
 const TSV=['소재지\t지번\t기타주소\t거래시점\t전용면적\t물건금액\t단가\t사용승인일자',
   '신천동\t17\t파크리오 316동 1303호\t2026.02.27\t59.86\t2,185,000,000\t36,501,837\t2008-08-29',
   '신천동\t17\t파크리오 120동 601호\t2025.12.11\t59.95\t2,580,000,000\t43,035,863\t2008-08-29'].join('\n');

@@ -6,7 +6,7 @@ const fs=require('fs'),path=require('path'),http=require('http'),assert=require(
 const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.split('?')[0]);const f=path.join(root,n);
   if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript':'application/octet-stream');fs.createReadStream(f).pipe(res);});
+  res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript':'application/octet-stream');fs.createReadStream(f).pipe(res);});
 const PNU='1165010600113440000';
 const hub=(arr,page,total)=>({response:{header:{resultCode:'00',resultMsg:'NORMAL SERVICE'},body:{items:{item:arr},numOfRows:200,pageNo:page||1,totalCount:total==null?arr.length:total}}});
 const T=(dong,extra)=>Object.assign({regstrGbCdNm:'집합',regstrKindCdNm:'표제부',mainAtchGbCdNm:'주건축물',platPlc:'서울특별시 서초구 방배동 1344번지 외 3필지',newPlatPlc:'서울특별시 서초구 서초대로1길 30',bldNm:'방배1차현대아파트',dongNm:dong,mainPurpsCdNm:'공동주택',etcPurps:'아파트',strctCdNm:'철근콘크리트구조',etcStrct:'',roofCdNm:'(철근)콘크리트',etcRoof:'',useAprDay:'19870512',grndFlrCnt:'13',ugrndFlrCnt:'1',totArea:'8123.45',platArea:'24658',hhldCnt:'96'},extra||{});

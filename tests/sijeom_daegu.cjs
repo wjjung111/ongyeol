@@ -35,7 +35,7 @@ for(const f of ['s3r86w8a.html','입주권.html']){
 
 // ② 시점수정 계산기
 const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.split('?')[0]);
-  res.setHeader('Content-Type',n.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8');
+  res.setHeader('Content-Type',n.endsWith('.css')?'text/css; charset=utf-8':n.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8');
   const f=path.join(root,n.slice(1));if(!fs.existsSync(f)){res.statusCode=404;return res.end();}
   let body=fs.readFileSync(f);if(n==='/arap_index_data.js')body=body.toString()+PATCH;res.end(body);});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
