@@ -1,4 +1,4 @@
-// 시점수정 계산기(qogabmpx.html) 주거용 지역 = 표 목록(2026-10-29, 종전 ①②③ 3단 드롭다운 대체 — 토지 탭·집건 앱과 같은 방식).
+// 시점수정 계산기(arm_시점수정.html) 주거용 지역 = 표 목록(2026-10-29, 종전 ①②③ 3단 드롭다운 대체 — 토지 탭·집건 앱과 같은 방식).
 // 확인: 지역1~지역4 표(서울 맨 앞, 윗단계 줄 먼저) · 검색 → 클릭 → 계산 · 경기 시 아래 구 · 연립/오피스텔은 아파트 지역 전부 보이되
 //       그 유형에 없는 줄은 회색, 「선택」 옆 실제 적용 지역 안내, 계산은 상위 지수 · 새로고침 뒤 선택 복원(선택 줄로 스크롤) ·
 //       옛 저장값(arap-sjidx-region) 그대로 · 비주거용 탭은 ①② 두 칸
@@ -15,7 +15,7 @@ const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGH
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
   await ctx.addInitScript(()=>{try{localStorage.setItem('arap-user-name','테스트');}catch(e){}});
   const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
-  const url=base+'/'+encodeURI('qogabmpx.html');
+  const url=base+'/'+encodeURI('arm_시점수정.html');
   await p.goto(url);await p.waitForSelector('#landRegBody tr[data-key]');
   const keys=()=>p.locator('#landRegBody tr[data-key]').evaluateAll(t=>t.map(x=>x.dataset.key));
   const pick=async(q,k)=>{await p.fill('#landRegQ',q);await p.click(`#landRegBody tr[data-key="${k}"]`);assert.equal(await p.inputValue('#region'),k);};

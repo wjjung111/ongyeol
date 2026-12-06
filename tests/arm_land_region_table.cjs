@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
     await ctx.addInitScript(()=>{try{localStorage.setItem('arap-user-name','테스트');}catch(e){}});
     const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
-    await p.goto(base+'/'+encodeURI('qogabmpx.html'));await p.waitForSelector('#tab-land');
+    await p.goto(base+'/'+encodeURI('arm_시점수정.html'));await p.waitForSelector('#tab-land');
     await p.click('#tab-land');await p.waitForSelector('#landRegBody tr[data-key]');
     assert.equal(await p.isVisible('#land-rtable'),true);assert.equal(await p.isVisible('#region'),false,'드롭다운 숨김');
     assert.deepEqual(await p.locator('#landRegHead th').allTextContents(),['지역1','지역2','지역3']);

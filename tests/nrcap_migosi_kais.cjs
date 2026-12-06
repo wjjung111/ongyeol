@@ -16,7 +16,7 @@ const CASES=[
   ["2025.08.01","2026.05.10","1.02516","(1+0.0058*61/92)*(1+0.0074)*(1+0.0089)*(1+0.0109*40/91)"],
 ];
 let n=0;
-for(const f of ['s3r86w8a.html','입주권.html','qogabmpx.html']){
+for(const f of ['s3r86w8a.html','입주권.html','arm_시점수정.html']){
   const src=fs.readFileSync(path.join(root,f),'utf8');
   const re=/const buildNrCapText=\(kind,region,tradeDate,baseDate\)=>\{[\s\S]*?\n\};/g;let m,k=0;
   while((m=re.exec(src))){k++;n++;

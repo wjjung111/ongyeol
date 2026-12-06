@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
     });
     await ctx.addInitScript(([n,f])=>{try{if(n)localStorage.setItem('arap-user-name',n);if(f)localStorage.setItem('arap-blk',f);}catch(e){}},[name||'',flag||'']);
     const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
-    await p.goto(base+'/'+encodeURI('qogabmpx.html'));await p.waitForSelector('#btn-calc',{state:'attached'});
+    await p.goto(base+'/'+encodeURI('arm_시점수정.html'));await p.waitForSelector('#btn-calc',{state:'attached'});
     await p.waitForTimeout(1200);
     return {ctx,p,logs,errs};
   }
