@@ -919,6 +919,8 @@
         <div class="card">
           <h2>비교 거래사례 채택</h2>
           <div class="tw" style="margin-top:7px"><table id="tblTradePick"></table></div>
+          <!-- 의견서 「2) 거래사례의 선정 및 그 이유」에 나갈 문장 미리 보기 — 채택 사례가 3년(도시지역 밖 5년)을 넘으면 초과 문장(2026-12-06) -->
+          <div class="note" id="gaReasonNote" style="display:none"></div>
         </div>
         <div class="card">
           <h2>개별요인 (필지별)</h2>
@@ -4288,7 +4290,17 @@ function gaPickCell(i){
     +'<option value=""'+(own?'':' selected')+'>선정'+(GA.idx>=0?'(#'+(GA.idx+1)+')':'')+'</option>'
     +list.map(function(x){return '<option value="'+x.j+'"'+(own&&x.j===k?' selected':'')+'>#'+(x.j+1)+'</option>';}).join('')+'</select></td>';
 }
+// 채택한 거래사례로 의견서에 나갈 선정 이유 문장을 채택 표 아래에 보여 준다(읽기만 — 문장은 arap_toji_opinion.js tradeReasonText).
+function gaReasonNote(){
+  var el=document.getElementById('gaReasonNote');if(!el)return;
+  var r=typeof tradeReasonText==='function'?tradeReasonText():null;
+  if(!r){el.style.display='none';el.textContent='';return;}
+  el.style.display='';el.style.background=r.over?'#fffbeb':'';el.style.borderColor=r.over?'#f59e0b':'';el.style.color=r.over?'#92400e':'';
+  el.setAttribute('data-over',r.over?'1':'0');
+  el.textContent='📄 의견서 선정 이유 — 「'+r.text+'」'+(r.over?'  ⚠️ 채택 사례가 기준시점에서 '+r.years+'년을 넘어 문장이 바뀝니다.':'');
+}
 function calcGeorae(){
+  gaReasonNote();
   var zm=zoneMode(),group=isLandGroup()&&!zm;
   // 쓰는 사례가 하나도 없으면 안내 — 필지별로 따로 고른 사례만 있어도 계산한다
   var anyCase=evalKeys().some(function(k){var L=rowObj(k);return !isOut(L)&&TRADES[gaCaseIdx(L)];});
