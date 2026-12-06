@@ -7,7 +7,7 @@ fs.mkdirSync(out,{recursive:true});
 const server=http.createServer((req,res)=>{
   const name=decodeURIComponent(req.url.split('?')[0]);
   const file=path.join(root,name);if(!file.startsWith(root)||!fs.existsSync(file)){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'text/javascript':'application/octet-stream');fs.createReadStream(file).pipe(res);
+  res.setHeader('Content-Type',file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'text/javascript':'application/octet-stream');fs.createReadStream(file).pipe(res);
 });
 // 토지 1필지 + 건물 2개 층(재조달원가 입력 완료)까지 채우고 저장까지 마친다.
 async function fixture(page){return page.evaluate(()=>{

@@ -41,7 +41,7 @@ const U=require('../arap_toji_upload.js');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{const f=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');fs.createReadStream(f).pipe(res);});
+  res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');fs.createReadStream(f).pipe(res);});
 const AI={caseNo:'HI261103-1001',client:'홍길동',baseDate:'2026.09.25',purpose:'상속',submitTo:'세무서 및 국세청',deskPrice:'2070000000',feeDownPayment:'1000000',feeSpecial:null,feeSpecialMode:'기준-하한',feeBasis:'하한',
   ownerLand:'홍길순',ownerBld:'홍길순',landParcels:[{addr:'경기도 안양시 동안구 관양동 1443-5',jimok:'대',area:'330.6'},{addr:'경기도 안양시 동안구 관양동 1443-6',jimok:'대',area:'50'}],
   roadAddr:'경기도 안양시 동안구 관악대로 1',bldRegText:'철근콘크리트구조\n(철근)콘크리트지붕 3층\n근린생활시설\n1층 100.5㎡\n2층 100.5㎡'};

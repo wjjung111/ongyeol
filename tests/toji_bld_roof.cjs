@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path'),http=require('http'),assert=require(
 const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.split('?')[0]);const f=path.join(root,n);
   if(!f.startsWith(root)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript':'application/octet-stream');
+  res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript':'application/octet-stream');
   fs.createReadStream(f).pipe(res);});
 const TITLE={strctCdNm:'벽돌구조',etcStrct:'벽돌구조',roofCdNm:'(철근)콘크리트',etcRoof:'평슬래브',mainPurpsCdNm:'단독주택',grndFlrCnt:'2',ugrndFlrCnt:'1',useAprDay:'19880907',newPlatPlc:'서울특별시 성동구 성덕정길 103-19'};
 const FLR=[{flrGbCd:'10',flrGbCdNm:'지하',flrNo:'1',flrNoNm:'지1층',strctCdNm:'벽돌구조',mainPurpsCdNm:'단독주택',etcPurps:'주택',area:'73.62',mainAtchGbCdNm:'주건축물'},

@@ -7,7 +7,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),http
 const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{const name=decodeURIComponent(req.url.split('?')[0]),file=path.join(root,name);
   if(!file.startsWith(root)||!fs.existsSync(file)){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'text/javascript':'application/octet-stream');fs.createReadStream(file).pipe(res);});
+  res.setHeader('Content-Type',file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'text/javascript':'application/octet-stream');fs.createReadStream(file).pipe(res);});
 const FL=[['나','1층','소매점','59.18','','평가외'],['나','1층','다가구주택(3가구)','138.28','','평가외'],['나','2층','다가구주택(4가구)','192.91','109.26',''],['나','3층','다가구주택(3가구)','184.66','53.55',''],
   ['가','1층','다가구주택(3가구)','190.89','54.63',''],['가','2층','다가구주택(3가구)','190.89','54.63',''],['가','3층','다가구주택(3가구)','190.89','','평가외'],
   ['다','1층','창고','100','','']];   // 다동은 전부 평가 → 한 줄
