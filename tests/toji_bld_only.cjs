@@ -43,7 +43,7 @@ async function check(page,bytesArr){return page.evaluate(async bytes=>{
     assert(await page.locator('#sd_landAmt').isHidden()&&await page.locator('#sd_landUnit').isHidden(),'사이드바 토지 숨김');
     assert(await page.locator('#sd_bldAmt').isVisible());
     assert(await page.locator('#btnFetchBld').isVisible(),'본건 건물 카드 보임');
-    assert.match(await page.locator('#mbTitle').textContent(),/EXACT 건물$/);
+    assert.match(await page.locator('#mbTitle').textContent(),/^🏞️ 건물$/);
     await page.evaluate(()=>{showTab('daesang');stepTab(1);});assert.equal(await page.evaluate(()=>CUR_TAB),'bld','다음 → 토지평가 건너뜀');
     await page.evaluate(()=>stepTab(-1));assert.equal(await page.evaluate(()=>CUR_TAB),'daesang','이전 → 토지평가 건너뜀');
     await page.evaluate(()=>{showTab('bld');stepTab(1);});assert.equal(await page.evaluate(()=>CUR_TAB),'final');

@@ -39,7 +39,7 @@ async function check(page,bytesArr){return page.evaluate(async bytes=>{
     assert.equal(await page.locator('#tabbtn-final').textContent(),'3. 평가액 결정·청구서');
     assert.equal(await page.locator('#tabbtn-cheonggu').count(),0,'청구서는 평가액 결정 화면 안');
     assert(await page.locator('#sd_bldAmt').isHidden());assert(await page.locator('#btnFetchBld').isHidden(),'본건 건물 카드 숨김');
-    assert.match(await page.locator('#mbTitle').textContent(),/EXACT 토지$/);
+    assert.match(await page.locator('#mbTitle').textContent(),/^🏞️ 토지$/);
     await page.evaluate(()=>showTab('yohang'));assert(await page.locator('.y-bld').isHidden(),'요항표 Ⅲ 숨김');
     await page.evaluate(()=>{showTab('gyeoljeong');stepTab(1);});assert.equal(await page.evaluate(()=>CUR_TAB),'final','다음 → 건물평가 건너뜀');
     await page.evaluate(()=>stepTab(-1));assert.equal(await page.evaluate(()=>CUR_TAB),'gyeoljeong','이전 → 건물평가 건너뜀');

@@ -1,6 +1,6 @@
 // 토지건물 메모장 = 본문 맨 위 가로 띠(2026-12-06, 집합건물과 같은 모양) 검증
 // - 켤 때 접힘(한 줄: 「📝 메모 ▼」·개수·최근 글), 펼치면 왼쪽 입력칸 + 오른쪽 메모 카드 가로 배열
-// - 오른쪽 세로 칸·너비 손잡이 없음(본문이 화면 오른쪽 끝까지), 메모가 탁상가 줄·건 관리 바보다 위
+// - 오른쪽 세로 칸·너비 손잡이 없음(본문이 화면 오른쪽 끝까지), 메모가 요약 띠보다 위
 // PLAYWRIGHT_MODULE=/path/to/playwright node tests/toji_memo_top.cjs [캡처폴더]
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
@@ -20,11 +20,12 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     // 켤 때 접힘 + 한 줄 띠
     assert.ok(await page.evaluate(()=>document.getElementById('memoPanel').classList.contains('collapsed')),'켤 때 접힘');
     assert.equal(await page.textContent('#memoCnt'),'없음');
-    const g=await page.evaluate(()=>{const m=document.getElementById('memoPanel').getBoundingClientRect(),c=document.querySelector('.casebar').getBoundingClientRect(),
-      t=document.querySelector('.tabs').getBoundingClientRect(),sh=document.getElementById('mainShell'),cols=getComputedStyle(sh).gridTemplateColumns.split(' ').length;
+    // 2026-12-07 화면 틀 통일: 건 관리 바 → 요약 띠(.js-bar), 왼쪽 = 최근 평가서 띠 + 본문 한 칸(오른쪽 칸 없음)
+    const g=await page.evaluate(()=>{const m=document.getElementById('memoPanel').getBoundingClientRect(),c=document.querySelector('.js-bar').getBoundingClientRect(),
+      t=document.querySelector('.tabs').getBoundingClientRect(),sh=document.getElementById('mainShell'),cols=Array.from(sh.children).filter(e=>getComputedStyle(e).display!=='none').length;
       return {mTop:m.top,mH:m.height,mR:m.right,cTop:c.top,tR:t.right,cols,vw:innerWidth};});
-    assert.equal(g.cols,2,'오른쪽 메모 칸이 없어짐(2열)');
-    assert.ok(g.mTop<g.cTop,'메모 띠가 건 관리 바보다 위');
+    assert.equal(g.cols,2,'오른쪽 메모 칸이 없어짐(왼쪽 띠 + 본문 2칸)');
+    assert.ok(g.mTop<g.cTop,'메모 띠가 요약 띠보다 위');
     assert.ok(g.mH<40,'접으면 한 줄 높이: '+g.mH);
     assert.ok(g.vw-g.tR<30,'본문이 오른쪽 끝까지: '+(g.vw-g.tR));
     assert.equal(await page.$('#memoResize'),null,'너비 손잡이 없음');

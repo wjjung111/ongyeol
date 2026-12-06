@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Ongyeol — EXACT 토지건물 (개발중 v0.2)
+  Ongyeol — 토지건물 앱
   8단계: 1 대상물건 개요 / 2 토지평가(2-1 공시지가기준법·2-2 거래사례비교법·2-3 토지평가액 결정) /
          3 건물평가 / 4 토지건물 평가액 결정 / 5 위치도 / 6 요항표 / 7 감정평가서 다운로드 / 8 청구서 다운로드
   Copyright (c) 2026 정우진 감정평가사. All Rights Reserved.
@@ -10,45 +10,66 @@
 <meta charset="UTF-8">
 <script src="arap_storage.js"></script><!-- 저장공간 가득 참 대비: 임시 칸·옛 이전 버전을 비우고 다시 저장, 그래도 안 되면 빨간 띠+파일로 받기 -->
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>EXACT 토지건물</title>
+<title>토지건물</title>
+<link rel="stylesheet" href="arap_app.css"><!-- 집합건물과 같은 틀(색 토큰·최근 평가서·요약 띠·탭·배지·내려받기 전 확인) -->
 <style>
-  /* 집합건물 앱과 통일된 디자인 토큰 (C={pri:#1a2744,acc:#2563eb,bdr:#e2e5ea,hdr:#f0f2f5}) */
+  /* 집합건물 앱과 통일된 디자인 토큰 — 색은 arap_app.css의 --a-* (2026-12-07 화면 틀 통일) */
   *{box-sizing:border-box;margin:0;padding:0;}
-  body{background:#f5f6f8;font-family:'Malgun Gothic','맑은 고딕',sans-serif;color:#1a2744;font-size:13px;line-height:1.5;}
+  body{background:var(--a-bg);font-family:'Malgun Gothic','맑은 고딕',sans-serif;color:var(--a-pri);font-size:13px;line-height:1.5;}
   input:focus,textarea:focus,select:focus{outline:2px solid #2563eb!important;outline-offset:-1px;background:#eff6ff!important;}
   #mode-bar{position:sticky;top:0;z-index:9999;display:flex;gap:8px;align-items:center;padding:8px 14px;background:#0f172a;border-bottom:2px solid #334155;}
   #mode-bar .mb-title{color:#e2e8f0;font-weight:700;font-size:13px;margin-right:6px;}
   #mode-bar a.mb-home{cursor:pointer;border:1px solid #475569;background:#1e293b;color:#cbd5e1;font-size:13px;font-weight:600;padding:6px 12px;border-radius:6px;text-decoration:none;transition:all .12s;}
   #mode-bar a.mb-home:hover{border-color:#2563eb;color:#fff;}
-  #mode-bar .mb-tag{margin-left:auto;font-size:11px;color:#fbbf24;background:#422006;padding:3px 10px;border-radius:999px;font-weight:700;}
 
-  /* 좌측 패널은 화면 왼쪽에 바짝 — 가운데 정렬·최대폭 없이 전체 폭 사용 */
+  /* 화면 틀: 왼쪽 「최근 평가서」(.jr-rail, 232px) + 본문. 수동 붙여넣기 칸(아래 .shell)은 옛 2칸 그대로 */
   .shell{display:grid;grid-template-columns:186px minmax(0,1fr);gap:10px;margin:10px 0;padding:0 6px;align-items:start;}
-  .side{position:sticky;top:52px;background:#1a2744;border-radius:6px;padding:12px;color:#cbd5e1;}
-  .side h3{font-size:11px;color:#94a3b8;font-weight:600;margin:9px 0 2px;}
-  .side h3:first-child{margin-top:0;}
-  .side .v{font-size:13px;color:#fff;font-weight:700;word-break:break-all;}
-  .side .v.sm{font-size:12px;font-weight:600;color:#e2e8f0;}
-  .side .money{font-size:15px;color:#7dd3fc;}
-  .side hr{border:none;border-top:1px solid #334155;margin:9px 0;}
-  .sd-lands{max-height:42vh;overflow-y:auto;font-size:11px;color:#e2e8f0;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;}
-  .sd-lands .sl{padding:4px 0;border-top:1px dashed #334155;}
-  .sd-lands .sl:first-child{border-top:none;padding-top:0;}
-  .sd-lands .sl-a{font-size:12px;font-weight:700;color:#fff;}
-  .sd-lands .sl-n{display:inline-block;min-width:14px;color:#94a3b8;font-weight:600;}
-  .sd-lands .sl-p{color:#7dd3fc;font-weight:700;}
-  .side button{width:100%;background:#2563eb;color:#fff;border:none;border-radius:6px;padding:7px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;}
+  #mainShell{display:flex;align-items:flex-start;gap:0;margin:0;padding:0;--mb-h:50px;}
+  #mainShell>.main-col{flex:1;min-width:0;padding:10px 12px 10px 12px;}
+  #caseRail,#caseRailMin{position:sticky;top:var(--mb-h);height:calc(100vh - var(--mb-h));}
+  #caseRailMin,#mainShell.side-collapsed #caseRail{display:none;}
+  #mainShell.side-collapsed #caseRailMin{display:flex;}
+  #caseRail .btn{width:100%;font-size:12px;padding:6px 10px;}
+  #caseRail .btn.gh.on{background:var(--a-pri);border-color:var(--a-pri);color:#fff;}
+  .jr-q{width:100%;border:1px solid var(--a-line);border-radius:4px;padding:5px 8px;font:inherit;font-size:12px;background:#fff;}
+  .jr-list{display:flex;flex-direction:column;gap:2px;min-height:0;}
+  .rail-alt{display:none;}
+  #mainShell.side-collapsed .rail-alt{display:inline-block;}
+  .cl-btn.on{background:var(--a-pri)!important;border-color:var(--a-pri)!important;color:#fff!important;}
+
+  /* 요약 띠 — 토건만 쓰는 덧붙임(평가유형 칩·토지 정보 칸·저장 상태) */
+  .js-no:empty{display:none;}
+  .js-nm{word-break:keep-all;overflow-wrap:anywhere;}
+  .js-kind{font-size:11px;font-weight:700;padding:1px 7px;border-radius:4px;background:var(--a-bg);color:var(--a-ink2);border:1px solid var(--a-line);white-space:nowrap;}
+  .js-desk b{font-weight:700;}
+  .js-desk b.none{font-weight:400;color:var(--a-ink2);font-size:11.5px;}
+  .js-tools .btn{white-space:nowrap;}
+  #caseTag{display:none!important;}   /* 접수번호는 띠 맨 앞(.js-no)에 — 옛 태그는 값만 유지 */
+  /* 둘째 줄은 3칸 격자 — 기준시점 | 토지 정보(남는 폭) | 지금 결과(좁으면 안에서 줄바꿈). 새 줄로 떨어지지 않게 */
+  #sumBar .js-row{display:grid;grid-template-columns:auto minmax(200px,max-content) minmax(260px,1fr);align-items:start;}
+  #sumBar .js-row>.js-grp.res{justify-self:end;margin-left:0;}
+  .js-grp.js-lands{min-width:0;flex-wrap:nowrap;}
+  .js-grp.js-lands>b{flex-shrink:0;}
+  .sd-lands{flex:1;min-width:0;max-height:62px;overflow-y:auto;font-size:12px;color:var(--a-ink);line-height:1.5;}
+  .sd-lands .sl{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;}
+  .sd-lands .sl>div{min-width:0;}
+  .sd-lands .sl-a{font-weight:700;}
+  .sd-lands .sl-n{display:inline-block;min-width:14px;color:var(--a-ink2);font-weight:600;}
+  .sd-lands .sl-p{color:var(--a-acc);font-weight:600;}
+  .sd-lands .sl-m{color:var(--a-ink2);}
+  .js-grp.res{flex-wrap:wrap;justify-content:flex-start;align-items:baseline;gap:3px 14px;color:var(--a-ink);margin-bottom:0;}   /* 옛 .res(남색 결과 띠) 규칙이 섞이지 않게 */
+  .js-grp.res span span{font-size:inherit;font-weight:inherit;color:inherit;}
+  .js-float[hidden]{display:none;}
 
   .tabs{display:flex;gap:3px;margin-bottom:8px;flex-wrap:wrap;}
-  .tabs button{background:#e2e8f0;color:#888;padding:5px 12px;border-radius:16px;font-size:12px;font-weight:600;border:none;cursor:pointer;font-family:inherit;}
-  .tabs button.active{background:#1a2744;color:#fff;}
+  .ux-tab-grp{font-size:11px;font-weight:700;color:var(--a-ink2);margin:0 2px 0 1px;white-space:nowrap;}
   .tab{display:none;} .tab.active{display:block;}
 
   /* 요항표 입지조건: 문장 안에서 빈칸을 채우는 의견서 형태 */
   .y-location{font-size:13px;line-height:1.9;margin:12px 0 20px;}
   .y-location h4{font-size:13px;color:#1a2744;margin:18px 0 7px;}
   .y-location p{margin:0 0 8px;overflow-wrap:anywhere;}
-  .y-location input,.y-location select,.y-location textarea{box-sizing:border-box;border:1px solid #dce2e9;border-radius:4px;background:#fff;color:#1e293b;font:inherit;padding:6px 8px;}
+  .y-location input,.y-location select,.y-location textarea{box-sizing:border-box;border:1px solid #dce2e9;border-radius:4px;background:#fff;color:var(--a-ink);font:inherit;padding:6px 8px;}
   .y-location .y-inline{display:inline-block;width:19em;max-width:100%;margin:3px 2px;vertical-align:baseline;}
   .y-location .y-dong{width:12em;}
   .y-location .y-near{width:7em;padding:6px 4px;}
@@ -66,8 +87,8 @@
   .y-location input::placeholder,.y-location textarea::placeholder{color:#a0a7b2;opacity:1;}
   /* 그 밖의 사항(의견서 6항) 항목 목록 — 번호는 자리 순서로 자동(가·나·다…) */
   .etc-item{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px;}
-  .etc-item .lab{width:26px;flex-shrink:0;font-weight:700;font-size:13px;padding-top:6px;text-align:right;color:#1e293b;}
-  .etc-item textarea{flex:1;min-width:0;box-sizing:border-box;border:1px solid #dce2e9;border-radius:4px;background:#fff;color:#1e293b;font:inherit;font-size:12px;padding:5px 8px;line-height:1.6;resize:vertical;min-height:46px;}
+  .etc-item .lab{width:26px;flex-shrink:0;font-weight:700;font-size:13px;padding-top:6px;text-align:right;color:var(--a-ink);}
+  .etc-item textarea{flex:1;min-width:0;box-sizing:border-box;border:1px solid #dce2e9;border-radius:4px;background:#fff;color:var(--a-ink);font:inherit;font-size:12px;padding:5px 8px;line-height:1.6;resize:vertical;min-height:46px;}
   /* 사용자가 끼워 넣거나 고친 문구(양식 기본 문구가 아닌 것)는 빨간 글씨 — 다른 칸의 "직접 고친 값" 규칙과 같다 */
   .etc-item.user .lab,.etc-item.user textarea{color:#dc2626;font-weight:700;}
   .etc-item .ops{display:flex;flex-direction:column;gap:3px;flex-shrink:0;}
@@ -77,7 +98,7 @@
 
   /* 위치도 탭 */
   .lgd{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;}
-  .mapchk{font-size:12px;color:#475569;font-weight:600;cursor:pointer;user-select:none;}
+  .mapchk{font-size:12px;color:var(--a-ink2);font-weight:600;cursor:pointer;user-select:none;}
   .mapchk input{vertical-align:-2px;margin-right:3px;cursor:pointer;}
   /* 범례(본건·표준지·사례)는 체크박스를 글자 오른쪽에 둔다 — 색 점·이름·토글 순서 */
   .kindchk{color:#0f172a;}
@@ -86,9 +107,9 @@
   #mapMiss{margin-top:6px;font-size:12px;color:#b45309;}
   #mapMiss b{color:#92400e;}
 
-  .card{background:#fff;border:1px solid #e2e5ea;border-radius:6px;padding:11px 13px;margin-bottom:9px;}
-  .card h2{font-size:13px;font-weight:700;color:#1a2744;margin-bottom:7px;padding-bottom:5px;border-bottom:2px solid #1a2744;display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
-  .card h3{font-size:12px;font-weight:700;color:#334155;margin:9px 0 4px;}
+  .card{background:var(--a-card);border:1px solid var(--a-line);border-radius:var(--a-radius);padding:11px 13px;margin-bottom:9px;}
+  .card h2{font-size:13px;font-weight:700;color:var(--a-pri);margin-bottom:7px;padding-bottom:5px;border-bottom:2px solid var(--a-pri);display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+  .card h3{font-size:12px;font-weight:700;color:var(--a-ink);margin:9px 0 4px;}
   .lr{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;--sl:42%;}
   @media(min-width:1380px){.lr{grid-template-columns:minmax(0,42fr) minmax(0,58fr);}}
   .cols2{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;--sl:340px;}
@@ -107,7 +128,7 @@
   }
   .split-h{width:12px;margin-left:-6px;align-self:stretch;min-height:40px;cursor:col-resize;position:relative;z-index:2;touch-action:none;}
   .split-h::after{content:'';position:absolute;left:5px;top:0;bottom:0;width:2px;border-radius:2px;background:#e2e5ea;transition:background .12s;}
-  .split-h::before{content:'⋮';position:absolute;left:1px;right:1px;top:50%;transform:translateY(-50%);text-align:center;font-size:12px;line-height:1;color:#94a3b8;background:#fff;border:1px solid #e2e5ea;padding:5px 0;border-radius:5px;z-index:1;}
+  .split-h::before{content:'⋮';position:absolute;left:1px;right:1px;top:50%;transform:translateY(-50%);text-align:center;font-size:12px;line-height:1;color:var(--a-faint);background:#fff;border:1px solid #e2e5ea;padding:5px 0;border-radius:5px;z-index:1;}
   .split-h:hover::after,.split-h.on::after{background:#2563eb;}
   .split-h:hover::before,.split-h.on::before{color:#2563eb;}
   body.col-dragging{cursor:col-resize;user-select:none;-webkit-user-select:none;}
@@ -115,25 +136,25 @@
 
   table{border-collapse:collapse;width:100%;font-size:12px;background:#fff;}
   th,td{border:1px solid #cdd3dc;padding:4px 6px;text-align:center;}
-  th{background:#f0f2f5;font-size:11px;font-weight:600;color:#1a2744;white-space:nowrap;}
+  th{background:var(--a-hdr);font-size:11px;font-weight:600;color:var(--a-pri);white-space:nowrap;}
   th.rowh{background:#eef1f6;text-align:center;white-space:nowrap;}
   .tw{overflow-x:auto;}
   .fac-cap{margin:10px 0 4px;font-size:12px;font-weight:700;color:#0f2547}
   td input{width:100%;border:none;text-align:center;font:inherit;font-size:12px;padding:2px;background:transparent;}
   .grid2{display:grid;grid-template-columns:1fr;gap:5px 18px;}
   .fld{display:flex;align-items:center;gap:7px;margin-bottom:4px;}
-  .fld label{width:100px;flex-shrink:0;text-align:right;font-size:12px;color:#555;font-weight:600;}
+  .fld label{width:100px;flex-shrink:0;text-align:left;font-size:12px;color:var(--a-ink2);font-weight:600;}
   .fld input,.fld select,.box{flex:1;min-width:0;border:1px solid #e2e5ea;border-radius:3px;padding:4px 7px;font-size:12px;font-family:inherit;background:#fff;}
-  .fld input[readonly]{background:#f8fafc;color:#64748b;}
+  .fld input[readonly]{background:#f8fafc;color:var(--a-ink2);}
   /* 버튼 색 체계 (집합건물 BTN과 같은 규칙, 2026-09-28): 기본=주요(파랑) · .gh/.gray=보조(흰 바탕·회색 테두리) · 삭제=빨강 글씨 */
   .btn{background:#2563eb;color:#fff;border:1px solid #2563eb;border-radius:6px;padding:6px 14px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.06);transition:background .12s,border-color .12s,filter .12s;}
-  .btn:hover{filter:brightness(.95);} .btn:disabled{background:#e2e8f0;border-color:#e2e8f0;color:#94a3b8;cursor:not-allowed;box-shadow:none;filter:none;}
-  .btn.gh,.btn.gray{background:#fff;color:#1e293b;border:1px solid #cbd5e1;}
-  .btn.gh:disabled,.btn.gray:disabled{background:#f1f5f9;border-color:#e2e8f0;color:#94a3b8;}
+  .btn:hover{filter:brightness(.95);} .btn:disabled{background:#e2e8f0;border-color:#e2e8f0;color:var(--a-faint);cursor:not-allowed;box-shadow:none;filter:none;}
+  .btn.gh,.btn.gray{background:#fff;color:var(--a-ink);border:1px solid #cbd5e1;}
+  .btn.gh:disabled,.btn.gray:disabled{background:#f1f5f9;border-color:#e2e8f0;color:var(--a-faint);}
   .btn.sm{padding:3px 9px;font-size:11px;}
   .row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;}
-  .hint{color:#94a3b8;font-size:11px;}
-  .near-preview{margin:6px 0 0 108px;font-size:12px;color:#475569;line-height:1.5;}
+  .hint{color:var(--a-faint);font-size:11px;}
+  .near-preview{margin:6px 0 0 108px;font-size:12px;color:var(--a-ink2);line-height:1.5;}
   .near-preview b{color:#dc2626;font-weight:600;}
   .near-preview .warn{color:#b45309;}
   .audit-hint{margin-top:10px;padding:8px 12px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:8px;font-size:12px;color:#1e3a8a;line-height:1.6;}
@@ -141,18 +162,18 @@
   /* 2-2 탭 의견서 문단 칸(가중평균) */
   .gjtx{margin-top:12px;}
   .gjtx-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;}
-  .gjtx-hd b{font-size:12.5px;color:#334155;}
+  .gjtx-hd b{font-size:12.5px;color:var(--a-ink);}
   .gjtx-hd .btn{margin-left:auto;}
-  .gjtx-st{font-size:11px;padding:1px 7px;border-radius:9px;background:#f1f5f9;color:#64748b;white-space:nowrap;}
+  .gjtx-st{font-size:11px;padding:1px 7px;border-radius:9px;background:#f1f5f9;color:var(--a-ink2);white-space:nowrap;}
   .gjtx-st.own{background:#fef2f2;color:#dc2626;}
   .gjtx textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;font-size:12.5px;line-height:1.6;padding:8px 10px;overflow:hidden;}
-  .status{margin:6px 0 0;color:#555;min-height:14px;font-size:11px;}
+  .status{margin:6px 0 0;color:var(--a-ink2);min-height:14px;font-size:11px;}
   .status.err{color:#dc2626;font-weight:600;}
   /* 지가변동률 지역 표(시점수정 계산기·집건 시점수정 창과 같은 모양) */
   .jb-rt{margin-top:8px;}
   .jb-rt-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;font-size:12px;}
   .jb-rt-head input{font:inherit;font-size:12px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:3px;width:170px;}
-  .jb-rt-sel{color:#334155;} .jb-rt-sel b{color:#1e3a8a;}
+  .jb-rt-sel{color:var(--a-ink);} .jb-rt-sel b{color:#1e3a8a;}
   /* 지역 목록 접기(2026-11-30) — 접으면 검색칸·목록을 숨기고 「선택: 전북 > 군산시」만. 상태는 이 브라우저에 기억 */
   .jb-rt-fold{margin-left:auto;}
   .jb-rt.folded #jbRegQ,.jb-rt.folded .jb-rt-box{display:none;}
@@ -161,7 +182,7 @@
   .jb-rt-box th{position:sticky;top:0;z-index:1;background:#e2e8f0;padding:4px 6px;text-align:left;font-size:12px;font-weight:600;color:#1a2744;border:none;border-bottom:1px solid #cbd5e1;}
   .jb-rt-box td{padding:3px 6px;border:none;border-bottom:1px solid #f1f5f9;color:#0f172a;text-align:left;}
   .jb-rt-box tbody tr[data-key]{cursor:pointer;} .jb-rt-box tbody tr[data-key]:hover{background:#f1f5f9;}
-  .jb-rt-box tbody tr.on{background:#dbeafe;font-weight:700;} .jb-rt-box td.agg{color:#64748b;} .jb-rt-box td.msg{color:#94a3b8;cursor:default;}
+  .jb-rt-box tbody tr.on{background:#dbeafe;font-weight:700;} .jb-rt-box td.agg{color:var(--a-ink2);} .jb-rt-box td.msg{color:var(--a-faint);cursor:default;}
   .tablewrap,.tw{overflow-x:auto;}
 
   /* 값의 성격은 색 두 가지로만 구분한다 —
@@ -189,10 +210,10 @@
   /* 토지 평가구분 — 나눈 줄(구분평가·일부 평가외)은 연한 바탕, 평가외 줄은 회색 기울임 */
   #landTbl tr.land-sub td{background:#f8fafc;}
   #landTbl tr.land-sub td.jud-c{background:#fff9e6;}
-  tr.land-out td:first-child{color:#94a3b8;font-style:italic;}
-  td.out-c{color:#64748b;font-style:italic;text-align:center;}
+  tr.land-out td:first-child{color:var(--a-faint);font-style:italic;}
+  td.out-c{color:var(--a-ink2);font-style:italic;text-align:center;}
   /* 건물 층 평가외(2026-12-01) — 회색 기울임 */
-  #bldBody tr.bld-out td input{color:#94a3b8;font-style:italic;background:#f8fafc;}
+  #bldBody tr.bld-out td input{color:var(--a-faint);font-style:italic;background:#f8fafc;}
   #bldBody select.bld-ev{font-size:12px;padding:2px 4px;}
   /* 건물 층 묶기 — 같은 글자끼리 재조달원가·내용연수를 공유. 묶음마다 왼쪽 색 띠 */
   td.grpsel{padding:2px;width:46px;}
@@ -210,7 +231,7 @@
   .chk-ok{display:block;font-size:10px;line-height:1.25;color:#15803d;white-space:nowrap;}
   .chk-e{display:block;font-size:10px;line-height:1.25;color:#b91c1c;white-space:nowrap;}
   /* 의견서 표시 — 끈 사례(의견서·위치도에서 빠짐)는 열·행을 흐리게 */
-  td.op-c{text-align:center;white-space:nowrap;font-size:11px;color:#334155;}
+  td.op-c{text-align:center;white-space:nowrap;font-size:11px;color:var(--a-ink);}
   td.op-c label{cursor:pointer;display:inline-flex;align-items:center;gap:3px;}
   td.op-c.off{color:#b91c1c;}
   #tblTrade .op-off,#tblAppr tr.op-off td:not(.op-c){opacity:.4;}
@@ -238,7 +259,7 @@
   #relModal h3{font-size:14px;margin:0 0 6px;color:#1a2744;}
   #relModal .rrow{display:flex;gap:6px;align-items:center;margin:4px 0;}
   #relModal .rrow input{width:120px;border:1px solid #cbd5e1;border-radius:4px;padding:3px 6px;font:inherit;}
-  #relModal .rrow .pv{flex:1;color:#64748b;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #relModal .rrow .pv{flex:1;color:var(--a-ink2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   #relModal .ops{display:flex;gap:6px;justify-content:flex-end;margin-top:10px;}
   .calc-c.ovr input{color:#2563eb;}
   /* 그 밖의 요인 표 — 자동 칸을 직접 고쳐 자동계산값과 달라지면 빨간 글씨 */
@@ -273,7 +294,7 @@
   #cg_table{max-width:560px;font-size:13px;}
   #cg_table th{padding:7px;font-size:12px;}
   #cg_table td.cg-g{width:56px;font-weight:700;color:#1a2744;background:#f0f2f5;}
-  #cg_table td.cg-n{text-align:left;padding:5px 12px;color:#333;}
+  #cg_table td.cg-n{text-align:left;padding:5px 12px;color:var(--a-ink);}
   #cg_table td.cg-s{text-align:center;font-weight:700;color:#1a2744;letter-spacing:2px;}
   #cg_table td.cg-v{text-align:right;padding:5px 10px;background:#f7f9fc;color:#0f2547;}
   #cg_table td.cg-v.big{font-weight:700;font-size:13px;}
@@ -283,23 +304,23 @@
   /* 배수(할증) 칸 — 수수료 요율 옆, 특별용역비 옆. 1이 아니면 파란 글씨로 눈에 띄게 */
   .mul-in{width:52px;text-align:center;padding:2px 3px;font:inherit;font-size:12px;border:1px solid #cbd5e1;border-radius:4px;}
   .mul-in.on{color:#2563eb;font-weight:700;border-color:#93c5fd;background:#eff6ff;}
-  .mul-x{color:#64748b;font-size:12px;margin:0 2px;}
+  .mul-x{color:var(--a-ink2);font-size:12px;margin:0 2px;}
   #cg_table td.cg-in .mul-row{display:flex;align-items:center;gap:2px;justify-content:flex-end;}
   #cg_table td.cg-in .mul-row input[type=text]:first-child{flex:1;min-width:0;}
   .mul-eq{font-size:12px;font-weight:700;color:#2563eb;white-space:nowrap;}
-  td.tt-c{font-size:11px;color:#475569;background:#f8fafc;line-height:1.35;}
+  td.tt-c{font-size:11px;color:var(--a-ink2);background:#f8fafc;line-height:1.35;}
   td.tt-c.sel{font-weight:700;color:#0f2547;background:#eef2f7;}
   td.tt-c.busy{color:#2563eb;animation:ttBlink 1s ease-in-out infinite;}
   @keyframes ttBlink{0%,100%{opacity:1;}50%{opacity:.45;}}
   .etc-warn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fef2f2;border:1px solid #fecaca;border-left:3px solid #dc2626;border-radius:4px;padding:6px 10px;font-size:11px;color:#b91c1c;font-weight:600;margin-top:6px;}
   /* 안내문은 무채색 — 노란색은 '평가사가 정하는 칸'에만 쓴다 */
-  .note{background:#f6f8fa;border:1px solid #e2e5ea;border-left:3px solid #94a3b8;border-radius:4px;padding:7px 11px;font-size:11px;color:#475569;margin-top:7px;}
+  .note{background:#f6f8fa;border:1px solid #e2e5ea;border-left:3px solid #94a3b8;border-radius:4px;padding:7px 11px;font-size:11px;color:var(--a-ink2);margin-top:7px;}
   .res{background:#1a2744;color:#fff;border-radius:6px;padding:8px 13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:9px;}
   .res .n{font-size:17px;font-weight:800;color:#7dd3fc;}
   #pinLand{border:2px solid #1a2744;}
 
   .subtabs{display:flex;gap:3px;margin-bottom:8px;border-bottom:2px solid #e2e5ea;}
-  .subtabs button{background:transparent;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;color:#94a3b8;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;}
+  .subtabs button{background:transparent;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--a-faint);padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;}
   .subtabs button.active{color:#1a2744;border-bottom-color:#2563eb;}
   .sub{display:none;} .sub.active{display:block;}
   /* 2-1 공시지가기준법 한 화면 배치 — 1행 3칸(비교표준지|시점수정|개별요인) · 2행 2칸(거래사례|평가사례) · 3행 2칸(그 밖의 요인|시산가액). 좁으면 1열 */
@@ -308,12 +329,12 @@
   .gs-col>.card{margin-bottom:0;min-width:0;}
   /* 2-1 카드 끌어 옮기기(2026-11-29) — 제목 왼쪽 ⠿를 끌어 두 칸 어디로든. 배치는 이 브라우저에 기억(gsLayout*) */
   .gs-col{min-height:80px;}
-  .gs-grip{display:inline-block;cursor:grab;color:#94a3b8;font-size:14px;margin-right:6px;padding:0 3px;border-radius:3px;user-select:none;touch-action:none;vertical-align:middle;}
+  .gs-grip{display:inline-block;cursor:grab;color:var(--a-faint);font-size:14px;margin-right:6px;padding:0 3px;border-radius:3px;user-select:none;touch-action:none;vertical-align:middle;}
   .gs-grip:hover{background:#e2e8f0;color:#1a2744;}
   .gs-moving{opacity:.45;}
   .gs-ph{height:0;border-top:3px solid #2563eb;border-radius:2px;margin:-5px 0;}
   body.gs-dragging,body.gs-dragging *{cursor:grabbing !important;user-select:none;}
-  .gs-tools{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:-4px 0 6px;font-size:11px;color:#64748b;}
+  .gs-tools{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:-4px 0 6px;font-size:11px;color:var(--a-ink2);}
   @media(min-width:1280px){
     .gs-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);}
     .gs-grid.split{grid-template-columns:minmax(0,var(--sl)) 0 minmax(0,1fr);column-gap:5px;}   /* 가운데 ⋮ 손잡이로 좌우 너비 조절 */
@@ -328,11 +349,11 @@
   #tblAppr tr.fut td,#tblAppr tr.fut td input{background:#fee2e2;}
   #tblAppr tr.fut td.ac-base input{color:#b91c1c;font-weight:700;}
   .pst.ok{color:#166534;font-weight:600;} .pst.err{color:#dc2626;font-weight:600;}
-  .fnote{font-size:11px;color:#475569;margin:5px 0 3px;}
+  .fnote{font-size:11px;color:var(--a-ink2);margin:5px 0 3px;}
   .del{color:#dc2626;cursor:pointer;font-weight:700;}
   /* 건물 층 행 옮기기 — ⠿ 끌기 / ▲▼ 한 칸 */
-  .bld-ctl .bld-mv{cursor:grab;color:#9ca3af;padding:0 3px;font-size:14px;user-select:none;}
-  .bld-ctl .bld-up,.bld-ctl .bld-dn{cursor:pointer;color:#6b7280;font-size:10px;padding:0 2px;user-select:none;}
+  .bld-ctl .bld-mv{cursor:grab;color:var(--a-faint);padding:0 3px;font-size:14px;user-select:none;}
+  .bld-ctl .bld-up,.bld-ctl .bld-dn{cursor:pointer;color:var(--a-ink2);font-size:10px;padding:0 2px;user-select:none;}
   .bld-ctl .bld-up:hover,.bld-ctl .bld-dn:hover,.bld-ctl .bld-mv:hover{color:#2563eb;}
   .bld-ctl .del{margin-left:4px;}
   #bldBody tr:first-child .bld-up,#bldBody tr:last-child .bld-dn{visibility:hidden;}
@@ -344,7 +365,7 @@
   #tblTrade th.cdrag:active{cursor:grabbing;}
   #tblTrade th.cdrag.dragover{background:#dbeafe;box-shadow:inset 0 0 0 2px #2563eb;}
   #tblTrade th.cdrag.dragging{opacity:.45;}
-  .grip{color:#94a3b8;cursor:grab;letter-spacing:-1px;}
+  .grip{color:var(--a-faint);cursor:grab;letter-spacing:-1px;}
   #tblTrade th.cdrag:hover .grip{color:#2563eb;}
   /* 평가사례 표 — 왼쪽 손잡이(⠿)를 끌어서 행을 위아래로 옮긴다 */
   #tblAppr td.grip-c{cursor:grab;width:22px;padding:2px;text-align:center;font-size:14px;line-height:1;}
@@ -358,7 +379,7 @@
   #landTbl td.land-grip:hover .grip{color:#2563eb;}
   #landTbl tr.dragover td{background:#dbeafe;}
   #landTbl tr.dragging td{opacity:.45;}
-  .mv{color:#94a3b8;cursor:pointer;font-weight:700;padding:0 1px;}
+  .mv{color:var(--a-faint);cursor:pointer;font-weight:700;padding:0 1px;}
   .mv:hover{color:#2563eb;}
   /* 건 관리 바 (집합건물과 동일 UX) */
   .casebar{background:#fff;border:1px solid #e2e5ea;border-radius:6px;padding:7px 11px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;}
@@ -374,7 +395,7 @@
   .ctag{background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;border-radius:12px;padding:2px 9px;font-size:11px;font-weight:700;}
   .ctag.alt{background:#ecfdf5;color:#065f46;border-color:#a7f3d0;}
   .caselist{background:#fff;border:1px solid #e2e5ea;border-radius:6px;padding:10px;margin-bottom:8px;max-height:300px;overflow-y:auto;}
-  .caselist-empty{color:#999;font-size:12px;text-align:center;padding:14px;}
+  .caselist-empty{color:var(--a-faint);font-size:12px;text-align:center;padding:14px;}
   .caselist-tbl{width:100%;border-collapse:collapse;font-size:12px;}
   .caselist-tbl th{background:#f0f2f5;font-size:11px;font-weight:600;color:#1a2744;padding:5px 7px;border:1px solid #e2e5ea;white-space:nowrap;}
   .caselist-tbl td{padding:5px 7px;border:1px solid #e2e5ea;text-align:center;}
@@ -388,47 +409,48 @@
   .arap-sync-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;} .arap-sync-row b{color:#1a2744;}
   .arap-sync-tok{border:1px solid #e2e5ea;border-radius:3px;padding:4px 8px;font-size:11px;width:230px;}
   .arap-sync-st{font-size:11px;color:#059669;} .arap-sync-st.err{color:#dc2626;}
-  .arap-sync-help{font-size:10.5px;color:#94a3b8;margin-top:3px;}
-  #syncBar .arap-sync{background:#fff;border:1px solid #e2e5ea;border-radius:6px;margin:0 0 8px;padding:5px 11px;}
-  #syncBar.on .arap-sync-help{display:none;}   /* 연결된 뒤엔 한 줄만 */
-  .trash-bar{margin-top:8px;font-size:12px;} .trash-bar .dim{color:#94a3b8;}
-  .trash-btn{background:#fff;color:#1e293b;border:1px solid #cbd5e1;} .trash-btn.on{background:#1a2744;color:#fff;border-color:#1a2744;}
+  .arap-sync-help{font-size:10.5px;color:var(--a-faint);margin-top:3px;}
+  /* 백업 줄(2026-12-07) — 한 상자(.sb-box)에 GitHub 백업 + 파일 백업. 연결됨(.on) = 한 줄 상태만, 「설정 ▾」로 펼침.
+     연결 안 됨 = 주황 경고 줄 + 토큰 칸·파일 백업 버튼은 그대로, 긴 안내문만 「연결 방법 ▾」 안으로. 공용 arap_sync.js·arap_filebak.js는 안 고침 */
+  #syncBar .sb-box{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;background:#fff;border:1px solid var(--a-line);border-radius:var(--a-radius);margin:0 0 8px;padding:4px 11px;font-size:12px;}
+  #syncBar .arap-sync{border:0;margin:0;padding:0;background:none;flex:0 1 auto;min-width:0;}
+  #syncBar .sb-fb{flex:0 1 auto;min-width:0;}
+  #syncBar .arap-filebak{margin-top:0!important;}
+  #syncBar .sb-fb>div+div,#syncBar .arap-sync-help{display:none;}
+  #syncBar.open .sb-fb>div+div,#syncBar.open .arap-sync-help{display:block;}
+  #syncBar .sb-more{margin-left:auto;font-size:11px;color:var(--a-ink2);cursor:pointer;white-space:nowrap;user-select:none;}
+  #syncBar .sb-more:hover{color:var(--a-acc);}
+  #syncBar .sb-warn{font-weight:700;color:var(--a-warn);white-space:nowrap;}
+  #syncBar:not(.on) .sb-box{background:var(--a-warn-soft);border-color:var(--a-warn-line);}
+  #syncBar:not(.on) .sb-more{order:2;}
+  #syncBar:not(.on) .sb-fb{order:3;flex-basis:100%;}
+  #syncBar.open .arap-sync,#syncBar.open .sb-fb{flex-basis:100%;}
+  #syncBar.on:not(.open) .arap-sync-tok,#syncBar.on:not(.open) .arap-sync-cred,#syncBar.on:not(.open) .arap-sync-go,
+  #syncBar.on:not(.open) .arap-filebak>button{display:none;}
+  #syncBar.on .arap-sync-row b,#syncBar.on .arap-filebak>b{font-weight:600;}
+  .trash-bar{margin-top:8px;font-size:12px;} .trash-bar .dim{color:var(--a-faint);}
+  .trash-btn{background:#fff;color:var(--a-ink);border:1px solid #cbd5e1;} .trash-btn.on{background:#1a2744;color:#fff;border-color:#1a2744;}
   .trash-tbl{margin-top:6px;} .trash-tbl tr td{background:#fafafa;}
-  .caselist-tbl .copy-btn{background:#fff;color:#1e293b;border:1px solid #cbd5e1;}
+  .caselist-tbl .copy-btn{background:#fff;color:var(--a-ink);border:1px solid #cbd5e1;}
   .caselist-tbl .copy-btn:hover{background:#f8fafc;}
-  .caselist-tbl .bak-btn{background:#fff;color:#1e293b;border:1px solid #cbd5e1;}
+  .caselist-tbl .bak-btn{background:#fff;color:var(--a-ink);border:1px solid #cbd5e1;}
   .caselist-tbl .bak-btn:hover{background:#f8fafc;}
   .caselist-tbl tr.bakrow td{background:#f8fafc;text-align:left;padding:6px 10px;}
   .baklist{width:100%;border-collapse:collapse;font-size:11.5px;}
   .baklist td{padding:3px 6px;border:none;border-bottom:1px dashed #e2e5ea;text-align:left;}
   .baklist td.when{white-space:nowrap;font-weight:600;color:#1a2744;}
-  .baklist td.what{color:#475569;}
+  .baklist td.what{color:var(--a-ink2);}
   .baklist td.act{text-align:right;white-space:nowrap;}
-  .bakhint{font-size:11px;color:#64748b;margin-bottom:4px;}
+  .bakhint{font-size:11px;color:var(--a-ink2);margin-bottom:4px;}
   /* 저장 충돌 안내줄 (다른 탭이 먼저 저장 / 같은 접수번호 건 있음) */
   .conflict{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:6px;padding:8px 11px;margin-bottom:8px;font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
   .conflict .dim{color:#a16207;font-size:11px;}
   .conflict[hidden]{display:none;}
   .undo-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:5000;background:#1e293b;color:#fff;border-radius:8px;padding:10px 14px;font-size:13px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 20px rgba(15,23,42,.3);}
   .undo-toast[hidden]{display:none;}
-  .undo-toast .k,.undo-toast .x{font-size:11px;color:#94a3b8;} .undo-toast .x{cursor:pointer;font-size:13px;}
+  .undo-toast .k,.undo-toast .x{font-size:11px;color:var(--a-faint);} .undo-toast .x{cursor:pointer;font-size:13px;}
   /* 기준시점근거가 '선택' 상태면 노란 강조 (집합건물과 동일) */
   select#ov_gijunBasis:invalid{background:#fffbeb;border-color:#f59e0b;color:#92400e;}   /* display:flex가 hidden을 덮어 빈 주황 줄이 늘 보이던 문제 */
-  /* 메모장 = 본문 맨 위 가로 띠 (2026-12-06, 집합건물 2026-11-29와 같은 모양) */
-  #mainShell{--side-w:186px;grid-template-columns:var(--side-w) minmax(0,1fr);}
-  /* 좌측 요약판 접기 (집합건물과 동일: ◀ 접기 → 28px 세로 띠 「▶ 물건정보」) */
-  #mainShell.side-collapsed{--side-w:28px;}
-  .side-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
-  .side-head b{font-size:13px;color:#fff;}
-  .side-toggle{cursor:pointer;font-size:10px;color:#94a3b8;}
-  .side-strip{display:none;}
-  #mainShell.side-collapsed .side{padding:12px 0;cursor:pointer;min-height:calc(100vh - 64px);}
-  #mainShell.side-collapsed .side>*{display:none;}
-  #mainShell.side-collapsed .side>.side-strip{display:flex;justify-content:center;}
-  .side-strip span{color:#fff;font-size:11px;writing-mode:vertical-rl;letter-spacing:2px;}
-  /* 탁상가 줄 (집합건물 상단 노란 줄과 같은 자리·모양) */
-  .deskbar{position:sticky;top:52px;z-index:5;display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:6px 12px;margin-bottom:8px;font-size:12px;}
-  .deskbar[hidden]{display:none;}
   /* 필지별 탁상가격 (2026-11-29) — 접수개요 탁상가격 칸 아래, 필지가 둘 이상일 때만 */
   .desk-pc{margin-top:8px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:12px;}
   .desk-pc[hidden]{display:none;}
@@ -436,38 +458,37 @@
   .desk-pc .desk-r{padding:4px 0;border-top:1px solid #fde68a;}
   .desk-pc .desk-t{display:flex;gap:6px;align-items:baseline;min-width:0;}
   .desk-pc .desk-t b{flex-shrink:0;min-width:22px;color:#0f2547;}
-  .desk-pc .desk-t span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#334155;}
+  .desk-pc .desk-t span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a-ink);}
   .desk-pc .desk-v{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 0 28px;}
   .desk-pc .desk-sum .desk-t span{color:#0f2547;}
   .desk-pc input{width:130px;box-sizing:border-box;border:1px solid #e2e5ea;border-radius:3px;padding:3px 6px;font-size:12px;font-family:inherit;text-align:right;background:#fff;}
-  .desk-pc .desk-u,.desk-pc .desk-d{font-size:11px;color:#64748b;white-space:nowrap;}
+  .desk-pc .desk-u,.desk-pc .desk-d{font-size:11px;color:var(--a-ink2);white-space:nowrap;}
   .desk-pc .desk-d{margin-left:auto;flex-shrink:0;font-style:normal;font-weight:600;color:#0f2547;}
-  .desk-pc .desk-d:not(:empty)::before{content:'평가액 대비 ';font-weight:400;color:#94a3b8;}
+  .desk-pc .desk-d:not(:empty)::before{content:'평가액 대비 ';font-weight:400;color:var(--a-faint);}
   .desk-pc .desk-sum{border-top:1px solid #f59e0b;font-weight:700;}
   .desk-pc .desk-warn{color:#b91c1c;font-weight:600;}
-  .sd-desk-li{font-size:11px;color:#cbd5e1;line-height:1.5;word-break:keep-all;}
-  .deskbar .r{margin-left:auto;}
+  .sd-desk-li{font-size:11px;line-height:1.5;word-break:keep-all;}
   /* 하단 ← 이전 / 다음 → (집합건물과 동일) */
   .stepnav{display:flex;justify-content:space-between;margin-top:12px;}
   .stepnav button{padding:7px 16px;border-radius:6px;border:1px solid transparent;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;}
-  .stepnav .prev{background:#fff;color:#1e293b;border-color:#cbd5e1;}
+  .stepnav .prev{background:#fff;color:var(--a-ink);border-color:#cbd5e1;}
   .stepnav .next{background:#2563eb;color:#fff;}
   .stepnav button:hover{filter:brightness(.95);}
   .stepnav button[hidden]{visibility:hidden;display:inline-block;}
-  #mode-bar .mb-user{font-size:12px;color:#94a3b8;cursor:pointer;margin-left:8px;}
+  #mode-bar .mb-user{font-size:12px;color:var(--a-faint);cursor:pointer;margin-left:auto;}
   .memo{display:flex;gap:10px;align-items:stretch;background:#fafbfc;border:1px solid #e2e5ea;border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:12px;min-width:0;}
   .memo-in{width:280px;flex-shrink:0;display:flex;flex-direction:column;}
   .memo-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
   .memo-title{font-weight:700;font-size:13px;color:#1a2744;}
-  .memo-hint{font-weight:400;font-size:10px;color:#888;}
-  .memo-toggle{cursor:pointer;font-size:10px;color:#94a3b8;}
+  .memo-hint{font-weight:400;font-size:10px;color:var(--a-ink2);}
+  .memo-toggle{cursor:pointer;font-size:10px;color:var(--a-faint);}
   .memo-in textarea{width:100%;box-sizing:border-box;border:1px solid #e2e5ea;border-radius:4px;padding:6px;font-size:12px;resize:vertical;min-height:50px;outline:none;font-family:inherit;margin-bottom:4px;}
   .memo-in .btn{width:100%;padding:5px 0;font-size:11px;}
   #memoList{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;align-items:flex-start;padding-bottom:2px;}
-  .memo-empty{color:#94a3b8;font-size:11px;align-self:center;}
+  .memo-empty{color:var(--a-faint);font-size:11px;align-self:center;}
   .memo-item{flex:0 0 220px;max-height:150px;overflow-y:auto;box-sizing:border-box;background:#fff;border:1px solid #e2e5ea;border-radius:4px;padding:8px;}
   .memo-item .mi-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
-  .memo-item .mi-time{font-size:10px;color:#999;}
+  .memo-item .mi-time{font-size:10px;color:var(--a-faint);}
   .memo-item .mi-del{cursor:pointer;color:#dc2626;font-size:10px;font-weight:700;}
   .memo-item .mi-text{font-size:12px;white-space:pre-wrap;word-break:break-all;}
   .memo-item img{width:100%;border-radius:3px;cursor:pointer;}
@@ -476,8 +497,8 @@
   .memo.collapsed .memo-in,.memo.collapsed #memoList{display:none;}
   .memo.collapsed .memo-collapsed-bar{display:flex;align-items:center;gap:8px;min-width:0;width:100%;}
   .memo-collapsed-bar .memo-open{font-weight:700;color:#1a2744;white-space:nowrap;}
-  .memo-collapsed-bar .mc-n{color:#64748b;white-space:nowrap;}
-  .memo-collapsed-bar .mc-last{color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+  .memo-collapsed-bar .mc-n{color:var(--a-ink2);white-space:nowrap;}
+  .memo-collapsed-bar .mc-last{color:var(--a-ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
   #memoViewer{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:99999;cursor:pointer;}
   #memoViewer[hidden]{display:none;}
   #memoViewer img{max-width:90vw;max-height:90vh;border-radius:8px;}
@@ -486,12 +507,12 @@
   body.land-only .bld-only{display:none!important;}
   /* 「건물만」 평가 — 토지 계산 화면(2. 토지평가·토지 단가/평가액)을 숨긴다 */
   body.bld-mode .land-calc{display:none!important;}
-  .cg-auto{font-size:12px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:6px 10px;margin-top:6px;}
-  .cg-auto b{color:#1e293b;} .cg-auto .warn{color:#dc2626;font-weight:600;}
+  .cg-auto{font-size:12px;color:var(--a-ink);background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:6px 10px;margin-top:6px;}
+  .cg-auto b{color:var(--a-ink);} .cg-auto .warn{color:#dc2626;font-weight:600;}
   .evalkind-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #e2e5ea;border-radius:8px;padding:10px 14px;margin-bottom:12px;}
-  .evalkind-bar .ek-label{font-weight:700;font-size:13px;color:#1e293b;margin-right:4px;}
+  .evalkind-bar .ek-label{font-weight:700;font-size:13px;color:var(--a-ink);margin-right:4px;}
   .evalkind-bar .btn{font-size:13px;padding:7px 18px;}
-  .evalkind-bar .ek-hint{font-size:11px;color:#94a3b8;margin-left:6px;}
+  .evalkind-bar .ek-hint{font-size:11px;color:var(--a-faint);margin-left:6px;}
   /* 2026-11-15 감정평가 개요 카드 안으로(집건 「물건 유형」 자리) — 테두리 없이, 버튼 3개 한 줄 */
   .ov-col .evalkind-bar{border:0;padding:0 0 8px;margin:0 0 8px;border-bottom:1px solid #eef0f3;border-radius:0;gap:4px;}
   .ov-col .evalkind-bar{flex-wrap:wrap;}
@@ -505,7 +526,7 @@
   /* 위치도 말풍선 설정 줄 */
   .maplab{border:1px solid #e2e5ea;border-radius:6px;background:#f8fafc;padding:6px 9px;margin-bottom:8px;font-size:12px;}
   .maplab .mlrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0;}
-  .maplab .mlk{font-weight:700;color:#334155;min-width:70px;}
+  .maplab .mlk{font-weight:700;color:var(--a-ink);min-width:70px;}
   .maplab label{cursor:pointer;white-space:nowrap;}
   .maplab label input{width:auto;vertical-align:-2px;margin-right:2px;}
   /* 위치도 한글(광역·상세) 캡처 — 말풍선 패널 오른쪽 버튼 + 지도 위 한글 그림 칸 비율 틀(2026-11-24) */
@@ -515,10 +536,10 @@
   .mshot .msbtns{display:flex;gap:6px;flex-wrap:wrap;}
   .mshot .msbtns .btn{font-size:14px;padding:7px 12px;}
   .mshot .msrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
-  .mshot .mschip{display:inline-flex;align-items:center;gap:4px;color:#64748b;}
+  .mshot .mschip{display:inline-flex;align-items:center;gap:4px;color:var(--a-ink2);}
   .mshot .mschip.ok{color:#15803d;font-weight:700;}
   .mshot .mschip img{height:30px;border:1px solid #cbd5e1;border-radius:2px;cursor:zoom-in;background:#fff;}
-  .mshot .msmsg{max-width:420px;color:#334155;}
+  .mshot .msmsg{max-width:420px;color:var(--a-ink);}
   .mshot .msmsg.err{color:#b91c1c;}
   .mshot .msmsg.ok{color:#15803d;}
   #mapWrap{position:relative;overflow:hidden;border-radius:6px;}
@@ -546,36 +567,23 @@
 <script src="arap_jibyun_data.js"></script><!-- 지가변동률+연도 누계(매일 06시 자동갱신). 있으면 통신 없이 계산, 없거나 파일 밖 달은 프록시 -->
 <div id="mode-bar">
   <a class="mb-home" href="index.html" title="첫 화면으로">🏠 홈</a>
-  <span class="mb-title" id="mbTitle">🏞️ EXACT 토지건물</span>
-  <span class="mb-tag">개발중 v0.2</span>
+  <span class="mb-title" id="mbTitle">🏞️ 토지건물</span>
   <span class="mb-user" id="mb-user" title="클릭해서 이름 변경">🙋 이름 선택</span>
 </div>
 
 <div class="shell" id="mainShell">
-  <!-- 좌측 요약 사이드바 -->
-  <div class="side" id="sidePanel">
-    <div class="side-strip" onclick="toggleSide()"><span>▶ 물건정보</span></div>
-    <div class="side-head"><b>📋 대상물건</b><span class="side-toggle" onclick="toggleSide()">◀ 접기</span></div>
-    <h3>접수번호</h3><div class="v" id="sd_caseNo">-</div>
-    <h3>소재지</h3><div class="v sm" id="sd_addr">-</div>
-    <h3>기준시점</h3><div class="v sm" id="sd_gijun">-</div>
-    <hr>
-    <!-- 본건 토지 정보 — 본건 토지 표 순서대로 주소·개공·도로조건·용도지역·지목 (2026-11-19) -->
-    <h3>토지 정보</h3><div class="sd-lands" id="sd_lands">-</div>
-    <hr>
-    <h3 class="land-calc">토지 적용단가</h3><div class="v land-calc" id="sd_landUnit">-</div>
-    <h3 class="land-calc">토지감정평가액</h3><div class="v money land-calc" id="sd_landAmt">-</div>
-    <h3 class="bld-only">건물가액</h3><div class="v money bld-only" id="sd_bldAmt">-</div>
-    <hr>
-    <h3>감정평가액</h3><div class="v money" id="sd_total" style="font-size:16px">-</div>
-    <h3>탁상가격</h3><div class="v money" id="sd_desk">-</div>
-    <div class="v sm" id="sd_deskDiff" style="color:#fbbf24;font-size:11px;word-break:keep-all"></div>
-    <div id="sd_deskList"></div>
-    <hr>
-    <button id="btnHwpx">📄 감정평가서 다운로드</button>
+  <!-- 왼쪽: 최근 평가서(집합건물 CaseRail과 같은 모양·클래스, 2026-12-07). 목록은 renderCaseRail()이 채운다. 접힘 상태는 옛 사이드바 접기 키 그대로 -->
+  <div class="jr-rail" id="caseRail">
+    <div class="jr-head"><b>최근 평가서</b><span onclick="toggleSide(true)" title="목록 접기">◀ 접기</span></div>
+    <button type="button" class="btn" id="railNew" onclick="newCase()">+ 새 평가서</button>
+    <input type="text" id="railQ" class="jr-q" aria-label="저장된 건 찾기" placeholder="번호·주소·의뢰인 찾기" oninput="renderCaseRail()">
+    <div class="jr-list" id="railList"></div>
+    <button type="button" class="btn gh jr-all" id="btnCaseList" onclick="toggleCaseList()">📂 저장된 건 (0)</button>
+    <div class="jr-sub">전체 목록 · 복제 · 이전 버전 · 삭제 · 휴지통 · 백업</div>
   </div>
+  <div class="jr-rail-min" id="caseRailMin" title="저장된 건 목록 펼치기" onclick="toggleSide(false)"><span>▶ 저장된 건</span></div>
 
-  <div style="min-width:0">
+  <div class="main-col">
     <!-- 메모장 — 본문 맨 위 가로 띠(집합건물과 같은 모양). 접으면 한 줄(개수·최근 글) -->
     <div class="memo" id="memoPanel">
       <div class="memo-in">
@@ -589,38 +597,60 @@
       <div id="memoList"></div>
       <div class="memo-collapsed-bar" onclick="toggleMemo()"><span class="memo-open">📝 메모 ▼</span><span class="mc-n" id="memoCnt">없음</span><span class="mc-last" id="memoLast"></span></div>
     </div>
-    <!-- 탁상가 줄 — 집합건물 상단 노란 줄과 같은 자리. 탁상가격이 없으면 숨김 -->
-    <div class="deskbar" id="deskBar" hidden><span>탁상가격: <b id="db_desk">-</b></span><span class="r" id="db_diff"></span></div>
-    <!-- 건 관리 바 (집합건물과 동일 UX) -->
-    <div class="casebar">
-      <div class="casebar-left">
-        <button class="btn sm" onclick="newCase()">+ 새 평가서</button>
-        <button class="btn gh sm" id="btnCaseList" onclick="toggleCaseList()">📂 저장된 건 (0)</button>
-        <button class="btn gh sm" id="btnUndo" onclick="histUndo()" title="되돌리기 (Ctrl+Z)" disabled>↩ 되돌리기</button>
-        <button class="btn gh sm" id="btnRedo" onclick="histRedo()" title="다시 실행 (Ctrl+Y)" disabled>↪ 다시</button>
-        <span id="caseStatus" class="casebar-status"></span>
+
+    <!-- 탭 위 요약 띠(집합건물 SummaryBar와 같은 모양, 2026-12-07) — 예전 왼쪽 어두운 「📋 대상물건」 + 노란 탁상 줄 + 건 관리 바를 하나로. 값은 sd()·renderCaseBar() -->
+    <div class="js-bar" id="sumBar">
+      <div class="js-head">
+        <span class="js-no" id="sd_caseNo"></span>
+        <span class="js-nm empty" id="sd_addr">새 평가서</span>
+        <span class="js-kind" id="sd_kind">토지건물</span>
+        <span class="js-desk" id="deskBar" title="탁상가격 · 감정평가액 대비 (1번 탭 「탁상가격」 칸)"><i>탁상</i><b id="db_desk">미입력</b><em id="db_diff"></em></span>
+        <span class="js-tools">
+          <button type="button" class="btn sm rail-alt" onclick="newCase()">+ 새 평가서</button>
+          <button type="button" class="btn gh sm rail-alt cl-btn" onclick="toggleCaseList()">📂 저장된 건 (0)</button>
+          <span id="caseStatus" class="casebar-status"></span>
+          <span id="caseTag" class="ctag" hidden></span>
+          <span class="ctag alt">필지 <b id="caseLandCnt">0</b></span>
+          <button class="btn gh sm" id="btnUndo" onclick="histUndo()" title="되돌리기 (Ctrl+Z)" disabled>↩ 되돌리기</button>
+          <button class="btn gh sm" id="btnRedo" onclick="histRedo()" title="다시 실행 (Ctrl+Y)" disabled>↪ 다시</button>
+          <button type="button" class="btn sm" id="btnHwpx" title="7. 감정평가서 다운로드 탭으로">📄 감정평가서 다운로드</button>
+        </span>
       </div>
-      <div class="casebar-right">
-        <span id="caseTag" class="ctag" hidden></span>
-        <span class="ctag alt">필지 <b id="caseLandCnt">0</b></span>
+      <div class="js-row">
+        <div class="js-grp"><b>기준시점</b><span id="sd_gijun">-</span></div>
+        <!-- 토지 정보는 늘 보인다(2026-11-19 사용자) — 필지마다 한 줄, 많으면 이 칸만 스크롤 -->
+        <div class="js-grp js-lands"><b>토지 정보</b><div class="sd-lands" id="sd_lands">-</div></div>
+        <div class="js-grp res" id="sumRes"><b>지금 결과</b>
+          <span class="land-calc"><i>토지 적용단가</i><span id="sd_landUnit">-</span></span>
+          <span class="land-calc"><i>토지가액</i><span id="sd_landAmt">-</span></span>
+          <span class="bld-only"><i>건물가액</i><span id="sd_bldAmt">-</span></span>
+          <span><i>감정평가액</i><strong id="sd_total">-</strong></span>
+        </div>
       </div>
+      <!-- 예전 사이드바 탁상 칸 — 위 「탁상」 칸과 같은 값이라 화면엔 숨김(sd()·테스트가 계속 씀) -->
+      <div hidden><span id="sd_desk">-</span><span id="sd_deskDiff"></span><div id="sd_deskList"></div></div>
     </div>
+    <div class="js-float" id="sumFloat" hidden></div>
+
     <!-- 다른 창(탭)이 먼저 저장했거나 같은 접수번호 건이 이미 있을 때 — 덮어쓰기 전에 멈추고 묻는다 -->
     <div id="conflictBar" class="conflict" hidden></div>
-    <!-- GitHub 자동 백업(기기 간 동기화) — 저장 목록 맨 아래에 있어 안 보이던 것을 건 관리 바 바로 아래로 꺼냄(2026-10-19) -->
+    <!-- 백업 줄 — 2026-10-19 목록 안에 숨어 안 보이던 사고로 밖으로 꺼냄. 연결되면 한 줄 상태만(설정 ▾), 안 되면 경고 줄(renderSyncBar) -->
     <div id="syncBar"></div>
     <div id="caseListPanel" class="caselist" hidden></div>
 
-    <div class="tabs">
-      <button id="tabbtn-daesang" class="active" onclick="showTab('daesang')">1. 대상물건 개요</button>
-      <!-- 토지평가 세 단계는 처음부터 늘 보이는 탭(2026-11-03 사용자 요청 — 예전엔 「2. 토지평가」를 눌러야 둘째 줄에 나옴). 건물만이면 land-calc로 숨김 -->
-      <button id="tabbtn-gongsi" class="land-calc" onclick="showTab('gongsi')">2-1. 공시지가·거래사례비교법</button>
-      <button id="tabbtn-gyeoljeong" class="land-calc" onclick="showTab('gyeoljeong')">2-2. 토지평가액 결정</button>
-      <button id="tabbtn-bld" class="bld-only" onclick="showTab('bld')">3. 건물평가</button>
-      <button id="tabbtn-final" onclick="showTab('final')">4. 평가액 결정·청구서</button>
-      <button id="tabbtn-jido" onclick="showTab('jido')">5. 위치도</button>
-      <button id="tabbtn-yohang" onclick="showTab('yohang')">6. 요항표</button>
-      <button id="tabbtn-doc" onclick="showTab('doc')">7. 감정평가서 다운로드</button>
+    <div class="tabs ux-tabs">
+      <button id="tabbtn-daesang" class="ux-tab active" onclick="showTab('daesang')"><span class="tl">1. 대상물건 개요</span><span class="js-badge" id="tbBadge-daesang" hidden></span></button>
+      <!-- 토지평가 두 단계는 처음부터 늘 보이는 탭(2026-11-03), 「2. 토지평가」 묶음으로 붙여 둠(2026-12-07). 건물만이면 land-calc로 숨김 -->
+      <span class="ux-tab-sep land-calc">|</span>
+      <span class="ux-tab-grp land-calc">2. 토지평가</span>
+      <button id="tabbtn-gongsi" class="ux-tab land-calc" onclick="showTab('gongsi')"><span class="tl">2-1. 공시지가·거래사례비교법</span></button>
+      <button id="tabbtn-gyeoljeong" class="ux-tab land-calc" onclick="showTab('gyeoljeong')"><span class="tl">2-2. 토지평가액 결정</span></button>
+      <span class="ux-tab-sep land-calc">|</span>
+      <button id="tabbtn-bld" class="ux-tab bld-only" onclick="showTab('bld')"><span class="tl">3. 건물평가</span></button>
+      <button id="tabbtn-final" class="ux-tab" onclick="showTab('final')"><span class="tl">4. 평가액 결정·청구서</span></button>
+      <button id="tabbtn-jido" class="ux-tab" onclick="showTab('jido')"><span class="tl">5. 위치도</span></button>
+      <button id="tabbtn-yohang" class="ux-tab" onclick="showTab('yohang')"><span class="tl">6. 요항표</span></button>
+      <button id="tabbtn-doc" class="ux-tab" onclick="showTab('doc')"><span class="tl">7. 감정평가서 다운로드</span><span class="js-badge" id="tbBadge-doc" hidden></span></button>
     </div>
 
     <!-- ═══════════ 1. 대상물건 개요 ═══════════ -->
@@ -673,7 +703,7 @@
           <h2>📄 공부서류·접수 캡처 업로드</h2>
           <div class="hint" style="margin:-2px 0 6px">토지·건물 등기 PDF, 접수 캡처 → 접수번호·의뢰인·기준시점·소유자·본건 토지·건물내역 자동 입력</div>
           <div class="row" style="flex-wrap:nowrap;margin-bottom:6px">
-            <span style="font-size:12px;font-weight:600;color:#555;white-space:nowrap">🔑 API 키</span>
+            <span style="font-size:12px;font-weight:600;color:var(--a-ink2);white-space:nowrap">🔑 API 키</span>
             <input type="password" id="up_apiKey" style="flex:1;min-width:0;font-size:12px" placeholder="sk-ant-... (집건 키 자동)">
             <button type="button" class="btn gh sm" id="up_keyShow">보기</button>
             <span id="up_keyState" style="font-size:11px;white-space:nowrap"></span>
@@ -789,7 +819,7 @@
               <button class="btn" id="btnJb">📈 지가변동률 자동조회</button>
               <!-- 지역은 아래 표(jbRegTable)에서 고름 — 이 select는 숨은 값 저장용(다른 코드가 .value를 읽음) -->
               <select id="jb_selRegion" title="대상지역" style="display:none"></select>
-              <label id="jb_useWrap" style="display:none;align-items:center;gap:5px;font-size:12px;color:#475569">용도지역
+              <label id="jb_useWrap" style="display:none;align-items:center;gap:5px;font-size:12px;color:var(--a-ink2)">용도지역
                 <select id="jb_selUse" title="용도지역" style="font:inherit;font-size:12px;padding:4px 8px;border:1px solid #e2e5ea;border-radius:3px;min-width:100px"></select></label>
             </div>
             <!-- 시점수정 계산기(arm_시점수정.html 토지 탭)·집건 시점수정 창과 같은 지역 표: 검색칸 + 지역1~지역3 줄 클릭 선택 -->
@@ -936,7 +966,7 @@
       <input type="hidden" id="ga_time">
       <input type="hidden" id="ga_area" value="1.000">
       <div class="card">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><h2 style="margin-right:auto">거래사례비교법에 의한 시산가액<span id="gaVsGongsi" style="margin-left:8px;font-weight:400;font-size:11.5px;color:#475569"></span></h2>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><h2 style="margin-right:auto">거래사례비교법에 의한 시산가액<span id="gaVsGongsi" style="margin-left:8px;font-weight:400;font-size:11.5px;color:var(--a-ink2)"></span></h2>
           <span style="font-size:12px;color:#626b78">적용단가</span>
           <select class="box" id="ga_unit" style="flex:0 0 auto;width:auto" onchange="calcGeorae();saveForm();" title="자동 = 집합건물과 같은 규칙: 백만원대 단가는 천원, 천만원대는 만원 단위"><option value="auto">자동(단가 자릿수)</option><option value="1000">천원 단위</option><option value="10000">만원 단위</option><option value="100000">십만원 단위</option><option value="1000000">백만원 단위</option></select>
           <select class="box" id="ga_mode" style="flex:0 0 auto;width:auto" onchange="calcGeorae();saveForm();"><option value="round">반올림</option><option value="floor">절사</option><option value="none">그대로</option></select>
@@ -1015,9 +1045,9 @@
         <!-- 가중평균 결정(2026-11-23 사용자 요청) — 끄면 종전대로 공시지가기준법 시산가액이 토지감정평가액 -->
         <div style="margin-top:12px;border-top:1px dashed #cbd5e1;padding-top:10px">
           <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
-            <label style="font-size:13px;font-weight:700;color:#334155;cursor:pointer;user-select:none"><input type="checkbox" id="gj_wtOn" onchange="gjWtSet('on',this.checked)" style="vertical-align:-2px"> 두 방법 가중평균으로 결정</label>
+            <label style="font-size:13px;font-weight:700;color:var(--a-ink);cursor:pointer;user-select:none"><input type="checkbox" id="gj_wtOn" onchange="gjWtSet('on',this.checked)" style="vertical-align:-2px"> 두 방법 가중평균으로 결정</label>
             <span id="gj_wtInputs" style="display:none;font-size:13px">공시지가기준법 <input class="box" id="gj_wtA" inputmode="decimal" style="width:58px;text-align:right" placeholder="20" oninput="gjWtSet('a',this.value)"> %
-              <span style="color:#94a3b8">·</span> 거래사례비교법 <input class="box" id="gj_wtB" inputmode="decimal" style="width:58px;text-align:right" placeholder="80" oninput="gjWtSet('b',this.value)"> %</span>
+              <span style="color:var(--a-faint)">·</span> 거래사례비교법 <input class="box" id="gj_wtB" inputmode="decimal" style="width:58px;text-align:right" placeholder="80" oninput="gjWtSet('b',this.value)"> %</span>
           </div>
           <div id="gj_wtBox" style="margin-top:8px"><div id="gj_wtMsg" class="hint"></div><div class="tw" id="gj_wtTw" style="display:none"><table id="gj_wtTbl"></table></div><div id="gj_wtNote" class="hint"></div>
             <!-- 의견서 문장(감칙 제12조 제3항 시산가액 조정, 2026-11-23) — 비워 두면/「자동 문구로」면 비율·차이가 바뀔 때 따라 바뀜, 고치면 고친 대로 -->
@@ -1061,13 +1091,13 @@
       <div class="card">
         <h2>재조달원가·감가수정</h2>
         <div class="row" style="margin-bottom:8px;align-items:center;gap:12px"><button class="btn gh sm" onclick="addBldRow({});renderBldCalc();">+ 층 추가</button>
-          <label style="font-size:12px;font-weight:700;color:#334155;cursor:pointer;user-select:none" title="켜면 층마다 유효경과연수를 직접 넣어 잔가율을 계산하고, 의견서에 관찰감가 문장과 실제·유효경과연수 두 열이 나갑니다"><input type="checkbox" id="bld_obs" onchange="bldSetObs(this.checked)" style="vertical-align:-2px"> 관찰감가 (실제·유효경과연수)</label>
+          <label style="font-size:12px;font-weight:700;color:var(--a-ink);cursor:pointer;user-select:none" title="켜면 층마다 유효경과연수를 직접 넣어 잔가율을 계산하고, 의견서에 관찰감가 문장과 실제·유효경과연수 두 열이 나갑니다"><input type="checkbox" id="bld_obs" onchange="bldSetObs(this.checked)" style="vertical-align:-2px"> 관찰감가 (실제·유효경과연수)</label>
           <span style="margin-left:auto;font-size:12px;color:#626b78">적용단가</span>
           <select class="box" id="bld_rUnit" style="flex:0 0 auto;width:auto" onchange="bldSetRound('_rUnit',this.value)" title="자동 = 단가 자릿수로(십만원대 단가 → 백원 단위에서)"><option value="auto">자동(단가 자릿수)</option><option value="1">원 단위</option><option value="10">십원 단위</option><option value="100">백원 단위</option><option value="1000">천원 단위</option><option value="10000">만원 단위</option></select>
           <select class="box" id="bld_rMode" style="flex:0 0 auto;width:auto" onchange="bldSetRound('_rMode',this.value)"><option value="none">그대로</option><option value="round">반올림</option><option value="floor">절사</option></select>
           <span id="bld_rHint" style="font-size:11px;color:#626b78"></span></div>
         <div class="tw"><table id="tblBldCalc"></table></div>
-        <div style="margin-top:10px;font-size:12px;font-weight:700;color:#334155">재조달원가 보완 문구 <span style="font-weight:400;color:#626b78">— 의견서 「2) 보정단가」 문단 아래에 그대로 나갑니다</span></div>
+        <div style="margin-top:10px;font-size:12px;font-weight:700;color:var(--a-ink)">재조달원가 보완 문구 <span style="font-weight:400;color:#626b78">— 의견서 「2) 보정단가」 문단 아래에 그대로 나갑니다</span></div>
         <textarea class="box" id="bld_note" rows="2" style="width:100%;margin-top:4px" oninput="bldSetNote(this.value)" title="표준단가와 다른 재조달원가를 쓴 이유(실제 취득원가, 시공 정도, 부대설비 등)를 적습니다 — 엔터로 줄을 바꾸면 한글에서도 문단이 나뉩니다. 비워 두면 아무것도 넣지 않습니다" placeholder="예) 다만, 본건은 기준시점에 근접한 2025년 신축 건물로서 실제 투입된 취득원가(귀 제시 약 2,406,000원/㎡)가 확인되는바, 상기 표준단가와 본건의 구조, 시공 정도, 부대설비 등을 종합 참작하여 재조달원가를 결정하였음."></textarea>
       </div>
       <!-- 국세청 기준시가 — 재조달원가 박스와 같은 오른쪽 열·같은 너비(2026-11-03 사용자 요청) -->
@@ -1100,24 +1130,24 @@
           <h2>표지 · 청구서 · 회보서</h2>
           <div class="note">평가수수료는 <b>감정평가액(<span id="cg_amt">-</span>)</b>으로 자동 계산합니다 — 「감정평가법인등의 보수에 관한 기준」(2026.2.9.) 별표. 사이트에 들어갈 필요 없어요.</div>
           <div class="cg-auto" id="cg_autoBox"></div>
-          <details id="cg_pasteBox" style="margin-top:6px"><summary style="font-size:12px;color:#64748b;cursor:pointer">수수료 계산 사이트 계산서를 직접 붙여넣기(선택 — 붙여넣으면 그 값을 씁니다)</summary>
+          <details id="cg_pasteBox" style="margin-top:6px"><summary style="font-size:12px;color:var(--a-ink2);cursor:pointer">수수료 계산 사이트 계산서를 직접 붙여넣기(선택 — 붙여넣으면 그 값을 씁니다)</summary>
             <div class="note" style="margin-top:4px"><a href="https://xn--989a00af8jnslv3dba.com/%EA%B0%90%EC%A0%95%ED%8F%89%EA%B0%80%EC%88%98%EC%88%98%EB%A3%8C" target="_blank" rel="noreferrer" style="color:#2563eb;font-weight:600">수수료 계산 사이트</a> → 계산서1 복사 → 아래에 붙여넣기. 비우면 다시 자동 계산.</div>
             <textarea id="cg_feeText" rows="4" style="width:100%;font:inherit;font-size:12px;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:6px;resize:vertical" placeholder="여기에 계산서1 전체를 붙여넣으세요 (하한 수수료/기준 수수료 줄 포함)"></textarea>
           </details>
           <div class="row" style="margin-top:6px"><button type="button" class="btn gh sm" onclick="cgVerifySaved()" title="이 브라우저에 저장된 건(집합건물·입주권·토지건물)에 붙여넣어 둔 사이트 계산서를 자동 계산과 하나씩 맞춰 봅니다">🔎 기평가건으로 수수료 자동계산 검증</button></div>
           <div id="cg_verify" class="tw" hidden style="margin-top:6px"></div>
           <div class="row" style="margin-top:8px">
-            <span style="font-size:12px;font-weight:600;color:#555">수수료 요율</span>
+            <span style="font-size:12px;font-weight:600;color:var(--a-ink2)">수수료 요율</span>
             <select id="cg_feeBasis" style="max-width:110px" title="접수내용의 요율 기준 — 평가수수료가 이 요율의 절사값으로 계산됩니다">
               <option value="하한">하한요율</option><option value="기준">기준요율</option><option value="상한">상한요율</option></select>
-            <span style="font-size:12px;font-weight:600;color:#555;margin-left:6px">할증 사유</span>
+            <span style="font-size:12px;font-weight:600;color:var(--a-ink2);margin-left:6px">할증 사유</span>
             <select id="cg_surReason" style="max-width:170px" onchange="cgSurIn()" title="보수기준 할증 — 제5조② 특수평가(소급·선하지·임야·도로) ×1.5, 제5조④ 지분감정평가 150% 이내 협의(×1.1·×1.5). 평가수수료 = 요율 수수료 × 배수(최저 375,000원), 천원 미만 절사. 할증은 하나만. 특별용역비 배수도 같은 값으로 따라갑니다(그 뒤 따로 고칠 수 있음). 특별용역 결과를 이용해 평가했으면 할증하지 않음(제5조③)">
               <option value="">할증 사유 없음</option><option value="소급">6개월 이상 소급 ×1.5</option><option value="선하지">선하지 ×1.5</option><option value="임야">임야(산림) ×1.5</option><option value="도로">도로·구거 등 ×1.5</option><option value="지분1.1">지분평가 ×1.1</option><option value="지분1.5">지분평가 ×1.5</option></select>
             <!-- 예전 직접 배수 칸(2026-11-22 전 저장건) — 값이 1이 아닌 옛 건에서만 보이고, 할증 사유를 고르면 그쪽이 우선 -->
             <span class="mul-x" id="cg_feeMulX" hidden>×</span>
             <input type="text" id="cg_feeMul" class="mul-in" placeholder="1" hidden title="예전에 직접 적은 수수료 배수 — 할증 사유를 고르거나 이 칸을 비우면 사라집니다" oninput="cgFeeMulIn(this.value)">
             <span class="hint" id="cg_mulNote" style="margin-left:2px"></span>
-            <span style="font-size:12px;font-weight:600;color:#555;margin-left:6px">특별용역비 방식</span>
+            <span style="font-size:12px;font-weight:600;color:var(--a-ink2);margin-left:6px">특별용역비 방식</span>
             <select id="cg_specialMode" style="max-width:120px" title="상한-하한·기준-하한·상한-기준은 붙여넣은 계산서의 수수료끼리 차감해 자동 계산합니다(채워진 값은 직접 고칠 수 있음)">
               <option value="직접입력">직접입력</option><option value="상한-하한">상한-하한</option><option value="기준-하한">기준-하한</option><option value="상한-기준">상한-기준</option></select>
             <span class="hint" id="cg_feeState">계산서 붙여넣으면 평가수수료 자동입력</span>
@@ -1216,6 +1246,8 @@
 
     <!-- ═══════════ 7. 감정평가서 다운로드 (표지·괄감·의견서·명세표·요항표) ═══════════ -->
     <div id="tab-doc" class="tab">
+      <!-- 내려받기 전 확인(집합건물 arapPreflight와 같은 모양, 2026-12-07) — 목록만, 내려받기는 막지 않는다. renderShellState() -->
+      <div class="card" id="pfCard" style="max-width:720px"><h2>내려받기 전 확인 <span class="hint" id="pfDone" style="font-weight:400"></span></h2><div id="pfList"></div></div>
       <div class="res"><span>감정평가액</span><span class="n" id="resFinalDoc">-</span></div>
       <div class="card">
         <h2>문서 생성</h2>
@@ -1255,7 +1287,7 @@
     <div style="margin-top:6px"><button class="btn sm" id="btnFbApply">적용</button></div>
   </div>
 </div>
-<div class="hint" style="text-align:center;padding:6px">© 2026 정우진 감정평가사 · EXACT 토지건물 (개발중)</div>
+<div class="hint" style="text-align:center;padding:6px">© 2026 정우진 감정평가사 · 토지건물</div>
 
 <script>
 'use strict';
@@ -4716,9 +4748,10 @@ function setEvalKind(k,quiet){
   document.body.classList.toggle('bld-mode',BLD_ONLY);
   ['bld','tb','land'].forEach(function(x){var b=document.getElementById('ek_'+x);if(b){b.classList.toggle('gh',x!==k);b.setAttribute('aria-pressed',x===k?'true':'false');}});
   var lab=TAB_LABELS[k];
-  Object.keys(lab).forEach(function(n){var b=document.getElementById('tabbtn-'+n);if(b)b.textContent=lab[n];});
-  var t=document.getElementById('mbTitle');if(t)t.textContent='🏞️ EXACT '+EVAL_TITLES[k];
-  document.title='EXACT '+EVAL_TITLES[k];
+  Object.keys(lab).forEach(function(n){var b=document.getElementById('tabbtn-'+n);if(!b)return;var tl=b.querySelector('.tl');(tl||b).textContent=lab[n];});   // 배지(.js-badge)는 그대로 둔다
+  var t=document.getElementById('mbTitle');if(t)t.textContent='🏞️ '+EVAL_TITLES[k];
+  document.title=EVAL_TITLES[k];
+  var sk=document.getElementById('sd_kind');if(sk)sk.textContent={tb:'토지건물',land:'토지만',bld:'건물만'}[k];   // 요약 띠 평가유형 칩
   var yb=document.getElementById('y_bldNo');if(yb)yb.textContent=BLD_ONLY?'Ⅱ':'Ⅲ';   // 요항표 — 건물만이면 토지의 개황이 빠져 건물의 개황이 Ⅱ
   // 결정의견 기본 문구만 바꾼다(직접 고친 문구는 그대로)
   var fo=document.getElementById('fn_opinion');
@@ -4796,6 +4829,7 @@ var KEEP_PH=['-','반올림','자동','kais붙여넣기','⏳ 계산 중…','50
 function hideExamples(){
   var has=!!String((LANDS[0]||{})['소재지']||'').trim();
   document.querySelectorAll('input,textarea').forEach(function(el){
+    if(el.closest('#caseRail,#syncBar'))return;   // 왼쪽 찾기 칸·백업 토큰 칸 안내는 예시가 아님
     if(el.classList.contains('zone-ar'))return;   // 용도지역별 구역 면적 칸 — 「41.2 (자동)」 안내는 zoneHints가 늘 새로 쓴다
     if(el.classList.contains('zone-why')||el.classList.contains('zone-nm')||el.classList.contains('zone-lb'))return;   // 나누기 칸(나눈 이유·용도지역) 안내는 늘 보인다 — 빈칸이 안 보이면 적을 곳을 못 찾음
     if(el.dataset.ph==null){if(!el.placeholder)return;el.dataset.ph=el.placeholder;}
@@ -4807,13 +4841,16 @@ function hideExamples(){
 }
 function sd(){
   hideExamples();
-  document.getElementById('sd_caseNo').textContent=document.getElementById('ov_caseNo').value||'-';
+  var cno=document.getElementById('ov_caseNo').value.trim();
+  document.getElementById('sd_caseNo').textContent=cno?cno+(cno.indexOf('SAMPLE-')===0?' (샘플)':''):'';
+  var sk=document.getElementById('sd_kind');if(sk)sk.textContent={tb:'토지건물',land:'토지만',bld:'건물만'}[evalKind()];
   var L0=LANDS[0]||{};
   // 시·도부터 전체 지명(「인천광역시 연수구 송도동 7-14」) — 조회 결과(fullAddr) 또는 시군구 칸, 없으면 적힌 동만 (2026-11-15)
   var loc=landLoc(L0),sgg=String(L0['시군구']||'').trim();
   if(sgg&&loc&&loc.indexOf(sgg)<0&&loc.indexOf(' ')<0)loc=sgg+' '+loc;
   var addr=(loc+' '+(L0['지번']||'')).trim();
-  document.getElementById('sd_addr').textContent=(addr?addr+(landParcelCount()>1?(' 외 '+(landParcelCount()-1)+'필지'):''):'-');
+  var sa=document.getElementById('sd_addr');   // 요약 띠 물건 이름 = 소재지 전체, 없으면 회색 「새 평가서」
+  sa.textContent=(addr?addr+(landParcelCount()>1?(' 외 '+(landParcelCount()-1)+'필지'):''):'새 평가서');sa.classList.toggle('empty',!addr);
   document.getElementById('sd_gijun').textContent=document.getElementById('base_gijun').value||'-';
   renderSideLands();
   var gsr=window.GONGSI_RESULT||{};
@@ -4829,12 +4866,14 @@ function sd(){
   var dd=total-desk,sign=dd>=0?'+':'−',pct=Math.abs(total/desk-1)*100;
   document.getElementById('sd_deskDiff').textContent=(desk&&total)?
     ('차이 '+sign+won(Math.abs(dd))+'원 ('+sign+pct.toFixed(2)+'%)'):'';
-  // 상단 탁상가 줄 (집합건물과 같은 자리)
+  // 요약 띠 「탁상」 칸 — 집합건물과 같게 늘 보임(없으면 「미입력」)
   var db=document.getElementById('deskBar');
-  if(db){db.hidden=!desk;
-    document.getElementById('db_desk').textContent=desk?won(desk)+'원':'-';
-    document.getElementById('db_diff').innerHTML=(desk&&total)?('감정평가액: <b>'+won(total)+'원</b> · 탁상가 대비 <b>'+sign+pct.toFixed(2)+'%</b>'):'';}
+  if(db){db.hidden=false;
+    var dbd=document.getElementById('db_desk');dbd.textContent=desk?won(desk)+'원':'미입력';dbd.classList.toggle('none',!desk);
+    document.getElementById('db_diff').textContent=(desk&&total)?('감정평가액 대비 '+sign+pct.toFixed(2)+'%'):'';}
   renderDeskParcels();
+  if(db){var dl=document.getElementById('sd_deskList');db.title='탁상가격 · 감정평가액 대비 (1번 탭 「탁상가격」 칸)'+(dl&&dl.textContent?'\n'+Array.prototype.map.call(dl.children,function(x){return x.textContent;}).join('\n'):'');}
+  try{renderShellState();}catch(e){console.error('요약 띠·배지',e);}
 }
 
 // ── 필지별 탁상가격 (2026-11-29, 사용자 「토건도 여러 필지면 건별로 탁상금액」) ──
@@ -4919,6 +4958,78 @@ function renderSideLands(){
     var meta=[x.road,x.zone,x.jimok].filter(Boolean).map(function(v){return '<span style="white-space:nowrap">'+e(v)+'</span>';}).join(' · ');
     return '<div class="sl"><div class="sl-a">'+(items.length>1?'<span class="sl-n">'+x.no+'</span>':'')+e(x.addr||'-')+'</div>'+
       '<div class="sl-p">개공 '+(x.gongsi?e(x.gongsi)+'원':'-')+'</div>'+(meta?'<div class="sl-m">'+meta+'</div>':'')+'</div>';}).join(''):'-';
+}
+
+// ================= 화면 틀(2026-12-07, 집합건물과 같은 모양): 내려받기 전 확인 · 탭 배지 · 떠 있는 「지금 결과」 =================
+// 집건 arapPreflight와 같은 모양. step = 「바로 가기 →」로 갈 탭. 내려받기는 막지 않는다(목록만)
+function tojiPreflight(){
+  var v=function(id){var el=document.getElementById(id);return el?String(el.value||'').trim():'';};
+  var L0=LANDS[0]||{},addr=(landLoc(L0)+' '+String(L0['지번']||'')).trim();
+  var gs=window.GONGSI_RESULT||{},lu=window.LAND_DECIDED?window.LAND_DECIDED.applyUnit:gs.applyUnit;
+  var bt=(window.BLD_RESULT&&window.BLD_RESULT.total)||0,total=(window.LAND_FINAL||0)+bt;
+  var basis=v('ov_gijunBasis');
+  var a=[
+    {k:'save',ok:!!currentId,l:'접수번호 저장',d:currentId||'접수번호를 넣고 💾 저장',step:'daesang',t1:1},
+    {k:'client',ok:!!v('ov_client'),l:'의뢰인',d:v('ov_client')||'비어 있음',step:'daesang',t1:1},
+    {k:'base',ok:!!v('base_gijun'),l:'기준시점',d:v('base_gijun')||'비어 있음',step:'daesang',t1:1},
+    {k:'basis',ok:!!basis,l:'기준시점근거',d:basis||"아직 '선택' 상태",step:'daesang',t1:1},
+    {k:'addr',ok:!!addr,l:'본건 소재지',d:addr||'본건 토지 표가 비어 있음',step:'daesang',t1:1}];
+  if(!BLD_ONLY)a.push({k:'unit',ok:!!lu,l:'토지 결정 단가',d:lu?won(lu)+' 원/㎡'+(landUnitMany()?' 외':''):'아직 없음',step:'gongsi'});
+  if(!LAND_ONLY)a.push({k:'bld',ok:bt>0,l:'건물가액',d:bt>0?won(bt)+'원':'아직 없음',step:'bld'});
+  a.push({k:'amt',ok:total>0,l:'감정평가액',d:total>0?won(total)+'원':'아직 없음',step:'final'});
+  return a;
+}
+function setTabBadge(name,n){var b=document.getElementById('tbBadge-'+name);if(!b)return;
+  b.hidden=false;b.className='js-badge '+(n?'todo':'ok');b.textContent=n?'남은 일 '+n:'✓';}
+function renderShellState(){
+  var pf=tojiPreflight(),todo=pf.filter(function(x){return !x.ok;});
+  setTabBadge('daesang',todo.filter(function(x){return x.t1;}).length);
+  setTabBadge('doc',todo.length);
+  var box=document.getElementById('pfList');
+  if(box){var e=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;');};
+    document.getElementById('pfDone').textContent=pf.length+'개 중 '+(pf.length-todo.length)+'개 완료';
+    box.innerHTML=pf.map(function(x){return '<div class="pf-item '+(x.ok?'ok':'todo')+'" data-k="'+x.k+'"><span>'+(x.ok?'✓':'!')+' '+e(x.l)+'</span><span class="pf-d">'+e(x.d)+'</span>'
+      +(x.ok?'':'<a onclick="showTab(\''+x.step+'\')">바로 가기 →</a>')+'</div>';}).join('');}
+  sumFloatSync();
+}
+// 「지금 결과」 상자 — 스크롤로 요약 띠가 화면 위로 사라지면 오른쪽 위에 떠서 계속 보이게(집건 .js-float와 같음). 띠 전체 고정은 안 함
+var SUM_FLOAT_ON=false;
+function sumFloatSync(){
+  var f=document.getElementById('sumFloat'),r=document.getElementById('sumRes');if(!f||!r)return;
+  var total=(window.LAND_FINAL||0)+((window.BLD_RESULT&&window.BLD_RESULT.total)||0);
+  if(!SUM_FLOAT_ON||!total){f.hidden=true;return;}
+  f.innerHTML=r.outerHTML.replace(/\sid="[^"]*"/g,'');
+  var mb=document.getElementById('mode-bar'),bar=document.getElementById('sumBar'),br=bar.getBoundingClientRect();
+  f.style.top=((mb?mb.getBoundingClientRect().height:0)+6)+'px';f.style.right=Math.max(8,window.innerWidth-br.right)+'px';
+  f.hidden=false;
+}
+(function(){
+  var setMb=function(){var mb=document.getElementById('mode-bar'),sh=document.getElementById('mainShell');if(mb&&sh)sh.style.setProperty('--mb-h',mb.getBoundingClientRect().height+'px');};
+  setMb();window.addEventListener('resize',function(){setMb();sumFloatSync();});
+  var r=document.getElementById('sumRes');if(!r||!window.IntersectionObserver)return;
+  var io=null,watch=function(){if(io)io.disconnect();var mb=document.getElementById('mode-bar'),topH=mb?Math.round(mb.getBoundingClientRect().height):0;
+    io=new IntersectionObserver(function(es){var en=es[es.length-1],b=en.boundingClientRect;
+      SUM_FLOAT_ON=!en.isIntersecting&&b.height>0&&b.bottom<=topH+2;sumFloatSync();},{rootMargin:'-'+topH+'px 0px 0px 0px'});io.observe(r);};
+  watch();
+})();
+
+// ================= 왼쪽 「최근 평가서」(집합건물 CaseRail과 같은 마크업) =================
+// 저장 형식은 읽기만 — 목록(tojigeonmul-list)과 건 내용에서 주소[평가유형]·의뢰인. 건 내용 읽기는 updated가 같으면 다시 안 함
+var RAIL_META={};
+function railMeta(c){var m=RAIL_META[c.id];if(m&&m.u===c.updated)return m;
+  m={u:c.updated,obj:caseObjLabel(c),cli:caseClient(c)};RAIL_META[c.id]=m;return m;}
+function renderCaseRail(){
+  var box=document.getElementById('railList');if(!box)return;
+  var qEl=document.getElementById('railQ'),q=String(qEl?qEl.value:'').trim().toLowerCase();
+  var items=q?caseList.filter(function(c){var m=railMeta(c);return (c.id+' '+(c.label||'')+' '+m.obj+' '+m.cli).toLowerCase().indexOf(q)>=0;}):caseList;
+  items=items.slice(0,q?40:10);
+  var md=function(t){var d=new Date(t);return isNaN(d)?'':String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0');};
+  if(!items.length){box.innerHTML='<div class="jr-empty">'+(q?'찾는 건이 없습니다.':'저장된 평가서가 없습니다.')+'</div>';return;}
+  box.innerHTML=items.map(function(c){var m=railMeta(c),id=jsq(c.id);
+    return '<div class="jr-item'+(c.id===currentId?' cur':'')+'" data-id="'+eh(c.id)+'" title="열기" onclick="loadCase(\''+id+'\')">'
+      +'<div class="jr-no"><span>'+eh(c.id)+'</span><em>'+md(c.updated)+'</em>'
+      +'<button type="button" class="jr-del" title="이 건 삭제 — 휴지통으로 (📂 저장된 건 → 🗑 휴지통에서 되살릴 수 있음)" aria-label="삭제 '+eh(c.id)+'" onclick="event.stopPropagation();deleteCase(\''+id+'\')">삭제</button></div>'
+      +'<div class="jr-ad">'+eh(m.obj||'-')+'</div>'+(m.cli?'<div class="jr-cl">'+eh(m.cli)+'</div>':'')+'</div>';}).join('');
 }
 
 // ================= 탭 =================
@@ -6043,9 +6154,16 @@ var LAND_SYNC=window.ArapSyncLite?ArapSyncLite.create({file:'arap_sync_toji.json
 if(LAND_SYNC)LAND_SYNC.onStatus(function(st){var bar=document.getElementById('syncBar');
   if(bar&&bar.classList.contains('on')!==!!LAND_SYNC.token()){renderSyncBar();return;}
   var el=document.querySelector('#syncBar .arap-sync-st');if(el){el.textContent=st;el.classList.toggle('err',st.indexOf('⚠️')===0);}});
+// 한 상자 안에 GitHub 백업 줄 + 💾 파일 백업 줄(2026-12-07). 연결됨 = 한 줄 상태 + 「설정 ▾」, 연결 안 됨 = 주황 경고 줄 + 「연결 방법 ▾」(긴 안내문만 접음)
+var SYNC_MORE=false;
 function renderSyncBar(){var bar=document.getElementById('syncBar');if(!bar||!LAND_SYNC)return;
-  bar.innerHTML=LAND_SYNC.panelHtml();bar.classList.toggle('on',!!LAND_SYNC.token());LAND_SYNC.bindPanel(bar);
-  if(window.ArapFileBak){var fb=document.createElement('div');fb.style.margin='0 2px 10px';bar.appendChild(fb);ArapFileBak.mount(fb);}}   // 💾 파일 백업 줄
+  var on=!!LAND_SYNC.token();
+  bar.innerHTML='<div class="sb-box">'+(on?'':'<span class="sb-warn">⚠ 백업 연결 안 됨</span>')+LAND_SYNC.panelHtml()+'<div class="sb-fb"></div>'
+    +'<a class="sb-more" onclick="toggleSyncMore()">'+(on?'설정':'연결 방법')+(SYNC_MORE?' ▴':' ▾')+'</a></div>';
+  bar.classList.toggle('on',on);bar.classList.toggle('open',SYNC_MORE);LAND_SYNC.bindPanel(bar);
+  if(window.ArapFileBak)ArapFileBak.mount(bar.querySelector('.sb-fb'));}   // 💾 파일 백업 줄
+function toggleSyncMore(){SYNC_MORE=!SYNC_MORE;var bar=document.getElementById('syncBar');if(!bar)return;bar.classList.toggle('open',SYNC_MORE);
+  var m=bar.querySelector('.sb-more');if(m)m.textContent=(bar.classList.contains('on')?'설정':'연결 방법')+(SYNC_MORE?' ▴':' ▾');}
 function syncHtml(){return '';}   // 저장 목록 안에는 더 두지 않는다(위 #syncBar로 옮김)
 function bindSync(){}
 function eh(v){return String(v==null?'':v).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
@@ -6261,16 +6379,17 @@ function renderCaseBar(){
   var id=document.getElementById('ov_caseNo').value.trim();
   var btn=document.getElementById('btnCaseList');
   if(btn){btn.textContent='📂 저장된 건 ('+caseList.length+')';btn.classList.toggle('on',showCaseList);}
+  document.querySelectorAll('.cl-btn').forEach(function(b){b.textContent='📂 저장된 건 ('+caseList.length+')';b.classList.toggle('on',showCaseList);});   // 왼쪽 띠를 접었을 때 요약 띠의 같은 버튼
   var st=document.getElementById('caseStatus');
   if(st){
     var cid=currentId,h='';
-    if(!cid)h='<span class="unsaved">⚠️ 아직 저장 안 됨 — 접수번호 입력 후 💾 저장을 누르세요</span>'
+    if(!cid)h='<span class="unsaved" title="접수번호를 넣고 💾 저장을 누르면 그때부터 자동 저장됩니다">⚠️ 아직 저장 안 됨</span>'
       +'<button class="btn sm save-btn" onclick="commitCaseNo()"'+(id?'':' disabled')+'>💾 저장'+(id?' ('+eh(id)+')':'')+'</button>';
     else{
       if(saveStatus==='⏳')h='<span class="ing">⏳ '+eh(cid)+' 저장중…</span>';
       else if(saveStatus==='✅')h='<span class="ok">💾 '+eh(cid)+' 저장완료</span>';
       else if(saveStatus==='❌')h='<span class="err">❌ 저장 실패</span>';
-      if(id&&id!==cid)h+=' <span class="pend">접수번호 변경 대기: '+eh(cid)+' → '+eh(id)+' (누르기 전까지 '+eh(cid)+'로 저장)</span>'
+      if(id&&id!==cid)h+=' <span class="pend" title="누르기 전까지 '+eh(cid)+'로 저장">접수번호 변경 대기: '+eh(cid)+' → '+eh(id)+'</span>'
         +'<button class="btn sm save-btn" onclick="commitCaseNo()">💾 번호 바꿔 저장</button>';
     }
     st.innerHTML=h;
@@ -6278,6 +6397,8 @@ function renderCaseBar(){
   var tag=document.getElementById('caseTag');
   if(tag){if(id){tag.textContent=id+(id.indexOf('SAMPLE-')===0?' (샘플)':'');tag.hidden=false;}else tag.hidden=true;}
   var lc=document.getElementById('caseLandCnt');if(lc)lc.textContent=landParcelCount();
+  renderCaseRail();   // 왼쪽 「최근 평가서」 — 저장·불러오기·삭제·새 건 모두 여기를 지난다
+  try{renderShellState();}catch(e){console.error('요약 띠·배지',e);}   // 「접수번호 저장」 확인 항목
 }
 // 저장 목록 「물건」 칸 — 저장된 건 내용에서 지번주소 전체(시·구·동 + 지번, 여러 필지면 「외 N필지」) + [평가유형].
 // 예: 서울특별시 송파구 삼전동 6-7 [건물만]. 저장 데이터를 못 읽으면 종전 목록 이름(동 + 지번) 그대로(2026-10-13).
@@ -6505,7 +6626,7 @@ ensureTrade3();   // 거래사례: 실입력이 하나도 없으면 빈 열 3개
 updatePeriod();sumBld();renderTrade();renderAppr();syncPick();
 fixStaleTimes();   // 켤 때(새로고침 포함)도 옛 오조회 시점수정(장안면 → 수원시 장안구)을 바로잡는다
 document.getElementById('btnAddBld').onclick=function(){addBldRow({});saveForm();};
-document.getElementById('btnHwpx').onclick=function(){showTab('doc');};   // 사이드바 버튼 → 「7. 감정평가서 다운로드」 탭으로
+document.getElementById('btnHwpx').onclick=function(){showTab('doc');};   // 요약 띠 버튼 → 「7. 감정평가서 다운로드」 탭으로
 // 탁상가격: 숫자만 쳐도 천단위 콤마 (집합건물 개요 탭의 탁상가격 칸과 같은 동작) — 값은 왼쪽 요약바에도 바로 반영
 (function(){var el=document.getElementById('ov_deskPrice');
   el.addEventListener('input',function(){
