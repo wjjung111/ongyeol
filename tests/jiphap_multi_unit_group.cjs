@@ -6,7 +6,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{const f=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
+  res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
 const c=(id,sym,price)=>({id,symbol:sym,location:'덕산동',jibun:'96-15',aptName:'사례'+sym,dong:'',floor:'1',ho:'10'+sym,exclusiveArea:'50',price:String(price*50),unitPrice:String(price),tradeDate:'2026.01.01',timeAdj:1,timeAdjDetail:'1.00000',isSelected:true,isShown:true});
 const unit=(id,ho)=>({id,dong:'',floor:'2',ho,area:'100',evalArea:'',assessedArea:'100'});
 (async()=>{

@@ -86,9 +86,9 @@ function Card(props){
   var edit=function(i,v){var a=list(ov);a[i]=v;set(a);};
   var ps=presets(ov),hn=hint(ov),hasDaeji=items.some(function(t){return /대지권이 미등기/.test(t);});
   var gray={fontSize:12,color:'#64748b',lineHeight:1.6,display:'flex',gap:6};
-  var lab={fontWeight:700,color:'#334155',minWidth:20};
+  var lab={fontWeight:700,color:'#1e293b',minWidth:20};
   var kids=[h('div',{key:'h',style:S.h2},'의견서 문구 — 6. 그 밖의 사항'),
-    h('div',{key:'d',style:{fontSize:11,color:'#888',marginBottom:8}},'여기 적은 문구가 감정평가서(의견서) 「6. 그 밖의 사항」에 항목으로 그대로 들어갑니다. 가.~라.는 양식에 고정된 문구입니다.')];
+    h('div',{key:'d',style:{fontSize:11,color:'#64748b',marginBottom:8}},'여기 적은 문구가 감정평가서(의견서) 「6. 그 밖의 사항」에 항목으로 그대로 들어갑니다. 가.~라.는 양식에 고정된 문구입니다.')];
   FIXED(ov,props.kind).forEach(function(t,i){kids.push(h('div',{key:'f'+i,style:gray},h('span',{style:lab},L[i]+'.'),h('span',null,t)));});
   var n=4;
   if(share){kids.push(h('div',{key:'sh',style:gray},h('span',{style:lab},L[n]+'.'),h('span',null,share,h('span',{style:{color:'#94a3b8',fontSize:11}},' (지분평가 문구 — 위 「그 밖의 사항 문구」 칸에서 고칩니다)'))));n++;}

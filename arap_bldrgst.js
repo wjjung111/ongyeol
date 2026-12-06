@@ -412,9 +412,9 @@ function Panel(props){
   var inp=Object.assign({},S.inp||{});
   var btn=Object.assign({},S.btn||{},{background:C.acc||'#2563eb',color:'#fff'});
   var gh=Object.assign({},S.btn||{},{background:'#fff',color:C.acc||'#2563eb',border:'1px solid '+(C.acc||'#2563eb'),padding:'4px 10px',fontSize:11});
-  var hint={fontSize:11,color:'#666'};
+  var hint={fontSize:11,color:'#64748b'};
   return h('div',{style:Object.assign({},S.card||{},{background:'#f0fdf4',border:'1px solid #bbf7d0'})},
-    h('div',{style:S.h2||{}},'🏢 건축물대장 불러오기 ',h('span',{style:{fontSize:11,fontWeight:400,color:'#666'}},'(등기를 인식하면 등기 주소로 자동 조회 · 직접 조회도 가능 — 대장 값으로 칸을 덮어씁니다. 지번주소는 등기 값 유지)')),
+    h('div',{style:S.h2||{}},'🏢 건축물대장 불러오기 ',h('span',{style:{fontSize:11,fontWeight:400,color:'#64748b'}},'(등기를 인식하면 등기 주소로 자동 조회 · 직접 조회도 가능 — 대장 값으로 칸을 덮어씁니다. 지번주소는 등기 값 유지)')),
     h('div',{style:{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginBottom:6}},
       h('span',{style:Object.assign({},S.lbl||{},{minWidth:70})},'주소'),
       h('input',{style:Object.assign({},inp,{flex:1,minWidth:260}),value:q,onChange:function(e){setQ(e.target.value);},placeholder:'조회할 지번주소 또는 도로명주소를 입력하세요',onKeyDown:function(e){if(e.key==='Enter'&&!busy)doSearch();}}),

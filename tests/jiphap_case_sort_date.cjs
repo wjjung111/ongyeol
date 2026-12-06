@@ -5,7 +5,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{const f=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
+  res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
 const TSV=['소재지\t지번\t기타주소\t거래시점\t전용면적\t물건금액\t단가\t사용승인일자',
   '잠실동\t35-2\t트리지움 상가동 158호\t2025.11.03\t40.05\t1,250,000,000\t31,210,986\t2007-08-24',
   '잠실동\t35-2\t트리지움 상가동 154호\t2025.04.16\t30.78\t900,000,000\t29,239,766\t2007-08-24',

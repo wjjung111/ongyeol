@@ -15,6 +15,7 @@
 <script src="arap_storage.js"></script><!-- 저장공간 가득 참 대비: 임시 칸·옛 이전 버전을 비우고 다시 저장, 그래도 안 되면 빨간 띠+파일로 받기 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>집합건물</title>
+  <link rel="stylesheet" href="arap_app.css"><!-- 집건·토건 공통 모양(색 토큰·최근 평가서·요약 띠·탭·배지) -->
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: #f5f6f8; }
@@ -78,7 +79,7 @@
   <script src="arap_casebak.js"></script><!-- 저장건 안전장치: 접수번호 고치면 이름만 바꾸기·이미 있는 번호 덮어쓰기 막기·건별 이전 버전 -->
   <style>
     /* 위치도 탭 — 지도 엔진이 상태줄에 넣는 class */
-    .arapmapstatus{font-size:11.5px;color:#555;min-height:14px;margin-top:6px;}
+    .arapmapstatus{font-size:11.5px;color:#64748b;min-height:14px;margin-top:6px;}
     .arapmapstatus.err{color:#dc2626;font-weight:700;}
     /* 표 열 너비 조절 손잡이 — 머리글 칸 오른쪽 끝(거래사례·평가전례·여러호수 상세물건정보) */
     table.rsz th{position:relative;}
@@ -105,50 +106,7 @@
     @container (max-width:899px){.k4-right{grid-template-columns:minmax(0,1fr);gap:0;}}
     .k4-view-calc .k4-right{display:none;}
     .k4-view-bill .k4-left{display:none;}
-    /* 내려받기 전 확인 */
-    .pf-item{display:flex;gap:8px;align-items:baseline;padding:4px 8px;border-radius:4px;font-size:12px;margin-bottom:3px;}
-    .pf-item.ok{color:#047857;}
-    .pf-item.todo{background:#fffbeb;border:1px solid #f59e0b;color:#b45309;font-weight:600;}
-    .pf-item .pf-d{color:#64748b;font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-    .pf-item a{margin-left:auto;color:#2563eb;cursor:pointer;font-weight:600;white-space:nowrap;}
-    /* 왼쪽: 최근 저장된 건 */
-    .jr-rail{width:232px;flex-shrink:0;background:#fff;border-right:1px solid #e2e5ea;padding:10px 8px;overflow-y:auto;box-sizing:border-box;font-size:12px;display:flex;flex-direction:column;gap:8px;}
-    .jr-rail-min{width:28px;flex-shrink:0;background:#fff;border-right:1px solid #e2e5ea;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;padding-top:12px;color:#64748b;font-size:11px;}
-    .jr-rail-min span{writing-mode:vertical-rl;letter-spacing:2px;}
-    .jr-item{padding:6px 8px;border-radius:5px;cursor:pointer;border-left:3px solid transparent;}
-    .jr-item:hover{background:#f5f6f8;}
-    .jr-item.cur{background:#eff6ff;border-left-color:#2563eb;}
-    .jr-no{font-weight:700;display:flex;gap:5px;align-items:center;color:#1e293b;}
-    .jr-no em{margin-left:auto;font-style:normal;font-weight:400;font-size:11px;color:#64748b;}
-    .jr-del{display:none;margin-left:4px;font:inherit;font-size:11px;font-weight:600;color:#dc2626;background:#fff;border:1px solid #fecaca;border-radius:4px;padding:0 6px;cursor:pointer;line-height:18px;}
-    .jr-item:hover .jr-del,.jr-item.cur .jr-del,.jr-del:focus{display:inline-block;}
-    .jr-kind{font-size:10px;font-weight:700;padding:0 5px;border-radius:4px;background:#f5f6f8;color:#64748b;border:1px solid #e2e5ea;}
-    .jr-ad{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#1e293b;}
-    .jr-cl{color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-    /* 요약 띠 */
-    .js-bar{background:#fff;border:1px solid #e2e5ea;border-radius:6px;padding:8px 12px;margin-bottom:8px;display:flex;flex-direction:column;gap:7px;}
-    .js-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;}
-    .js-no{color:#2563eb;font-weight:700;font-size:13px;}
-    .js-nm{font-size:16px;font-weight:700;color:#1e293b;}
-    .js-nm.empty{color:#94a3b8;font-weight:600;font-size:14px;}
-    .js-ad{color:#64748b;font-size:12px;}
-    .js-desk{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:12.5px;color:#1e293b;background:#fffbeb;border:1px solid #fde68a;border-radius:5px;padding:2px 10px;}
-    .js-desk>i{font-style:normal;color:#92400e;font-weight:700;}
-    .js-desk em{font-style:normal;color:#64748b;font-size:11.5px;}
-    .js-tools{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
-    .js-row{display:flex;flex-wrap:wrap;gap:6px 0;border-top:1px solid #e2e5ea;padding-top:7px;}
-    .js-grp{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 14px;padding-right:16px;margin-right:16px;border-right:1px solid #e2e5ea;}
-    .js-grp:last-child{border-right:0;margin-right:0;padding-right:0;}
-    .js-grp>b{font-size:12px;font-weight:400;color:#64748b;}
-    .js-grp span{font-size:12px;font-weight:600;color:#1e293b;}
-    .js-grp span i{font-style:normal;font-weight:400;color:#64748b;margin-right:4px;}
-    .js-grp.res{background:#eff6ff;border:1px solid #bfdbfe;border-radius:5px;padding:2px 10px;margin-left:auto;}
-    .js-grp.res span strong{font-size:14px;}
-    .js-float{position:fixed;z-index:9000;background:#fff;border-radius:6px;box-shadow:0 4px 14px rgba(15,23,42,.18);}
-    .js-float .js-grp.res{margin:0;padding:5px 12px;border-right:1px solid #bfdbfe;}
-    .js-badge{font-size:11px;font-weight:700;border-radius:8px;padding:0 6px;margin-left:6px;}
-    .js-badge.ok{background:#ecfdf5;color:#047857;}
-    .js-badge.todo{background:#fffbeb;color:#b45309;border:1px solid #f59e0b;}
+    /* 내려받기 전 확인(.pf-item)·최근 평가서(.jr-*)·요약 띠(.js-*)·탭(.ux-tab)·배지(.js-badge)는 arap_app.css(토건과 같은 파일) */
     /* 「1. 접수 · 대상물건」 = 접수개요(왼쪽, 세로 한 줄 — 2026-11-13 사용자 요청 「개요 박스도 세로로 길게 한 줄로」) | 대상물건개요(오른쪽).
        본문이 좁으면(단일 1100px, 여러 호수는 호수 표가 넓어 1500px 미만) 위아래로 쌓고 접수개요는 다시 여러 열로 */
     .t1-wrap{container-type:inline-size;}
@@ -1362,7 +1320,7 @@ const BTN={p:{background:C.acc,color:"#fff",border:`1px solid ${C.acc}`},s:{back
   d:{background:"#fff",color:C.dng,border:"1px solid #fecaca"},on:{background:C.pri,color:"#fff",border:`1px solid ${C.pri}`},
   off:{background:"#e2e8f0",color:"#94a3b8",border:"1px solid #e2e8f0",cursor:"not-allowed",boxShadow:"none"}};
 const S={
-  app:{fontFamily:"'Malgun Gothic','맑은 고딕',sans-serif",margin:0,padding:0,background:C.bg,height:"100vh",overflow:"hidden",fontSize:13,lineHeight:1.5},
+  app:{fontFamily:"'Malgun Gothic','맑은 고딕',sans-serif",margin:0,padding:0,background:C.bg,color:"#1e293b",height:"100vh",overflow:"hidden",fontSize:13,lineHeight:1.5},
   card:{background:C.card,borderRadius:6,padding:16,marginBottom:12,border:`1px solid ${C.bdr}`},
   h1:{fontSize:20,fontWeight:700,color:C.pri,margin:0},
   h2:{fontSize:14,fontWeight:700,color:C.pri,marginBottom:10,paddingBottom:6,borderBottom:`2px solid ${C.pri}`},
@@ -1378,9 +1336,9 @@ const S={
   tdR:{padding:"4px 6px",border:`1px solid ${C.bdr}`,textAlign:"center",verticalAlign:"middle",fontSize:12},
   tag:c=>({display:"inline-block",padding:"1px 8px",borderRadius:10,fontSize:11,fontWeight:600,background:c==="b"?"#dbeafe":c==="g"?"#dcfce7":"#fef9c3",color:c==="b"?"#1e40af":c==="g"?"#166534":"#854d0e"}),
   steps:{display:"flex",gap:3,marginBottom:12,flexWrap:"wrap"},
-  step:a=>({padding:"5px 12px",borderRadius:16,fontSize:12,fontWeight:600,cursor:"pointer",background:a?C.pri:"#e2e8f0",color:a?"#fff":"#888"}),
+  step:a=>({padding:"5px 13px",borderRadius:16,fontSize:12,fontWeight:600,cursor:"pointer",background:a?C.pri:"#e8ecf1",color:a?"#fff":"#64748b"}),   // 탭 모양은 arap_app.css .ux-tab(남은 쓰임 대비 같은 값)
   row:{display:"flex",alignItems:"center",gap:6,marginBottom:4},
-  lbl:{minWidth:100,fontSize:12,color:"#555",fontWeight:600,flexShrink:0},
+  lbl:{minWidth:100,fontSize:12,color:"#64748b",fontWeight:600,flexShrink:0},
   rnd:{display:"flex",gap:6,alignItems:"center",fontSize:12,marginTop:8},
   paste:{border:`2px dashed ${C.bdr}`,borderRadius:6,padding:12,background:"#fafbfc",marginBottom:12},
   grip:{cursor:"grab",opacity:0.3,fontSize:16,padding:"0 4px",userSelect:"none"},
@@ -1403,18 +1361,18 @@ function CalPop({value,onPick,sep}){
   const days=[];for(let i=0;i<42;i++)days.push(new Date(ym.y,ym.mo,i-start+1));
   const same=(d,o)=>o&&d.getFullYear()===o.y&&d.getMonth()===o.mo&&d.getDate()===o.d;
   const pick=d=>onPick(`${d.getFullYear()}${sep}${String(d.getMonth()+1).padStart(2,"0")}${sep}${String(d.getDate()).padStart(2,"0")}`);
-  const navBtn={border:"none",background:"transparent",cursor:"pointer",fontSize:15,color:"#555",padding:"0 6px"};
-  return(<div style={{position:"absolute",top:"100%",left:0,zIndex:2000,marginTop:4,background:"#fff",border:"1px solid #dadce0",borderRadius:8,boxShadow:"0 4px 16px rgba(0,0,0,.18)",padding:"10px 12px",width:236}} onMouseDown={e=>e.preventDefault()}>
+  const navBtn={border:"none",background:"transparent",cursor:"pointer",fontSize:15,color:"#64748b",padding:"0 6px"};
+  return(<div style={{position:"absolute",top:"100%",left:0,zIndex:2000,marginTop:4,background:"#fff",border:`1px solid ${C.bdr}`,borderRadius:8,boxShadow:"0 4px 16px rgba(0,0,0,.18)",padding:"10px 12px",width:236}} onMouseDown={e=>e.preventDefault()}>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
       <b style={{fontSize:13}}>{ym.y}년 {ym.mo+1}월</b>
       <span><button style={navBtn} onClick={()=>setYm(p=>{const t=new Date(p.y,p.mo-1,1);return{y:t.getFullYear(),mo:t.getMonth()};})}>‹</button><button style={navBtn} onClick={()=>setYm(p=>{const t=new Date(p.y,p.mo+1,1);return{y:t.getFullYear(),mo:t.getMonth()};})}>›</button></span>
     </div>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",textAlign:"center",fontSize:11,color:"#888",marginBottom:2}}>{["일","월","화","수","목","금","토"].map(d=><span key={d} style={{padding:"2px 0"}}>{d}</span>)}</div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",textAlign:"center",fontSize:11,color:"#64748b",marginBottom:2}}>{["일","월","화","수","목","금","토"].map(d=><span key={d} style={{padding:"2px 0"}}>{d}</span>)}</div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",textAlign:"center"}}>
       {days.map((d,i)=>{const cur=d.getMonth()===ym.mo,isSel=same(d,sel),isTod=same(d,tod);
-        return(<button key={i} onClick={()=>pick(d)} style={{border:isTod&&!isSel?"1px solid #1a73e8":"1px solid transparent",background:isSel?"#1a73e8":"transparent",color:isSel?"#fff":cur?"#333":"#c5c9d0",borderRadius:"50%",width:28,height:28,margin:"1px auto",fontSize:12,cursor:"pointer",lineHeight:1}}>{d.getDate()}</button>);})}
+        return(<button key={i} onClick={()=>pick(d)} style={{border:isTod&&!isSel?`1px solid ${C.acc}`:"1px solid transparent",background:isSel?C.acc:"transparent",color:isSel?"#fff":cur?"#1e293b":"#94a3b8",borderRadius:"50%",width:28,height:28,margin:"1px auto",fontSize:12,cursor:"pointer",lineHeight:1}}>{d.getDate()}</button>);})}
     </div>
-    <div style={{marginTop:6}}><button style={{border:"none",background:"transparent",color:"#1a73e8",fontSize:12,fontWeight:700,cursor:"pointer",padding:0}} onClick={()=>pick(new Date())}>오늘</button></div>
+    <div style={{marginTop:6}}><button style={{border:"none",background:"transparent",color:C.acc,fontSize:12,fontWeight:700,cursor:"pointer",padding:0}} onClick={()=>pick(new Date())}>오늘</button></div>
   </div>);
 }
 function DateF({label,value,onChange,w,placeholder,auto,sep}){
@@ -1689,25 +1647,25 @@ function RightMemo({caseId,collapsed,setCollapsed}){
   if(collapsed)return(<div className="memo-top memo-collapsed" style={{display:"flex",alignItems:"center",gap:8,background:"#fafbfc",border:"1px solid #e2e5ea",borderRadius:6,padding:"4px 10px",marginBottom:8,cursor:"pointer",fontSize:12,minWidth:0}} onClick={()=>setCollapsed(false)}>
     <span className="memo-open" style={{fontWeight:700,color:"#1a2744",whiteSpace:"nowrap"}}>📝 메모 ▼</span>
     <span style={{color:"#64748b",whiteSpace:"nowrap"}}>{notes.length?notes.length+"개":"없음"}</span>
-    {last&&<span style={{color:"#475569",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0}}>· {String(last.content).replace(/\s+/g," ")}</span>}
+    {last&&<span style={{color:"#64748b",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0}}>· {String(last.content).replace(/\s+/g," ")}</span>}
   </div>);
   return(<div className="memo-top" style={{display:"flex",gap:10,alignItems:"stretch",background:"#fafbfc",border:"1px solid #e2e5ea",borderRadius:6,padding:"8px 10px",marginBottom:8,fontSize:12,minWidth:0}}>
     <div style={{width:280,flexShrink:0,display:"flex",flexDirection:"column"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
-        <span style={{fontWeight:700,fontSize:13,color:"#1a2744"}}>📝 메모장 <span style={{fontWeight:400,fontSize:10,color:"#888"}}>이미지: Ctrl+V</span></span>
+        <span style={{fontWeight:700,fontSize:13,color:"#1a2744"}}>📝 메모장 <span style={{fontWeight:400,fontSize:10,color:"#64748b"}}>이미지: Ctrl+V</span></span>
         <span className="memo-close" style={{cursor:"pointer",fontSize:10,color:"#94a3b8"}} onClick={()=>setCollapsed(true)}>접기 ▲</span>
       </div>
       {saveErr&&<div style={{marginBottom:6,padding:"7px 9px",background:"#fef2f2",border:"1px solid #fecaca",borderRadius:4,color:"#b91c1c",fontSize:11,lineHeight:1.5}}>{saveErr}
-        <div><button style={{marginTop:4,padding:"3px 10px",borderRadius:6,border:"1px solid #cbd5e1",background:"#fff",color:"#1e293b",fontSize:11,fontWeight:600,cursor:"pointer"}} onClick={()=>save(notesRef.current)}>다시 저장</button></div>
+        <div><button style={{marginTop:4,padding:"3px 10px",borderRadius:6,...BTN.s,fontSize:11,fontWeight:600,cursor:"pointer"}} onClick={()=>save(notesRef.current)}>다시 저장</button></div>
       </div>}
       <textarea style={{width:"100%",boxSizing:"border-box",border:"1px solid #e2e5ea",borderRadius:4,padding:6,fontSize:12,resize:"vertical",minHeight:50,outline:"none",fontFamily:"inherit"}} value={text} onChange={e=>setText(e.target.value)} onPaste={handlePaste} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();addText();}}} placeholder="텍스트 입력 후 Enter / 이미지 Ctrl+V"/>
-      <button style={{width:"100%",padding:"5px 0",borderRadius:4,border:"none",background:"#2563eb",color:"#fff",fontWeight:600,fontSize:11,cursor:"pointer",marginTop:4}} onClick={addText}>+ 메모 추가</button>
+      <button style={{width:"100%",padding:"5px 0",borderRadius:4,...BTN.p,fontWeight:600,fontSize:11,cursor:"pointer",marginTop:4}} onClick={addText}>+ 메모 추가</button>
     </div>
     <div className="memo-list" style={{flex:1,minWidth:0,display:"flex",gap:6,overflowX:"auto",alignItems:"flex-start",paddingBottom:2}}>
       {!notes.length&&<div style={{color:"#94a3b8",fontSize:11,alignSelf:"center"}}>메모가 없습니다 — 왼쪽 칸에 쓰고 Enter, 캡처는 Ctrl+V</div>}
       {notes.map(n=><div key={n.id} style={{flex:"0 0 220px",maxHeight:150,overflowY:"auto",background:"#fff",border:"1px solid #e2e5ea",borderRadius:4,padding:8,position:"relative",boxSizing:"border-box"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
-          <span style={{fontSize:10,color:"#999"}}>{n.time}</span>
+          <span style={{fontSize:10,color:"#94a3b8"}}>{n.time}</span>
           <span style={{cursor:"pointer",color:"#dc2626",fontSize:10,fontWeight:700}} onClick={()=>del(n.id)}>✕</span>
         </div>
         {n.type==="text"&&<div style={{fontSize:12,whiteSpace:"pre-wrap",wordBreak:"break-all"}}>{n.content}</div>}
@@ -1779,19 +1737,19 @@ function MiniSheet({caseId}){
       <span style={{fontWeight:700,fontSize:12,color:"#1a2744"}}>{showSheet?"▼":"▶"} 📊 간이계산기</span>
     </div>
     {showSheet&&<div>
-      <div style={{fontSize:10,color:"#888",marginBottom:4}}>=SUM(A1:A5), =ROUND(A1/B1,0), =PRODUCT, =AVERAGE 등</div>
+      <div style={{fontSize:10,color:"#64748b",marginBottom:4}}>=SUM(A1:A5), =ROUND(A1/B1,0), =PRODUCT, =AVERAGE 등</div>
       <div style={{overflowX:"auto"}}>
       <table style={{borderCollapse:"collapse",fontSize:11,width:"100%"}}>
         <thead><tr>
-          <th style={{width:22,padding:2,background:"#f0f2f5",border:"1px solid #ddd",fontSize:10}}></th>
-          {Array.from({length:SHEET_COLS},(_,c)=><th key={c} style={{padding:"2px 4px",background:"#f0f2f5",border:"1px solid #ddd",fontSize:10,textAlign:"center",minWidth:48}}>{colLabel(c)}</th>)}
+          <th style={{width:22,padding:2,background:"#f0f2f5",border:`1px solid ${C.bdr}`,fontSize:10}}></th>
+          {Array.from({length:SHEET_COLS},(_,c)=><th key={c} style={{padding:"2px 4px",background:"#f0f2f5",border:`1px solid ${C.bdr}`,fontSize:10,textAlign:"center",minWidth:48}}>{colLabel(c)}</th>)}
         </tr></thead>
         <tbody>{Array.from({length:SHEET_ROWS},(_,r)=><tr key={r}>
-          <td style={{padding:"1px 3px",background:"#f0f2f5",border:"1px solid #ddd",fontSize:10,textAlign:"center",color:"#888"}}>{r+1}</td>
+          <td style={{padding:"1px 3px",background:"#f0f2f5",border:`1px solid ${C.bdr}`,fontSize:10,textAlign:"center",color:"#64748b"}}>{r+1}</td>
           {Array.from({length:SHEET_COLS},(_2,c)=>{
             const id=cellId(r,c);
             const isEdit=editing===id;
-            return <td key={c} style={{border:"1px solid #ddd",padding:0,background:isEdit?"#fffde7":"#fff"}}
+            return <td key={c} style={{border:`1px solid ${C.bdr}`,padding:0,background:isEdit?"#fffde7":"#fff"}}
               onClick={()=>{if(!isEdit)setEditing(id);}}>
               {isEdit?<input autoFocus style={{width:"100%",border:"none",outline:"none",padding:"2px 3px",fontSize:11,background:"transparent",textAlign:"right"}}
                 value={cells[id]||""} onChange={e=>{const next={...cells,[id]:e.target.value};save(next);}}
@@ -1800,12 +1758,12 @@ function MiniSheet({caseId}){
                   if(e.key==="Tab"){e.preventDefault();const nc=c+1<SHEET_COLS?cellId(r,c+1):r+1<SHEET_ROWS?cellId(r+1,0):null;setEditing(nc);}
                   if(e.key==="Escape")setEditing(null);
                 }}/>
-              :<div style={{padding:"2px 3px",minHeight:18,fontSize:11,textAlign:"right",cursor:"cell",color:String(cells[id]||"").startsWith("=")?"#2563eb":"#333"}}>{getDisplay(id)}</div>}
+              :<div style={{padding:"2px 3px",minHeight:18,fontSize:11,textAlign:"right",cursor:"cell",color:String(cells[id]||"").startsWith("=")?"#2563eb":"#1e293b"}}>{getDisplay(id)}</div>}
             </td>;
           })}
         </tr>)}</tbody>
       </table></div>
-      <button style={{marginTop:4,padding:"3px 8px",borderRadius:3,border:"none",background:"#fef2f2",color:"#dc2626",fontSize:10,cursor:"pointer",fontWeight:600}} onClick={()=>{if(confirm("계산기를 초기화할까요?"))save({});}}>초기화</button>
+      <button style={{marginTop:4,padding:"3px 8px",borderRadius:3,...BTN.d,fontSize:10,cursor:"pointer",fontWeight:600}} onClick={()=>{if(confirm("계산기를 초기화할까요?"))save({});}}>초기화</button>
     </div>}
   </div>);
 }
@@ -2133,7 +2091,7 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
       <div style={S.h2}>📄 공부서류 PDF 업로드</div>
       {/* API 키 입력 */}
       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10,padding:"8px 12px",background:"#fff",borderRadius:6,border:"1px solid #e2e5ea"}}>
-        <span style={{fontSize:12,fontWeight:600,color:"#555",whiteSpace:"nowrap"}}>🔑 API 키</span>
+        <span style={{fontSize:12,fontWeight:600,color:"#64748b",whiteSpace:"nowrap"}}>🔑 API 키</span>
         <input type={showKey?"text":"password"} style={{...S.inp,flex:1,fontSize:12}} value={apiKey} onChange={e=>handleApiKey(e.target.value)} placeholder="sk-ant-... (console.anthropic.com에서 발급)"/>
         <button style={{...S.btn,...BTN.s,fontSize:11,padding:"4px 8px"}} onClick={()=>setShowKey(!showKey)}>{showKey?"숨김":"보기"}</button>
         {apiKey?<span style={{fontSize:11,color:"#059669"}}>✅</span>:<span style={{fontSize:11,color:"#f59e0b"}}>⚠️ 필요</span>}
@@ -2150,7 +2108,7 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
       </div>
       <div style={{fontSize:12,color:dragging?"#2563eb":"#64748b",marginBottom:8}}>{dragging?"여기에 놓으면 파일이 추가됩니다.":"PDF 또는 이미지를 이 영역에 끌어다 놓거나, 캡처한 이미지를 Ctrl+V로 붙여넣어도 추가됩니다."}{pasteMsg&&<b role="status" style={{color:"#059669",marginLeft:8}}>{pasteMsg}</b>}</div>
       {files.length>0&&<div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-        {files.map((f,i)=><span key={i} style={{display:"inline-flex",alignItems:"center",gap:4,padding:"3px 10px",background:"#fff",border:"1px solid #ddd",borderRadius:12,fontSize:11}}>
+        {files.map((f,i)=><span key={i} style={{display:"inline-flex",alignItems:"center",gap:4,padding:"3px 10px",background:"#fff",border:`1px solid ${C.bdr}`,borderRadius:12,fontSize:11}}>
           📎 {f.name} <span style={{cursor:"pointer",color:C.dng,fontWeight:700}} onClick={()=>removeFile(i)}>✕</span>
         </span>)}
       </div>}
@@ -2209,13 +2167,13 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
       <div style={{...S.row,marginTop:8}}><span style={S.lbl}>부속면적(명세표용)</span>
         <input style={{...S.inp,width:110}} value={ov.annexName||""} onChange={e=>u("annexName",e.target.value)} placeholder="명칭 (지하실)"/>
         <input style={{...S.inp,width:100,textAlign:"right"}} data-comma="" value={cIn(ov.annexArea)} onChange={e=>u("annexArea",cOut(e.target.value))} placeholder="면적 (9.09)"/>
-        <span style={{fontSize:11,color:"#666"}}>㎡ · 등기 전유부분에 전유면적 외 줄이 더 있을 때(예: 지하실 9.09㎡). 명세표에만 별도 줄로 표기되고 단가·평가면적엔 들어가지 않음</span>
+        <span style={{fontSize:11,color:"#64748b"}}>㎡ · 등기 전유부분에 전유면적 외 줄이 더 있을 때(예: 지하실 9.09㎡). 명세표에만 별도 줄로 표기되고 단가·평가면적엔 들어가지 않음</span>
       </div>
     </div>
     {/* 토지이용계획 (의견서 개황표 '토지이용계획 및 공법상 제한사항' 칸) */}
     <div style={S.card}>
       <div style={S.h2}>토지이용계획 (의견서용)</div>
-      <div style={{fontSize:11,color:"#666",marginBottom:8}}><a href="https://www.eum.go.kr/" target="_blank" rel="noopener noreferrer" style={{color:C.acc,textDecoration:"underline"}}>토지이음(eum.go.kr)</a> 「지역·지구등 지정여부」를 필지별로 붙여넣으세요.</div>
+      <div style={{fontSize:11,color:"#64748b",marginBottom:8}}><a href="https://www.eum.go.kr/" target="_blank" rel="noopener noreferrer" style={{color:C.acc,textDecoration:"underline"}}>토지이음(eum.go.kr)</a> 「지역·지구등 지정여부」를 필지별로 붙여넣으세요.</div>
       {_toiceParcels(ov).map((p,i,arr)=>(
         <div key={(p.jibun||"")+i} style={{marginBottom:8}}>
           <div style={{fontSize:12,fontWeight:600,color:C.pri,marginBottom:2}}>{arr.length>1?`${i+1}) `:""}{p.dong||_toiceDong(ov)} {p.jibun||"(지번)"}</div>
@@ -2243,12 +2201,12 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
       </div>
       {ov.areaOption==="share"&&(<div>
         <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:6}}>
-          <span style={{fontSize:12,fontWeight:600,color:"#555",minWidth:70}}>지분비율</span>
+          <span style={{fontSize:12,fontWeight:600,color:"#64748b",minWidth:70}}>지분비율</span>
           <input style={{...S.inp,width:80,textAlign:"center"}} value={ov.shareNumer||""} onChange={e=>u("shareNumer",e.target.value)} placeholder="분자"/>
           <span style={{fontSize:14,fontWeight:700}}>/</span>
           <input style={{...S.inp,width:80,textAlign:"center"}} value={ov.shareDenom||""} onChange={e=>u("shareDenom",e.target.value)} placeholder="분모"/>
           {pNum(ov.shareNumer)&&pNum(ov.shareDenom)?<span style={{fontSize:12,color:C.acc,fontWeight:600}}>= {(pNum(ov.shareNumer)/pNum(ov.shareDenom)*100).toFixed(4)}%</span>:null}
-          <span style={{fontSize:12,fontWeight:600,color:"#555",marginLeft:8}}>소수점</span>
+          <span style={{fontSize:12,fontWeight:600,color:"#64748b",marginLeft:8}}>소수점</span>
           <select style={{...S.sel2,width:70}} value={ov.areaDecimal||"2"} onChange={e=>u("areaDecimal",e.target.value)}>
             {[1,2,3,4].map(n=><option key={n} value={String(n)}>{n}자리</option>)}
           </select>
@@ -2259,23 +2217,23 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
         </div>
         {(()=>{const ea=getEffArea(ov);const a=pNum(ov.area);return ea&&a&&ea!==a?(
           <div style={{padding:"8px 12px",background:"#fef3c7",borderRadius:4,fontSize:12}}>
-            <span style={{fontWeight:600}}>사정면적:</span> {a} × {ov.shareNumer}/{ov.shareDenom} = <b style={{color:C.dng,fontSize:14}}>{ea} ㎡</b> <span style={{color:"#888",fontSize:11}}>(소수점 {parseInt(ov.areaDecimal)||2}자리 {ov.areaRound==="floor"?"절사":"반올림"})</span>
+            <span style={{fontWeight:600}}>사정면적:</span> {a} × {ov.shareNumer}/{ov.shareDenom} = <b style={{color:C.dng,fontSize:14}}>{ea} ㎡</b> <span style={{color:"#64748b",fontSize:11}}>(소수점 {parseInt(ov.areaDecimal)||2}자리 {ov.areaRound==="floor"?"절사":"반올림"})</span>
           </div>
         ):null;})()}
         <div style={{marginTop:10}}>
           <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4}}>
-            <span style={{fontSize:12,fontWeight:600,color:"#555"}}>그 밖의 사항 문구</span>
-            <span style={{fontSize:11,color:"#888"}}>감정평가서 「6. 그 밖의 사항」 마지막 항목으로 들어갑니다 (비우면 안 넣음)</span>
+            <span style={{fontSize:12,fontWeight:600,color:"#64748b"}}>그 밖의 사항 문구</span>
+            <span style={{fontSize:11,color:"#64748b"}}>감정평가서 「6. 그 밖의 사항」 마지막 항목으로 들어갑니다 (비우면 안 넣음)</span>
             {ov.shareEtc!=null&&<button style={{...BTN.s,marginLeft:"auto",padding:"2px 8px",fontSize:11}} onClick={()=>setOv(p=>{const n={...p};delete n.shareEtc;return n;})} title="지분·사정면적을 따라가는 자동 문구로 되돌립니다">↺ 자동 문구</button>}
           </div>
-          <textarea aria-label="지분평가 그 밖의 사항 문구" style={{...S.inp,width:"100%",minHeight:56,resize:"vertical",fontSize:12,lineHeight:1.5,fontFamily:"inherit",boxSizing:"border-box",color:ov.shareEtc!=null?"#111":"#2563eb"}} value={shareEtcText(ov)} onChange={e=>u("shareEtc",e.target.value)}/>
+          <textarea aria-label="지분평가 그 밖의 사항 문구" style={{...S.inp,width:"100%",minHeight:56,resize:"vertical",fontSize:12,lineHeight:1.5,fontFamily:"inherit",boxSizing:"border-box",color:ov.shareEtc!=null?"#1e293b":"#2563eb"}} value={shareEtcText(ov)} onChange={e=>u("shareEtc",e.target.value)}/>
         </div>
       </div>)}
       {ov.areaOption==="areaAdj"&&(<div>
         <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:6}}>
-          <span style={{fontSize:12,fontWeight:600,color:"#555",minWidth:70}}>제외면적(㎡)</span>
+          <span style={{fontSize:12,fontWeight:600,color:"#64748b",minWidth:70}}>제외면적(㎡)</span>
           <input style={{...S.inp,width:100,textAlign:"center"}} data-comma="" value={cIn(ov.excludeArea)} onChange={e=>u("excludeArea",cOut(e.target.value))} placeholder="0"/>
-          <span style={{fontSize:12,fontWeight:600,color:"#555",marginLeft:8}}>소수점</span>
+          <span style={{fontSize:12,fontWeight:600,color:"#64748b",marginLeft:8}}>소수점</span>
           <select style={{...S.sel2,width:70}} value={ov.areaDecimal||"2"} onChange={e=>u("areaDecimal",e.target.value)}>
             {[1,2,3,4].map(n=><option key={n} value={String(n)}>{n}자리</option>)}
           </select>
@@ -2286,7 +2244,7 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
         </div>
         {(()=>{const ea=getEffArea(ov);const a=pNum(ov.area);return ea&&a&&ea!==a?(
           <div style={{padding:"8px 12px",background:"#fef3c7",borderRadius:4,fontSize:12}}>
-            <span style={{fontWeight:600}}>사정면적:</span> {a} - {ov.excludeArea} = <b style={{color:C.dng,fontSize:14}}>{ea} ㎡</b> <span style={{color:"#888",fontSize:11}}>(소수점 {parseInt(ov.areaDecimal)||2}자리 {ov.areaRound==="floor"?"절사":"반올림"})</span>
+            <span style={{fontWeight:600}}>사정면적:</span> {a} - {ov.excludeArea} = <b style={{color:C.dng,fontSize:14}}>{ea} ㎡</b> <span style={{color:"#64748b",fontSize:11}}>(소수점 {parseInt(ov.areaDecimal)||2}자리 {ov.areaRound==="floor"?"절사":"반올림"})</span>
           </div>
         ):null;})()}
       </div>)}
@@ -2395,12 +2353,12 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType}){
       <textarea style={{...S.ta,height:50}} onPaste={handleKP} placeholder="카이스에서 복사 후 여기에 Ctrl+V" value=""/>
       {kaisHistory.length>0&&<div style={{marginTop:6}}>
         <div style={{display:"flex",alignItems:"center",gap:6,cursor:"pointer"}} onClick={()=>setShowKaisHist(!showKaisHist)}>
-          <span style={{fontSize:11,color:"#666",fontWeight:600}}>{showKaisHist?"▼":"▶"} 과거 복붙 기록 ({kaisHistory.length}건)</span>
+          <span style={{fontSize:11,color:"#64748b",fontWeight:600}}>{showKaisHist?"▼":"▶"} 과거 복붙 기록 ({kaisHistory.length}건)</span>
         </div>
         {showKaisHist&&<div style={{marginTop:6,maxHeight:300,overflowY:"auto"}}>
           {kaisHistory.map(h=><div key={h.id} style={{background:"#fff",border:"1px solid #e2e5ea",borderRadius:4,padding:"8px 10px",marginBottom:6}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
-              <span style={{fontSize:11,color:"#888"}}>{h.time} — {h.count}건 추가</span>
+              <span style={{fontSize:11,color:"#64748b"}}>{h.time} — {h.count}건 추가</span>
               <button style={{...S.btn,...BTN.d,fontSize:10,padding:"2px 8px"}} onClick={()=>setKaisHistory(prev=>prev.filter(x=>x.id!==h.id))}>삭제</button>
             </div>
             <pre style={{fontSize:10,lineHeight:1.4,background:"#f8f9fa",padding:6,borderRadius:3,overflowX:"auto",whiteSpace:"pre-wrap",wordBreak:"break-all",margin:0,maxHeight:120,overflowY:"auto"}}>{h.raw}</pre>
@@ -2412,12 +2370,12 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType}){
       <textarea style={{...S.ta,height:50}} onPaste={handleKaP} placeholder="카파허브에서 복사 후 여기에 Ctrl+V" value=""/>
       {kapaHistory.length>0&&<div style={{marginTop:6}}>
         <div style={{display:"flex",alignItems:"center",gap:6,cursor:"pointer"}} onClick={()=>setShowKapaHist(!showKapaHist)}>
-          <span style={{fontSize:11,color:"#666",fontWeight:600}}>{showKapaHist?"▼":"▶"} 과거 복붙 기록 ({kapaHistory.length}건)</span>
+          <span style={{fontSize:11,color:"#64748b",fontWeight:600}}>{showKapaHist?"▼":"▶"} 과거 복붙 기록 ({kapaHistory.length}건)</span>
         </div>
         {showKapaHist&&<div style={{marginTop:6,maxHeight:300,overflowY:"auto"}}>
           {kapaHistory.map(h=><div key={h.id} style={{background:"#fff",border:"1px solid #e2e5ea",borderRadius:4,padding:"8px 10px",marginBottom:6}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
-              <span style={{fontSize:11,color:"#888"}}>{h.time} — {h.count}건 추가</span>
+              <span style={{fontSize:11,color:"#64748b"}}>{h.time} — {h.count}건 추가</span>
               <button style={{...S.btn,...BTN.d,fontSize:10,padding:"2px 8px"}} onClick={()=>setKapaHistory(prev=>prev.filter(x=>x.id!==h.id))}>삭제</button>
             </div>
             <pre style={{fontSize:10,lineHeight:1.4,background:"#f8f9fa",padding:6,borderRadius:3,overflowX:"auto",whiteSpace:"pre-wrap",wordBreak:"break-all",margin:0,maxHeight:120,overflowY:"auto"}}>{h.raw}</pre>
@@ -2442,7 +2400,7 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType}){
         <input style={{...S.inp,width:110,textAlign:"right"}} value={fmtComma(ov.nearPriceHigh||"")} onChange={e=>uu("nearPriceHigh",stripComma(e.target.value))} placeholder="13,000,000"/>
         <span>원/㎡ 내외 수준</span>
       </div>
-      {(ov.nearPriceLow||ov.nearPriceHigh)&&<div style={{marginTop:6,fontSize:11,color:"#555",background:"#fff",padding:"4px 8px",borderRadius:4,border:"1px solid #e2e5ea"}}>
+      {(ov.nearPriceLow||ov.nearPriceHigh)&&<div style={{marginTop:6,fontSize:11,color:"#64748b",background:"#fff",padding:"4px 8px",borderRadius:4,border:"1px solid #e2e5ea"}}>
         → 인근 유사 {ov.nearKind||ov.mainUseJeonyu||ov.mainUse||""} ({ov.nearAreaBase||"전유면적"}기준) @{fmtComma(ov.nearPriceLow||"0")} ~ @{fmtComma(ov.nearPriceHigh||"0")} 원/㎡ 내외 수준
       </div>}
       <div style={{marginTop:8}}>
@@ -2453,7 +2411,7 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType}){
     </div>
     <div className="s3-card" style={S.card}>
     <div style={S.h2}>거래사례 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{cases.length}건 · 선정 {cases.filter(c=>c.isSelected).length}건{cases.filter(c=>c.isShown!==false&&!c.timeAdj).length?<b style={{color:"#b45309"}}> · 시점수정치 미입력 {cases.filter(c=>c.isShown!==false&&!c.timeAdj).length}건</b>:null}</span></div>
-    {cases.length>0&&(<div style={{overflowX:"auto",marginBottom:16}}>{(()=>{const _s=cases.filter(c=>c.isSelected);if(!_s.length||!window.arapTradeOld)return null;const _o=_s.some(c=>window.arapTradeOld.over(c.tradeDate,ov.baseDate,3));return <div data-trade-reason={_o?"old":"recent"} style={{background:_o?"#fffbeb":"#f6f8fa",border:"1px solid "+(_o?"#f59e0b":"#e2e5ea"),color:_o?"#92400e":"#475569",borderRadius:6,padding:"6px 10px",marginBottom:6,fontSize:12}}>📄 의견서 선정 이유 — 「{window.arapTradeOld.lead(_s.map(c=>c.tradeDate),ov.baseDate)} 본건과 … 비교사례로 선정하였음.」{_o?<b style={{marginLeft:6}}>⚠️ 선정 사례가 기준시점에서 3년을 넘어 문장이 바뀝니다.</b>:null}</div>;})()}{cases.filter(c=>dateAfterWarn(c.tradeDate,ov)).length>0&&<div style={{background:"#fef2f2",border:"1px solid #fecaca",color:"#b91c1c",borderRadius:6,padding:"6px 10px",marginBottom:6,fontSize:12,fontWeight:600}}>⚠️ 작성일자/기준시점 이후 거래사례 {cases.filter(c=>dateAfterWarn(c.tradeDate,ov)).length}건 — 시점수정 불가, 거래시점을 확인하세요</div>}
+    {cases.length>0&&(<div style={{overflowX:"auto",marginBottom:16}}>{(()=>{const _s=cases.filter(c=>c.isSelected);if(!_s.length||!window.arapTradeOld)return null;const _o=_s.some(c=>window.arapTradeOld.over(c.tradeDate,ov.baseDate,3));return <div data-trade-reason={_o?"old":"recent"} style={{background:_o?"#fffbeb":"#f6f8fa",border:"1px solid "+(_o?"#f59e0b":"#e2e5ea"),color:_o?"#92400e":"#64748b",borderRadius:6,padding:"6px 10px",marginBottom:6,fontSize:12}}>📄 의견서 선정 이유 — 「{window.arapTradeOld.lead(_s.map(c=>c.tradeDate),ov.baseDate)} 본건과 … 비교사례로 선정하였음.」{_o?<b style={{marginLeft:6}}>⚠️ 선정 사례가 기준시점에서 3년을 넘어 문장이 바뀝니다.</b>:null}</div>;})()}{cases.filter(c=>dateAfterWarn(c.tradeDate,ov)).length>0&&<div style={{background:"#fef2f2",border:"1px solid #fecaca",color:"#b91c1c",borderRadius:6,padding:"6px 10px",marginBottom:6,fontSize:12,fontWeight:600}}>⚠️ 작성일자/기준시점 이후 거래사례 {cases.filter(c=>dateAfterWarn(c.tradeDate,ov)).length}건 — 시점수정 불가, 거래시점을 확인하세요</div>}
       <datalist id="case-use-opts">{CASE_USE_OPTS.map(o=><option key={o} value={o}/>)}</datalist><table ref={crC.ref} className={crC.cls} style={{...S.tbl,...crC.style}}>{crC.cols}<thead><tr>
         <th style={{...S.th,width:24}}>{crC.grip(0)}</th><th style={{...S.th,width:28}}>표시{crC.grip(1)}</th><th style={{...S.th,width:28}}>선정{crC.grip(2)}</th>
         <th style={{...S.th,width:36}}>기호{crC.grip(3)}</th>
@@ -2486,11 +2444,11 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType}){
             <span role="button" aria-label={`거래사례 #${c.symbol} 시점수정 창`} title="시점수정 창 열기(지수 자동계산·산식 붙여넣기)" style={{cursor:"pointer",fontSize:13,userSelect:"none"}}
             onClick={()=>{setEditTimeId(c.id);setTmpTime(c.timeAdjDetail||"");if(c.timeAdjDetail)checkTimeWarnings(c.timeAdjDetail,c);else setTimeWarnings([]);const g=detectSjRegion(c.location,c.address,ov.jibun);if(g)setSjIdxRegion(g);const k=caseSjKind(c,ov);if(k)setSjIdxKind(k);}}>🧮</span></div>{taBasis(c.timeAdjDetail)?<div aria-label={`거래사례 #${c.symbol} 시점수정 근거`} title={c.timeAdjDetail} style={{fontSize:10,lineHeight:1.25,color:c.timeAuto?"#15803d":"#64748b",whiteSpace:"nowrap",textAlign:"left",marginTop:1}}>{c.timeAuto?"자동 · ":""}{taBasis(c.timeAdjDetail)}</div>:null}</td>
           {(()=>{const up=pNum(c.unitPrice),ta=pNum(c.timeAdj),v=up&&ta?Math.round(up*ta):null;   // 화면 참고용: 단가 × 시점수정치
-            return <td style={{...S.tdR,color:v?"#111":"#bbb"}} aria-label={`거래사례 #${c.symbol} 시점수정 단가`} title={v?`${fmt(up)} × ${fmtDec(ta,5)} ≒ ${fmt(v)}`:"시점수정치를 넣으면 계산"}>{v?fmt(v):"-"}</td>;})()}
+            return <td style={{...S.tdR,color:v?"#1e293b":"#94a3b8"}} aria-label={`거래사례 #${c.symbol} 시점수정 단가`} title={v?`${fmt(up)} × ${fmtDec(ta,5)} ≒ ${fmt(v)}`:"시점수정치를 넣으면 계산"}>{v?fmt(v):"-"}</td>;})()}
           <td style={S.td}><span style={{cursor:"pointer",color:C.dng}} onClick={()=>delC(c.id)}>✕</span></td>
         </DragRow>))}
       </tbody></table>
-      {cases.some(c=>caseEdCount(c)>0)?<div style={{marginTop:6,fontSize:12}}><button style={{...S.btn,background:"#fff",color:"#1e293b",border:"1px solid #cbd5e1",fontSize:12,padding:"4px 10px"}} onClick={resetAllCaseUnits} title="고친 칸을 모두 복붙했을 때 값(시점수정치는 시점수정 창 계산값)으로">↺ 고친 칸 전체 원래값으로 ({cases.reduce((n,c)=>n+caseEdCount(c),0)}칸)</button> <span style={{color:"#64748b"}}>파란 굵은 숫자 = 직접 고친 값</span></div>:null}
+      {cases.some(c=>caseEdCount(c)>0)?<div style={{marginTop:6,fontSize:12}}><button style={{...S.btn,...BTN.s,fontSize:12,padding:"4px 10px"}} onClick={resetAllCaseUnits} title="고친 칸을 모두 복붙했을 때 값(시점수정치는 시점수정 창 계산값)으로">↺ 고친 칸 전체 원래값으로 ({cases.reduce((n,c)=>n+caseEdCount(c),0)}칸)</button> <span style={{color:"#64748b"}}>파란 굵은 숫자 = 직접 고친 값</span></div>:null}
     </div>)}
 
     {editTimeId&&(()=>{const c=cases.find(x=>x.id===editTimeId);if(!c)return null;   // 시점수정 창 = ④와 같은 SijeomModal(계산기 화면처럼 입력 | 결과)
@@ -3788,7 +3746,7 @@ const yohangRoadNr=ov=>{const t=String(ov.roadText||"").trim();return t||yohangR
 // 1. 접수 · 대상물건 「접면도로 상황 (요항표)」 카드 — 단일·여러 호수가 같이 씀(window.ArapYohang.RoadCard)
 function YohangRoadCard({ov,u,propType,S}){
   const byInput=yohangRoadByInput(ov,propType),apt=propType!=="비주거용"&&!yohangRoadByInput({...ov,roadMode:""},propType);
-  const n=yohangRoadCnt(ov),sfx=i=>i?String(i+1):"",g={color:"#9ca3af"};
+  const n=yohangRoadCnt(ov),sfx=i=>i?String(i+1):"",g={color:"#94a3b8"};
   const auto=yohangRoadAuto(ov),edited=!!String(ov.roadText||"").trim();
   return (<div style={S.card}>
     <div style={S.h2}>접면도로 상황 (요항표)</div>
@@ -3798,7 +3756,7 @@ function YohangRoadCard({ov,u,propType,S}){
         <option value="">단지 내 도로 고정 문장</option>
         <option value="input">방향·도로명·노폭 직접 입력</option>
       </select></div>}
-    {!byInput?(<div style={{fontSize:13,color:"#9ca3af"}}>{YOHANG_ROAD_RES}<div style={{fontSize:11,marginTop:4}}>아파트용 문장 — 위에서 「직접 입력」을 고르거나, 「종류」가 다세대주택·연립주택·오피스텔이면 방향·노폭 입력으로 바뀝니다.</div></div>):(<div>
+    {!byInput?(<div style={{fontSize:13,color:"#94a3b8"}}>{YOHANG_ROAD_RES}<div style={{fontSize:11,marginTop:4}}>아파트용 문장 — 위에서 「직접 입력」을 고르거나, 「종류」가 다세대주택·연립주택·오피스텔이면 방향·노폭 입력으로 바뀝니다.</div></div>):(<div>
       <div style={{display:"flex",alignItems:"center",gap:6,fontSize:13,marginBottom:6}}>
         <select aria-label="접면도로 수" style={{...S.inp,width:"auto"}} value={n} onChange={e=>u("roadCnt",e.target.value)}>
           {[1,2,3,4].map(k=><option key={k} value={k}>{k===1?"한 면 접함":k+"면 접함"}</option>)}
@@ -3827,9 +3785,9 @@ function YohangRoadCard({ov,u,propType,S}){
         </React.Fragment>)}
       </div>);})}
       <datalist id="yohangRoadGrades"><option value="광대로"/><option value="대로"/><option value="중로"/><option value="소로"/></datalist>
-      <div style={{fontSize:11,color:"#6b7280",margin:"8px 0 2px",display:"flex",alignItems:"center",gap:8}}>
+      <div style={{fontSize:11,color:"#64748b",margin:"8px 0 2px",display:"flex",alignItems:"center",gap:8}}>
         <span>요항표에 들어갈 문장 {edited?"(직접 고친 문장)":"(자동 — 고치면 그대로 씀)"}</span>
-        {edited&&<button style={{...S.btn,background:"#fff",color:"#374151",border:"1px solid #d1d5db",fontSize:11,padding:"2px 8px"}} onClick={()=>u("roadText","")}>↺ 자동 문장으로</button>}
+        {edited&&<button style={{...S.btn,...BTN.s,fontSize:11,padding:"2px 8px"}} onClick={()=>u("roadText","")}>↺ 자동 문장으로</button>}
       </div>
       <textarea aria-label="접면도로 문장" style={{...S.inp,width:"100%",minHeight:52,resize:"vertical",fontFamily:"inherit",fontSize:12,lineHeight:1.5}}
         value={edited?ov.roadText:auto} onChange={e=>u("roadText",e.target.value===auto?"":e.target.value)}/>
@@ -4443,7 +4401,7 @@ function SjRegionTable({kind,value,onChange}){
   return(<div style={{marginTop:6}}>
     <div style={{display:"flex",alignItems:"center",gap:6,fontSize:12,marginBottom:4}}>
       <input aria-label="시점수정 지역 검색" value={q} onChange={e=>setQ(e.target.value)} placeholder="지역 검색 (예: 완산, 해운대)" style={{...S.inp,fontSize:12,padding:"3px 6px",width:170}}/>
-      <span style={{color:"#334155"}}>선택: <b data-region={value}>{cur?cur.p.join(" > "):value||"-"}</b>{cur&&vk!==value&&<span style={{color:"#64748b"}}> ({value} — {kind} 지수는 이 단위로 공표)</span>}</span>
+      <span style={{color:"#1e293b"}}>선택: <b data-region={value}>{cur?cur.p.join(" > "):value||"-"}</b>{cur&&vk!==value&&<span style={{color:"#64748b"}}> ({value} — {kind} 지수는 이 단위로 공표)</span>}</span>
     </div>
     <div ref={boxRef} style={{maxHeight:240,overflowY:"auto",border:"1px solid #cbd5e1",borderRadius:4,background:"#fff",position:"relative"}}>
       <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
@@ -4451,7 +4409,7 @@ function SjRegionTable({kind,value,onChange}){
         <tbody>{shown.map(r=>{const on=r.k===vk,ha=hitAl(r);return(<tr key={r.k} ref={on?selRef:null} data-key={r.k} onClick={()=>onChange(r.k)}
           style={{cursor:"pointer",background:on?"#dbeafe":"transparent",fontWeight:on?700:400}}
           onMouseEnter={e=>{if(!on)e.currentTarget.style.background="#f1f5f9";}} onMouseLeave={e=>{if(!on)e.currentTarget.style.background="transparent";}}>
-          {Array.from({length:cols},(_,i)=><td key={i} style={{padding:"3px 6px",borderBottom:"1px solid #f1f5f9",color:i<r.p.length?"#0f172a":"#cbd5e1"}}>{r.p[i]||""}{i===r.p.length-1&&ha.length>0&&<span style={{color:"#64748b",fontWeight:400}}> · {ha.join(", ")} 포함</span>}</td>)}
+          {Array.from({length:cols},(_,i)=><td key={i} style={{padding:"3px 6px",borderBottom:`1px solid ${C.bdr}`,color:i<r.p.length?"#1e293b":"#94a3b8"}}>{r.p[i]||""}{i===r.p.length-1&&ha.length>0&&<span style={{color:"#64748b",fontWeight:400}}> · {ha.join(", ")} 포함</span>}</td>)}
         </tr>);})}
         {!shown.length&&<tr><td colSpan={cols} style={{padding:8,color:"#94a3b8"}}>찾는 지역이 없습니다</td></tr>}</tbody>
       </table>
@@ -4474,16 +4432,16 @@ function SijeomModal({c,ov,onApply,onClose,propType,onSetUse}){
   const [td,setTd]=useState(()=>fmtDate(c.tradeDate)||"");
   const [bd,setBd]=useState(()=>ov.baseDate||"");
   const D=idxData(),CD=capData(),nr=caseNr(c,propType);
-  const B={p:{background:C.acc,color:"#fff",border:`1px solid ${C.acc}`},s:{background:"#fff",color:"#1e293b",border:"1px solid #cbd5e1"},off:{background:"#cbd5e1",color:"#fff",border:"1px solid #cbd5e1"}};
+  const B=BTN;   // 버튼 색 = 앱 공통 BTN(주요·보조·꺼짐)
   const lab={display:"block",fontSize:12,fontWeight:600,color:"#64748b",margin:"10px 0 4px"};
-  const sec={fontSize:12,fontWeight:700,color:"#64748b",paddingBottom:8,marginBottom:4,borderBottom:"1px solid #e2e8f0"};
+  const sec={fontSize:12,fontWeight:700,color:"#64748b",paddingBottom:8,marginBottom:4,borderBottom:`1px solid ${C.bdr}`};
   const ready=nr?!!CD:!!D,v=parseTA(tmpTime);
   const calc=()=>{const r=nr?buildNrCapText(nrCapKind,nrCapRegion,td,bd):buildSjIdxText(kind,region,td,bd);if(r.err){setWarns(["⚠️ "+r.err]);}else{setTmpTime(r.text);check(r.text);}};
   return(<div style={{position:"fixed",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,0,.4)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:999}} onClick={onClose}>
     <div style={{background:"#fff",borderRadius:8,padding:20,width:"94%",maxWidth:1000,maxHeight:"94vh",overflowY:"auto",boxSizing:"border-box"}} onClick={e=>e.stopPropagation()}>
       <div style={{...S.h3,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>시점수정치 — 사례 #{c.symbol}{(c.useKind||nameNrGuess(c))?<span style={{fontSize:12,fontWeight:600,color:nr?"#b45309":"#64748b"}}>용도 {c.useKind||"근생(건물명)"} → {nr?"자본수익률":"매매가격지수"}</span>:null}
         {onSetUse?<span style={{marginLeft:"auto",display:"inline-flex",gap:4}} title="이 사례의 시점수정 방식 — 누르면 사례 용도 칸도 같이 바뀜">
-          {[["매매가격지수",false],["자본수익률",true]].map(([lb,v])=><button key={lb} type="button" aria-label={"시점수정 방식 "+lb} onClick={()=>{if(v===nr)return;onSetUse(v?"근린생활시설":(kind==="연립다세대"?"연립/다세대":kind||"아파트"));}} style={{...S.btn,fontSize:12,padding:"4px 10px",...(nr===v?{background:C.acc,color:"#fff",border:`1px solid ${C.acc}`}:{background:"#fff",color:"#1e293b",border:"1px solid #cbd5e1"})}}>{lb}</button>)}
+          {[["매매가격지수",false],["자본수익률",true]].map(([lb,v])=><button key={lb} type="button" aria-label={"시점수정 방식 "+lb} onClick={()=>{if(v===nr)return;onSetUse(v?"근린생활시설":(kind==="연립다세대"?"연립/다세대":kind||"아파트"));}} style={{...S.btn,fontSize:12,padding:"4px 10px",...(nr===v?BTN.on:BTN.s)}}>{lb}</button>)}
         </span>:null}</div>
       <div style={{display:"flex",gap:24,flexWrap:"wrap",marginTop:8}}>
         <div style={{flex:"1 1 440px",minWidth:0}}>
@@ -4520,7 +4478,7 @@ function SijeomModal({c,ov,onApply,onClose,propType,onSetUse}){
         <div style={{flex:"1 1 340px",minWidth:0,display:"flex",flexDirection:"column"}}>
           <div style={sec}>결과</div>
           <div style={{fontSize:12,fontWeight:600,color:"#64748b",marginTop:10}}>시점수정치</div>
-          <div aria-label="시점수정치 결과" style={{fontSize:34,fontWeight:800,color:v?"#1e3a5f":"#cbd5e1",lineHeight:1.2}}>{v?fmtDec(v,5):"-"}</div>
+          <div aria-label="시점수정치 결과" style={{fontSize:34,fontWeight:800,color:v?"#1e3a5f":"#94a3b8",lineHeight:1.2}}>{v?fmtDec(v,5):"-"}</div>
           <div style={{fontSize:11,color:"#94a3b8"}}>{v?"여섯째 자리에서 반올림":"계산 버튼을 누르거나 산식을 붙여넣으세요"}</div>
           <label style={{...lab,marginTop:14}}>산식 (직접 고치거나 붙여넣기 가능)</label>
           <textarea style={{...S.ta,height:200,flex:"1 1 auto"}} value={tmpTime} onChange={e=>{setTmpTime(e.target.value);check(e.target.value);}}
@@ -4675,23 +4633,23 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
         <td style={S.tdR}>{fmtDec(c.exclusiveArea,2)}</td>
         <td style={S.tdR}>{fmt(c.unitPrice)}</td>
         <td style={S.td}>{fmtDate(c.tradeDate)}</td>
-        <td style={{...S.td,cursor:"pointer",fontWeight:700,color:c.timeAdj?C.acc:"#999"}} title="클릭해서 시점수정치 입력"
+        <td style={{...S.td,cursor:"pointer",fontWeight:700,color:c.timeAdj?C.acc:"#94a3b8"}} title="클릭해서 시점수정치 입력"
           onClick={()=>setEditTimeId(c.id)}>{c.timeAdj?fmtDec(c.timeAdj,5):"미입력 (클릭)"}</td>
       </tr>))}</tbody></table>
-      <div style={{marginTop:6,fontSize:11,color:"#666"}}>※ 선정된 사례: {sel.length}건{!sel.length&&allCases.length?" — 위 체크박스에서 선정":""}</div>
+      <div style={{marginTop:6,fontSize:11,color:"#64748b"}}>※ 선정된 사례: {sel.length}건{!sel.length&&allCases.length?" — 위 체크박스에서 선정":""}</div>
     </div>
     {editTimeId&&(()=>{const c=cases.find(x=>x.id===editTimeId);if(!c)return null;
       return <SijeomModal c={c} ov={ov} propType={propType} onSetUse={u=>setCases(p=>p.map(x=>x.id===c.id?{...x,useKind:u}:x))} onApply={t=>applySijeom(editTimeId,t)} onClose={()=>setEditTimeId(null)}/>;})()}
 
     {propType==="비주거용"&&precs.some(p=>p.isShown)&&<div style={{...S.card,padding:"8px 12px",marginBottom:8}}>
-      <div style={{fontSize:12,fontWeight:700,marginBottom:4}}>의견서 「7. 기타 참고자료(평가사례)」 표 아래 ※ 문구 <span style={{fontWeight:400,color:"#888"}}>(비우면 그 줄은 빠짐)</span></div>
+      <div style={{fontSize:12,fontWeight:700,marginBottom:4}}>의견서 「7. 기타 참고자료(평가사례)」 표 아래 ※ 문구 <span style={{fontWeight:400,color:"#64748b"}}>(비우면 그 줄은 빠짐)</span></div>
       <input aria-label="평가사례 ※ 문구" style={{...S.inp,width:"100%",boxSizing:"border-box"}} value={ov.precNote||""} onChange={e=>setOv(p=>({...p,precNote:e.target.value}))} placeholder="※ 평가사례 기호①,③,④는 전면상가이며, 기호②는 후면상가임."/>
     </div>}
     {!sel.length?null:<>
     {/* 가치형성요인 */}
     <div className="fac-wrap" style={S.card}><div style={S.h2}>가치형성요인 비교</div>
       <div style={{...S.row,marginBottom:12}}><span style={S.lbl}>물건 유형</span>
-        <span style={{fontWeight:700,color:C.pri,marginLeft:4}}>{propType}</span><span style={{fontSize:11,color:"#888",marginLeft:8}}>(변경은 1. 접수 · 대상물건에서)</span></div>
+        <span style={{fontWeight:700,color:C.pri,marginLeft:4}}>{propType}</span><span style={{fontSize:11,color:"#64748b",marginLeft:8}}>(변경은 1. 접수 · 대상물건에서)</span></div>
       {sel.map(c=>(<div key={c.id} style={{marginBottom:16,padding:12,background:C.lb,borderRadius:6}}>
         <div style={S.h3}>사례 #{c.symbol} — {c.aptName} {c.dong}동 {c.ho}호{(()=>{const normL=s=>(s||"").replace(/^[가-힣]+(특별|광역|특례)?시\s*/,"").replace(/[가-힣]+구\s*/,"").replace(/\s+/g," ").trim();const cl=normL(`${c.location} ${c.jibun}`);const sl=normL(ov.jibun||"");const same=cl&&sl&&(cl===sl||sl.includes(cl)||cl.includes(sl));return <span style={{marginLeft:8,padding:"2px 10px",borderRadius:4,fontSize:12,fontWeight:600,color:"#fff",background:same?"#059669":"#d97706"}}>{same?"동일단지":"인근지역"}</span>;})()}</div>
         <div className="fac-split">{/* 넓으면 왼쪽 건물 비교 | 오른쪽 거래정보·요인 표(2026-11-23 「시선이 좌우로 분산」) — 건물 비교를 접으면 한 칸 */}
@@ -4705,7 +4663,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
         <tbody><tr><td style={S.tdL}>{c.location} {c.jibun}</td><td style={S.td}>{c.dong}/{c.floor}/{c.ho}</td><td style={S.tdL}>{c.aptName}</td><td style={S.tdR}>{fmtDec(c.exclusiveArea,2)}</td><td style={S.tdR}>{fmt(c.price)}</td><td style={S.tdR}>{fmt(c.unitPrice)}</td><td style={S.td}>{fmtDate(c.tradeDate)}</td><td style={{...S.td,cursor:"pointer",fontWeight:700,color:C.acc}} title="클릭해서 시점수정치 입력" onClick={()=>setEditTimeId(c.id)}>{c.timeAdj?fmtDec(c.timeAdj,5):"미입력 (클릭)"}</td></tr></tbody></table>
         <table style={S.tbl}><thead><tr><th style={{...S.th,width:100}}>요인구분</th><th style={S.th}>세부항목</th><th style={{...S.th,width:65}}>비교치</th><th style={{...S.th,minWidth:220}}>의견</th></tr></thead><tbody>
           {factors.map(f=>{const val=c[fM[f.key]]||1.0;const isEq=Math.abs(val-1.0)<0.001;
-            return(<tr key={f.key}><td style={{...S.td,fontWeight:600}}>{f.label}</td><td style={{...S.tdL,fontSize:11,color:"#555"}}>{f.desc}</td>
+            return(<tr key={f.key}><td style={{...S.td,fontWeight:600}}>{f.label}</td><td style={{...S.tdL,fontSize:11,color:"#64748b"}}>{f.desc}</td>
               <td style={S.td}><FactorInput value={val} onChange={v=>updF(c.id,fM[f.key],v)}/></td>
               <td style={S.td}><textarea style={{...S.inp,width:"100%",minHeight:36,resize:"vertical",fontSize:12,lineHeight:1.4}} value={c[nM[f.key]]||""} onChange={e=>updN(c.id,nM[f.key],e.target.value)} placeholder={isEq?"대체로 대등함.":""}/></td></tr>);})}
           <tr style={{background:"#e0f2fe"}}><td style={{...S.td,fontWeight:700}} colSpan={2}>가치형성요인 합계</td><td style={{...S.td,fontWeight:700,fontSize:14}}>{fmtDec3(c.totalFactor||1)}</td><td style={S.td}>-</td></tr>
@@ -4727,7 +4685,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
         {comp.map(c=>(<tr key={c.id}><td style={{...S.td,fontWeight:700}}>가</td><td style={{...S.td,whiteSpace:"nowrap"}}>{ov.ho?`${ov.dong?ov.dong+"동 ":""}${ov.ho}호`:(ov.floor?`${ov.floor}층`:"-")}</td><td style={{...S.tdR,whiteSpace:"nowrap"}}>{area>0?fmtDec(area,2):"-"}</td><td style={{...S.td,fontWeight:700}}>#{c.symbol}</td><CaseInfoCells c={c}/><td style={S.tdR}>{fmt(c.unitPrice)}</td><td style={S.tdR}>1.000</td><td style={S.tdR}>{fmtDec(c.timeAdj,5)}</td><td style={S.tdR}>{fmtDec3(c.totalFactor||1)}</td><td style={{...S.tdR,fontWeight:600}}>{fmt(Math.round(c.rawU))}</td><td style={{...S.tdR,fontWeight:700,color:C.acc}}>{fmt(c.rndU)}</td></tr>))}
       </tbody></table></div>
       <RndSel dU={uD} setDU={setUD} mth={uM} setMth={setUM} label="결정단가 처리"/>
-      <div style={{marginTop:4,fontSize:11,color:"#666"}}>{uM==="none"?"※ 산출단가를 그대로 결정단가로 적용":(uD==="유효3자리"?`※ 유효숫자 세자리까지 ${uMl}하여 산정`:`※ ${uD}단위에서 ${uMl}하여 산정`)}</div>
+      <div style={{marginTop:4,fontSize:11,color:"#64748b"}}>{uM==="none"?"※ 산출단가를 그대로 결정단가로 적용":(uD==="유효3자리"?`※ 유효숫자 세자리까지 ${uMl}하여 산정`:`※ ${uD}단위에서 ${uMl}하여 산정`)}</div>
     </div>)}
 
     {selTA.length>0&&fU>0&&(<div className="k4-final" style={S.card}><div style={S.h2}>시산가액 결정</div>
@@ -4743,7 +4701,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
           <tbody><tr><td style={{...S.td,fontWeight:700}}>가</td><td style={S.tdR}>{fmtDec(area,parseInt(ov.areaDecimal)||4)}</td><td style={S.tdR}>{fmt(fU)}</td><td style={S.tdR}>{fmt(Math.round(rawT))}</td>
             <td style={{...S.tdR,fontWeight:700,fontSize:14,color:C.dng}}>{fmt(fT)}</td></tr></tbody></table>
           <RndSel dU={tD} setDU={setTD} mth={tM} setMth={setTM} label="총액 처리"/>
-          <div style={{marginTop:4,fontSize:11,color:"#666"}}>{tM==="none"?"※ 산출금액을 그대로 감정평가액으로 적용":`※ ${tD}단위에서 ${tMl}하여 산정`}</div>
+          <div style={{marginTop:4,fontSize:11,color:"#64748b"}}>{tM==="none"?"※ 산출금액을 그대로 감정평가액으로 적용":`※ ${tD}단위에서 ${tMl}하여 산정`}</div>
         </div>
       </div>
       {desk&&fT?<div style={{marginTop:12,padding:10,background:"#faf5ff",borderRadius:4,fontSize:12}}>참고) 탁상가: <b>{fmt(desk)}원</b> | 차이: <b>{fmt(fT-desk)}원</b> ({((fT/desk-1)*100).toFixed(2)}%)</div>:null}
@@ -4763,7 +4721,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
       <div style={S.h3}>평가서 내려받기</div>
     {/* [v2.0] 다운로드 — 새 양식 감정평가서(한글 .hwpx) 전용 (기타 버튼 제거) */}
     <div style={{display:"flex",justifyContent:"flex-start",gap:8,marginBottom:0,alignItems:"center",flexWrap:"wrap"}}>
-      {!saved&&<span style={{fontSize:11,color:"#999"}}>{ov.caseNo?.trim()?"⏳ 자동저장 중... 몇 초 뒤 버튼이 켜집니다":"접수번호를 입력하고 맨 위 💾 저장을 누르면 버튼이 켜집니다"}</span>}
+      {!saved&&<span style={{fontSize:11,color:"#94a3b8"}}>{ov.caseNo?.trim()?"⏳ 자동저장 중... 몇 초 뒤 버튼이 켜집니다":"접수번호를 입력하고 맨 위 💾 저장을 누르면 버튼이 켜집니다"}</span>}
       {[["pyoji","표지","감정평가서 표지 한글파일(.hwpx)"],["gwal","괄감","(구분건물)감정평가표 한글파일(.hwpx) — 따로 인쇄용"],["opinion","의견서","감정평가액의 산출근거 및 결정의견 한글파일(.hwpx)"]].map(([k,l,t])=>
         <button key={k} style={{...S.btn,...(saved?BTN.p:BTN.off),fontSize:14,fontWeight:700,padding:"9px 20px"}} disabled={!saved||downloading} onClick={()=>doExportHwpxV2(k)} title={t}>{l}</button>)}
       <button style={{...S.btn,...(saved?BTN.s:BTN.off),fontSize:14,fontWeight:700,padding:"9px 20px"}} disabled={!saved} onClick={()=>downloadYohangHwpx(ov,propType)} title="감정평가요항표(입지조건·건물상황) 한글파일(.hwpx)">
@@ -4779,7 +4737,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
     {/* 표지·청구서·회보서 — 사례 없이도 사용 가능. 수수료 계산서 붙여넣으면 위 엑셀 버튼이 활성 */}
     <div style={{...S.card,background:"#fdf4ff",border:"1px solid #f0abfc"}}>
       <div style={S.h2}>📨 표지 · 청구서 · 회보서</div>
-      <div style={{fontSize:12,color:"#666",marginBottom:6}}>
+      <div style={{fontSize:12,color:"#64748b",marginBottom:6}}>
         평가수수료는 <b>감정평가액으로 자동 계산</b>합니다(「감정평가법인등의 보수에 관한 기준」 2026.2.9. 별표) — 사이트에 들어갈 필요 없어요. {(()=>{const a=window.ArapFee&&feeAmt>0?window.ArapFee.calc(feeAmt):null;return a?<span>예상평가액 <b>{fmt(a.예상평가액)}원</b> ({a.구간}) → 하한 <b>{fmt(a.하한수수료)}</b> · 기준 <b>{fmt(a.기준수수료)}</b> · 상한 <b>{fmt(a.상한수수료)}</b> 원</span>:<span>감정평가액이 정해지면 하한·기준·상한이 여기 나옵니다.</span>;})()}
         <br/><span style={{color:"#94a3b8"}}>(선택) <a href="https://xn--989a00af8jnslv3dba.com/%EA%B0%90%EC%A0%95%ED%8F%89%EA%B0%80%EC%88%98%EC%88%98%EB%A3%8C" target="_blank" rel="noreferrer" style={{color:"#2563eb"}}>수수료 계산 사이트</a> 계산서1을 아래에 붙여넣으면 그 값을 씁니다. 비우면 다시 자동.</span>
         {(()=>{const ck=feeTextRaw.trim()&&window.ArapFee?window.ArapFee.check(feeTextRaw):null;if(!ck)return null;
@@ -4788,28 +4746,28 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
       <textarea style={{...S.inp,width:"100%",minHeight:70,resize:"vertical",fontFamily:"inherit",fontSize:12}} value={feeTextRaw} onChange={e=>setFeeText(e.target.value)} placeholder={"(선택) 수수료 사이트 계산서1을 붙여넣으면 그 값을 씁니다 — 비워 두면 감정평가액으로 자동 계산"}/>
       {/* 수수료 요율 / 할증 사유(특수평가·지분평가) / 특별용역비 방식 — 「이름표 | 칸」 2열로 줄 맞춤(2026-11-09) */}
       <div style={{display:"grid",gridTemplateColumns:"104px minmax(0,220px)",gap:"6px 10px",alignItems:"center",marginTop:8}}>
-        <span style={{fontSize:12,fontWeight:600,color:"#555"}}>수수료 요율</span>
+        <span style={{fontSize:12,fontWeight:600,color:"#64748b"}}>수수료 요율</span>
         <select style={{...S.sel2,width:"100%"}} value={feeBasis} onChange={e=>setFeeBasis(e.target.value)} title="접수내용의 요율 기준 — 평가수수료가 이 요율의 절사값으로 계산됨">
           {["하한","기준","상한"].map(o=><option key={o} value={o}>{o}요율</option>)}
         </select>
-        <span style={{fontSize:12,fontWeight:600,color:"#555"}}>할증 사유</span>
+        <span style={{fontSize:12,fontWeight:600,color:"#64748b"}}>할증 사유</span>
         <select style={{...S.sel2,width:"100%",...(feeSurOf(ov)?{color:"#2563eb",fontWeight:700}:{})}} value={feeSurOf(ov)} onChange={e=>setOv(p=>({...p,feeSurReason:e.target.value,feeMul:""}))} title="보수기준 할증 — 제5조② 특수평가(소급·선하지·임야·도로) ×1.5, 제5조④ 지분감정평가 150% 이내 협의(×1.1·×1.5). 평가수수료 = 요율 수수료 × 배수(최저 375,000원), 천원 미만 절사. 할증은 하나만. 지분평가로 둔 건이면 전체 평가액 기준 수수료를 넘지 않음. 특별용역 결과를 이용해 평가했으면 할증하지 않음(제5조③)">
           {FEE_SUR_REASONS.map(([v,l])=><option key={v} value={v}>{l}</option>)}
         </select>
-        <span style={{fontSize:12,fontWeight:600,color:"#555"}}>특별용역비 방식</span>
+        <span style={{fontSize:12,fontWeight:600,color:"#64748b"}}>특별용역비 방식</span>
         <select style={{...S.sel2,width:"100%"}} value={specialFeeMode} onChange={e=>setSpecialFeeMode(e.target.value)} title="상한-하한/기준-하한/상한-기준은 붙여넣은 계산서의 수수료끼리 차감해 자동 계산(채워진 값은 직접 고칠 수 있음)">
           {["상한-하한","기준-하한","상한-기준","직접입력"].map(o=><option key={o} value={o}>{o}</option>)}
         </select>
-        {(()=>{const fee=parseFeeStatement(feeText);return fee.하한수수료?<span style={{gridColumn:"1 / -1",fontSize:11,color:"#16a34a"}}>{feeTextRaw.trim()?"✅ 붙여넣은 계산서 사용":"✅ 평가수수료 자동 계산"}</span>:<span style={{gridColumn:"1 / -1",fontSize:11,color:"#999"}}>감정평가액이 정해지면 평가수수료 자동 계산</span>;})()}
+        {(()=>{const fee=parseFeeStatement(feeText);return fee.하한수수료?<span style={{gridColumn:"1 / -1",fontSize:11,color:"#16a34a"}}>{feeTextRaw.trim()?"✅ 붙여넣은 계산서 사용":"✅ 평가수수료 자동 계산"}</span>:<span style={{gridColumn:"1 / -1",fontSize:11,color:"#94a3b8"}}>감정평가액이 정해지면 평가수수료 자동 계산</span>;})()}
       </div>
       {(()=>{
         const fee=parseFeeStatement(feeText);
         const c=computeCheonggu(fee,downPayment,specialFeeEff,feeBasis,ov.feeTravel,feeSurvey,feeDoc,feeEtc,feeAdj);
         const _bd="1px solid #e6d4ee";
         const grpTd={border:_bd,padding:"6px 8px",textAlign:"center",fontWeight:700,color:"#7c3aed",background:"#faf5ff",width:60};
-        const nmTd={border:_bd,padding:"5px 12px",color:"#333"};
+        const nmTd={border:_bd,padding:"5px 12px",color:"#1e293b"};
         const valTd={border:_bd,padding:"3px 6px",textAlign:"right"};
-        const roTd={border:_bd,padding:"5px 10px",textAlign:"right",background:"#faf7fd",color:"#555"};
+        const roTd={border:_bd,padding:"5px 10px",textAlign:"right",background:"#faf7fd",color:"#64748b"};
         const inTd={...S.inp,width:"100%",textAlign:"right"};
         const sumTd={border:_bd,padding:"5px 12px",textAlign:"center",fontWeight:700,color:"#5b21b6",letterSpacing:2};
         const sumV={border:_bd,padding:"5px 10px",textAlign:"right",fontWeight:700};
@@ -4957,7 +4915,7 @@ function StepMap({ov,sfx,active,cases,precs}){
   const togKind=k=>{const nv={...vis,[k]:!vis[k]};setVis(nv);const v=view();if(v)v.setVisible(nv);};
   const onOv=()=>{const v=view();if(v)v.toggleOverlay();};
   const onBase=()=>{const v=view();if(v)v.setBase();};
-  const chk={fontSize:12,fontWeight:600,color:"#475569",cursor:"pointer",userSelect:"none"};
+  const chk={fontSize:12,fontWeight:600,color:"#64748b",cursor:"pointer",userSelect:"none"};
   // 📸 위치도 확정(2026-11-24) — 빨간 틀(한글 그림 칸 비율) 안을 화면 그대로(말풍선 배치 포함) 찍어 6. 위치도 한글에. 소재지 = 건명(지번 외 N필지 건물명 제층 제호). 엔진 arap_mapshot.js
   const [frameOn,setFrameOn]=useState(false);   // 캡처 틀은 기본 꺼짐 — 캡처할 때만(2026-11-27)
   const [shot,setShot]=useState({t:"「🔲 캡처 틀」을 켜면 빨간 틀(= 한글 그림 칸)이 보입니다. 지도·말풍선을 틀 안에 맞춘 뒤 누르세요.",c:""});
@@ -4979,11 +4937,11 @@ function StepMap({ov,sfx,active,cases,precs}){
   return (<div style={S.card}>
     <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:6}}>
       <div style={{...S.h2,marginRight:"auto",marginBottom:0}}>위치도 — 본건 · 사례 · 전례</div>
-      <span style={{fontSize:12,color:"#475569",display:"inline-flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
+      <span style={{fontSize:12,color:"#64748b",display:"inline-flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
         <span><span style={{color:"#dc2626"}}>■</span> 본건</span>
         {[["거래사례","#16a34a"],["평가전례","#ea580c"]].map(([k,col])=><label key={k} style={chk}><input type="checkbox" aria-label={"위치도 "+k+" 보이기"} checked={vis[k]} onChange={()=>togKind(k)}/> <span style={{color:col}}>●</span> {k}</label>)}
-        <button style={{...S.btn,background:"#fff",border:`1px solid ${C.bdr}`,color:"#334155",fontSize:12,padding:"3px 8px"}} onClick={()=>window.ArapJiphapMap&&ArapJiphapMap.bubbles(sfx,true)} title="✕로 끈 말풍선을 모두 다시 켬">💬 모두 켜기</button>
-        <button style={{...S.btn,background:"#fff",border:`1px solid ${C.bdr}`,color:"#334155",fontSize:12,padding:"3px 8px"}} onClick={()=>window.ArapJiphapMap&&ArapJiphapMap.bubbles(sfx,false)}>💬 모두 끄기</button>
+        <button style={{...S.btn,...BTN.s,fontSize:12,padding:"3px 8px"}} onClick={()=>window.ArapJiphapMap&&ArapJiphapMap.bubbles(sfx,true)} title="✕로 끈 말풍선을 모두 다시 켬">💬 모두 켜기</button>
+        <button style={{...S.btn,...BTN.s,fontSize:12,padding:"3px 8px"}} onClick={()=>window.ArapJiphapMap&&ArapJiphapMap.bubbles(sfx,false)}>💬 모두 끄기</button>
       </span>
       <label style={chk}><input type="checkbox" id={"mapCadastre"+sfx} onChange={onOv}/> 지적선</label>
       <label style={chk}><input type="checkbox" id={"mapZoning"+sfx} onChange={onOv}/> 용도지역</label>
@@ -4995,17 +4953,17 @@ function StepMap({ov,sfx,active,cases,precs}){
         <option value="Hybrid">브이월드 위성+지명</option>
         <option value="osm">OSM(대체)</option>
       </select>
-      <button style={{...S.btn,background:"#fff",border:`1px solid ${C.bdr}`,color:"#334155"}}
+      <button style={{...S.btn,...BTN.s}}
         title="지번주소로 위치를 다시 조회합니다(직접 옮긴 이름표도 초기화)"
         onClick={()=>{const v=view();if(v)v.open(undefined,true);}}>↻ 주소 다시 찾기</button>
-      <button style={{...S.btn,background:"#fff",border:`1px solid ${C.bdr}`,color:"#334155"}}
+      <button style={{...S.btn,...BTN.s}}
         title="사례·전례를 다시 읽어 위치도를 새로 그립니다. 같은 건을 연 다른 크롬 창이 있으면 그 창의 지금 사례로(다른 창에서 고치면 저절로도 따라옵니다)"
         onClick={refreshMap}>🔄 새로고침</button>
       {syncMsg&&<span style={{fontSize:11,color:"#15803d"}}>{syncMsg}</span>}
     </div>
     <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",margin:"2px 0 8px"}}>
       <button aria-label="위치도 확정" disabled={shotBusy} style={{...S.btn,...BTN.p,fontSize:14,padding:"7px 14px"}} title="빨간 틀 안을 지금 보이는 그대로 찍어 한글 위치도(6. 위치도)로 받습니다 — 크롬 창에서 「이 탭」 → [공유]" onClick={doShot}>📸 위치도 확정 → 한글</button>
-      <span aria-label="위치도 캡처 안내" style={{fontSize:12,color:shot.c==="err"?"#b91c1c":shot.c==="ok"?"#15803d":"#475569"}}>{shot.t}</span>
+      <span aria-label="위치도 캡처 안내" style={{fontSize:12,color:shot.c==="err"?"#b91c1c":shot.c==="ok"?"#15803d":"#64748b"}}>{shot.t}</span>
       <label style={{...chk,marginLeft:"auto"}} title="한글 그림 칸과 같은 비율의 빨간 점선 틀 — 캡처할 때만 켜고 맞추면 됩니다. 캡처가 끝나면 저절로 꺼집니다."><input type="checkbox" aria-label="캡처 틀 보기" checked={frameOn} onChange={()=>{setFrameOn(!frameOn);setTimeout(fitShot,0);}}/> 🔲 캡처 틀(빨간 점선) 보기</label>
     </div>
     <div id={"mapWrap"+sfx} style={{position:"relative",overflow:"hidden",borderRadius:6}}>
@@ -5284,7 +5242,7 @@ function App(){
       <div style={{fontSize:11,color:"#64748b",marginBottom:4}}>↺ {c.id} 이전 버전 — 다른 내용으로 덮어쓰기 직전·사례나 칸이 크게 줄기 직전·5분마다 자동 보관 (건마다 최근 {window.ArapCaseBak.MAX}개)</div>
       {vs.map(v=><div key={v.k} style={{display:"flex",gap:10,alignItems:"center",padding:"2px 0",fontSize:12}}>
         <span style={{minWidth:150,whiteSpace:"nowrap"}}>{fmtWhen(v.t)}</span><span style={{flex:1}}>{v.summary}</span>
-        <button className="bak-restore" style={{...S.btn,background:C.acc,color:"#fff",border:`1px solid ${C.acc}`,fontSize:11,padding:"3px 10px"}} onClick={()=>caseOp(c.kind,"bak",{id:c.id,k:v.k})}>이 버전으로 되돌리기</button>
+        <button className="bak-restore" style={{...S.btn,...BTN.p,fontSize:11,padding:"3px 10px"}} onClick={()=>caseOp(c.kind,"bak",{id:c.id,k:v.k})}>이 버전으로 되돌리기</button>
       </div>)}
     </td></tr>;
   };
@@ -5407,14 +5365,14 @@ function App(){
   // 「💾 저장」 묶음 — 한 번에 한 곳에만 그린다(1번 탭 = 접수번호 칸 위, 그 밖 = 요약 띠)
   const saveCtl=(()=>{const typed=String(ov.caseNo||"").trim(),sb={...S.btn,color:"#fff",fontSize:12,fontWeight:700,padding:"5px 14px"};
           if(!currentId)return <React.Fragment><span className="unsaved-msg" style={{fontSize:12,color:"#dc2626",fontWeight:700}}>⚠️ 아직 저장 안 됨 — 접수번호 입력 후 💾 저장을 누르세요</span>
-            <button className="save-btn" disabled={!typed} style={{...sb,background:typed?C.acc:"#cbd5e1",border:`1px solid ${typed?C.acc:"#cbd5e1"}`,cursor:typed?"pointer":"not-allowed"}} onClick={commitCaseNo}>💾 저장{typed?" ("+typed+")":""}</button></React.Fragment>;
+            <button className="save-btn" disabled={!typed} style={{...sb,...(typed?BTN.p:BTN.off)}} onClick={commitCaseNo}>💾 저장{typed?" ("+typed+")":""}</button></React.Fragment>;
           if(typed&&typed!==currentId)return <React.Fragment><span style={{fontSize:11,color:"#b45309",fontWeight:600}}>접수번호 변경 대기: {currentId} → {typed} (누르기 전까지 {currentId}로 저장)</span>
-            <button className="save-btn" style={{...sb,background:C.acc,border:`1px solid ${C.acc}`}} onClick={commitCaseNo}>💾 번호 바꿔 저장</button></React.Fragment>;
+            <button className="save-btn" style={{...sb,...BTN.p}} onClick={commitCaseNo}>💾 번호 바꿔 저장</button></React.Fragment>;
           return null;})();
   const pf=arapPreflight(ov,cases,!!currentId,result.fT);
   const todo0=pf.filter(x=>!x.ok&&x.step===0).length,todoAll=pf.filter(x=>!x.ok).length;
   const badge=[todo0?{t:"남은 일 "+todo0,k:"todo"}:{t:"✓",k:"ok"},result.fT>0?{t:"✓",k:"ok"}:cases.length?{t:"선정 "+selCnt,k:"todo"}:null,todoAll?{t:"남은 일 "+todoAll,k:"todo"}:{t:"✓",k:"ok"}];
-  if(!loaded)return <div style={{padding:40,textAlign:"center",color:"#888"}}>데이터 불러오는 중...</div>;
+  if(!loaded)return <div style={{padding:40,textAlign:"center",color:"#64748b"}}>데이터 불러오는 중...</div>;
 
   return(<div style={{...S.app,display:"flex"}}>
     <CaseRail items={allCases} curKey={MY+":"+currentId} onOpen={c=>caseOp(c.kind,"open",c.id)} onDel={c=>caseOp(c.kind,"del",c.id)} onNew={newCase} onAll={()=>setShowList(!showList)} allOn={showList} collapsed={leftCollapsed} setCollapsed={setLeftCollapsed}/>
@@ -5442,7 +5400,7 @@ function App(){
     </div>}
     {/* 건 목록 패널 */}
     {showList&&(<div style={{background:"#fff",border:`1px solid ${C.bdr}`,borderRadius:6,padding:12,marginBottom:8,maxHeight:460,overflowY:"auto"}}>
-      {allCases.length===0?<div style={{color:"#999",fontSize:12,textAlign:"center",padding:16}}>저장된 평가서가 없습니다.</div>:
+      {allCases.length===0?<div style={{color:"#94a3b8",fontSize:12,textAlign:"center",padding:16}}>저장된 평가서가 없습니다.</div>:
       <table style={S.tbl}><thead><tr>
         <th style={S.th}>접수번호</th><th style={S.th}>물건</th><th style={S.th}>의뢰인</th><th style={S.th}>최근 수정</th><th style={{...S.th,width:"1%"}}>작업</th>
       </tr></thead><tbody>
@@ -5455,7 +5413,7 @@ function App(){
             <td style={{...S.td,whiteSpace:"nowrap"}}>
               <button style={{...S.btn,...BTN.p,fontSize:11,padding:"3px 10px",marginRight:4}} title={c.kind===MY?"":KIND_NAME[c.kind]+" 호수 화면으로 넘어가 엽니다"} onClick={()=>caseOp(c.kind,"open",c.id)}>열기</button>
               <button className="copy-btn" title={c.kind===MY?"이 건을 새 접수번호로 복제 — 원본은 그대로 두고 사례·단가를 바꿔 볼 때":KIND_NAME[c.kind]+" 호수 건을 "+KIND_NAME[MY]+" 호수 건으로 복사 — 원본은 그대로"} style={{...S.btn,...BTN.s,fontSize:11,padding:"3px 8px",marginRight:4}} onClick={()=>copyCase(c.id,c.kind)}>{c.kind===MY?"⧉ 복제":"⧉ "+KIND_NAME[MY]+"호수로 복제"}</button>
-              {(()=>{const n=window.ArapCaseBak.versions(bakPre(c.kind),c.id).length;const on=bakOpen===c.kind+":"+c.id;return n>0?<button className="bak-btn" title="이 건이 덮어써지거나 크게 줄기 직전 내용 — 골라서 되돌릴 수 있습니다" style={{...S.btn,background:on?"#e2e8f0":"#fff",color:"#1e293b",border:"1px solid #cbd5e1",fontSize:11,padding:"3px 8px",marginRight:4}} onClick={()=>setBakOpen(on?null:c.kind+":"+c.id)}>↺ 이전 버전 {n}</button>:null;})()}
+              {(()=>{const n=window.ArapCaseBak.versions(bakPre(c.kind),c.id).length;const on=bakOpen===c.kind+":"+c.id;return n>0?<button className="bak-btn" title="이 건이 덮어써지거나 크게 줄기 직전 내용 — 골라서 되돌릴 수 있습니다" style={{...S.btn,...(on?BTN.on:BTN.s),fontSize:11,padding:"3px 8px",marginRight:4}} onClick={()=>setBakOpen(on?null:c.kind+":"+c.id)}>↺ 이전 버전 {n}</button>:null;})()}
               <button style={{...S.btn,...BTN.d,fontSize:11,padding:"3px 8px"}} onClick={()=>caseOp(c.kind,"del",c.id)}>삭제</button>
             </td>
           </tr>{bakRow(c)}</React.Fragment>
@@ -5482,8 +5440,8 @@ function App(){
       <SyncPanel/>
     </div>)}
 
-    <div style={{...S.steps,alignItems:"center"}}>{labels.map((l,i)=><div key={i} className="js-tab" style={S.step(step===i)} onClick={()=>setStep(i)}><span>{l}</span>{badge[i]?<span className={"js-badge "+badge[i].k}>{badge[i].t}</span>:null}</div>)}
-      <span style={{fontSize:12,color:"#888",marginLeft:6}}>거래사례비교법 · {propType}</span></div>
+    <div style={{...S.steps,alignItems:"center"}}>{labels.map((l,i)=><div key={i} className={"js-tab ux-tab"+(step===i?" active":"")} onClick={()=>setStep(i)}><span>{l}</span>{badge[i]?<span className={"js-badge "+badge[i].k}>{badge[i].t}</span>:null}</div>)}
+      <span style={{fontSize:12,color:"#64748b",marginLeft:6}}>거래사례비교법 · {propType}</span></div>
     {/* 1. 접수 · 대상물건 = 접수개요 | 대상물건개요 (예전 1·2번 탭) */}
     <div className="t1-wrap" style={{display:step===0?"block":"none"}}><div className="t1-cols"><div><Step1 ov={ov} setOv={setOv} saveCtl={step===0?saveCtl:null} propType={propType} setPropType={setPropType}/></div><div><Step2 key={caseRevision} ov={ov} setOv={setOv} propType={propType} setPropType={setPropType} pushUndo={pushUndo}/></div></div></div>
     {/* 2. 사례 · 가격산출 = 맨 위 붙여넣기·인근가격수준 / 왼쪽 거래사례·평가전례 표 | 오른쪽 가치형성요인·적용단가·감정평가액
@@ -5807,12 +5765,12 @@ const BTN={p:{background:C.acc,color:"#fff",border:`1px solid ${C.acc}`},s:{back
   d:{background:"#fff",color:C.dng,border:"1px solid #fecaca"},on:{background:C.pri,color:"#fff",border:`1px solid ${C.pri}`},
   off:{background:"#e2e8f0",color:"#94a3b8",border:"1px solid #e2e8f0",cursor:"not-allowed",boxShadow:"none"}};
 const S={
-  app:{fontFamily:"'Malgun Gothic','맑은 고딕',sans-serif",margin:0,padding:0,background:C.bg,minHeight:"100vh",fontSize:13,lineHeight:1.5},
+  app:{fontFamily:"'Malgun Gothic','맑은 고딕',sans-serif",margin:0,padding:0,background:C.bg,color:"#1e293b",minHeight:"100vh",fontSize:13,lineHeight:1.5},
   card:{background:C.card,borderRadius:6,padding:16,marginBottom:12,border:`1px solid ${C.bdr}`},
   h1:{fontSize:20,fontWeight:700,color:C.pri,margin:0},
   h2:{fontSize:14,fontWeight:700,color:C.pri,marginBottom:10,paddingBottom:6,borderBottom:`2px solid ${C.pri}`},
   h3:{fontSize:13,fontWeight:700,color:C.pri,marginBottom:6},
-  btn:{padding:"7px 16px",borderRadius:4,border:"none",cursor:"pointer",fontWeight:600,fontSize:12},
+  btn:{padding:"7px 16px",borderRadius:6,border:"1px solid transparent",cursor:"pointer",fontWeight:600,fontSize:12,boxShadow:"0 1px 2px rgba(15,23,42,.06)",transition:"background .12s,border-color .12s,filter .12s"},
   inp:{border:`1px solid ${C.bdr}`,borderRadius:3,padding:"4px 8px",fontSize:12,outline:"none"},
   sel2:{border:`1px solid ${C.bdr}`,borderRadius:3,padding:"4px 8px",fontSize:12,outline:"none"},
   ta:{border:`1px solid ${C.bdr}`,borderRadius:4,padding:8,fontSize:12,fontFamily:"monospace",width:"100%",resize:"vertical",outline:"none"},
@@ -5823,9 +5781,9 @@ const S={
   tdR:{padding:"4px 6px",border:`1px solid ${C.bdr}`,textAlign:"center",verticalAlign:"middle",fontSize:12},
   tag:c=>({display:"inline-block",padding:"1px 8px",borderRadius:10,fontSize:11,fontWeight:600,background:c==="b"?"#dbeafe":c==="g"?"#dcfce7":"#fef9c3",color:c==="b"?"#1e40af":c==="g"?"#166534":"#854d0e"}),
   steps:{display:"flex",gap:3,marginBottom:12,flexWrap:"wrap"},
-  step:a=>({padding:"5px 12px",borderRadius:16,fontSize:12,fontWeight:600,cursor:"pointer",background:a?C.pri:"#e2e8f0",color:a?"#fff":"#888"}),
+  step:a=>({padding:"5px 13px",borderRadius:16,fontSize:12,fontWeight:600,cursor:"pointer",background:a?C.pri:"#e8ecf1",color:a?"#fff":"#64748b"}),   // 탭 모양은 arap_app.css .ux-tab(남은 쓰임 대비 같은 값)
   row:{display:"flex",alignItems:"center",gap:6,marginBottom:4},
-  lbl:{minWidth:100,fontSize:12,color:"#555",fontWeight:600,flexShrink:0},
+  lbl:{minWidth:100,fontSize:12,color:"#64748b",fontWeight:600,flexShrink:0},
   rnd:{display:"flex",gap:6,alignItems:"center",fontSize:12,marginTop:8},
   paste:{border:`2px dashed ${C.bdr}`,borderRadius:6,padding:12,background:"#fafbfc",marginBottom:12},
   grip:{cursor:"grab",opacity:0.3,fontSize:16,padding:"0 4px",userSelect:"none"},
@@ -5847,18 +5805,18 @@ function CalPop({value,onPick,sep}){
   const days=[];for(let i=0;i<42;i++)days.push(new Date(ym.y,ym.mo,i-start+1));
   const same=(d,o)=>o&&d.getFullYear()===o.y&&d.getMonth()===o.mo&&d.getDate()===o.d;
   const pick=d=>onPick(`${d.getFullYear()}${sep}${String(d.getMonth()+1).padStart(2,"0")}${sep}${String(d.getDate()).padStart(2,"0")}`);
-  const navBtn={border:"none",background:"transparent",cursor:"pointer",fontSize:15,color:"#555",padding:"0 6px"};
-  return(<div style={{position:"absolute",top:"100%",left:0,zIndex:2000,marginTop:4,background:"#fff",border:"1px solid #dadce0",borderRadius:8,boxShadow:"0 4px 16px rgba(0,0,0,.18)",padding:"10px 12px",width:236}} onMouseDown={e=>e.preventDefault()}>
+  const navBtn={border:"none",background:"transparent",cursor:"pointer",fontSize:15,color:"#64748b",padding:"0 6px"};
+  return(<div style={{position:"absolute",top:"100%",left:0,zIndex:2000,marginTop:4,background:"#fff",border:`1px solid ${C.bdr}`,borderRadius:8,boxShadow:"0 4px 16px rgba(0,0,0,.18)",padding:"10px 12px",width:236}} onMouseDown={e=>e.preventDefault()}>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
       <b style={{fontSize:13}}>{ym.y}년 {ym.mo+1}월</b>
       <span><button style={navBtn} onClick={()=>setYm(p=>{const t=new Date(p.y,p.mo-1,1);return{y:t.getFullYear(),mo:t.getMonth()};})}>‹</button><button style={navBtn} onClick={()=>setYm(p=>{const t=new Date(p.y,p.mo+1,1);return{y:t.getFullYear(),mo:t.getMonth()};})}>›</button></span>
     </div>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",textAlign:"center",fontSize:11,color:"#888",marginBottom:2}}>{["일","월","화","수","목","금","토"].map(d=><span key={d} style={{padding:"2px 0"}}>{d}</span>)}</div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",textAlign:"center",fontSize:11,color:"#64748b",marginBottom:2}}>{["일","월","화","수","목","금","토"].map(d=><span key={d} style={{padding:"2px 0"}}>{d}</span>)}</div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",textAlign:"center"}}>
       {days.map((d,i)=>{const cur=d.getMonth()===ym.mo,isSel=same(d,sel),isTod=same(d,tod);
-        return(<button key={i} onClick={()=>pick(d)} style={{border:isTod&&!isSel?"1px solid #1a73e8":"1px solid transparent",background:isSel?"#1a73e8":"transparent",color:isSel?"#fff":cur?"#333":"#c5c9d0",borderRadius:"50%",width:28,height:28,margin:"1px auto",fontSize:12,cursor:"pointer",lineHeight:1}}>{d.getDate()}</button>);})}
+        return(<button key={i} onClick={()=>pick(d)} style={{border:isTod&&!isSel?`1px solid ${C.acc}`:"1px solid transparent",background:isSel?C.acc:"transparent",color:isSel?"#fff":cur?"#1e293b":"#94a3b8",borderRadius:"50%",width:28,height:28,margin:"1px auto",fontSize:12,cursor:"pointer",lineHeight:1}}>{d.getDate()}</button>);})}
     </div>
-    <div style={{marginTop:6}}><button style={{border:"none",background:"transparent",color:"#1a73e8",fontSize:12,fontWeight:700,cursor:"pointer",padding:0}} onClick={()=>pick(new Date())}>오늘</button></div>
+    <div style={{marginTop:6}}><button style={{border:"none",background:"transparent",color:C.acc,fontSize:12,fontWeight:700,cursor:"pointer",padding:0}} onClick={()=>pick(new Date())}>오늘</button></div>
   </div>);
 }
 function DateF({label,value,onChange,w,placeholder,auto,sep}){
@@ -6155,25 +6113,25 @@ function RightMemo({caseId,collapsed,setCollapsed}){
   if(collapsed)return(<div className="memo-top memo-collapsed" style={{display:"flex",alignItems:"center",gap:8,background:"#fafbfc",border:"1px solid #e2e5ea",borderRadius:6,padding:"4px 10px",marginBottom:8,cursor:"pointer",fontSize:12,minWidth:0}} onClick={()=>setCollapsed(false)}>
     <span className="memo-open" style={{fontWeight:700,color:"#1a2744",whiteSpace:"nowrap"}}>📝 메모 ▼</span>
     <span style={{color:"#64748b",whiteSpace:"nowrap"}}>{notes.length?notes.length+"개":"없음"}</span>
-    {last&&<span style={{color:"#475569",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0}}>· {String(last.content).replace(/\s+/g," ")}</span>}
+    {last&&<span style={{color:"#64748b",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0}}>· {String(last.content).replace(/\s+/g," ")}</span>}
   </div>);
   return(<div className="memo-top" style={{display:"flex",gap:10,alignItems:"stretch",background:"#fafbfc",border:"1px solid #e2e5ea",borderRadius:6,padding:"8px 10px",marginBottom:8,fontSize:12,minWidth:0}}>
     <div style={{width:280,flexShrink:0,display:"flex",flexDirection:"column"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
-        <span style={{fontWeight:700,fontSize:13,color:"#1a2744"}}>📝 메모장 <span style={{fontWeight:400,fontSize:10,color:"#888"}}>이미지: Ctrl+V</span></span>
+        <span style={{fontWeight:700,fontSize:13,color:"#1a2744"}}>📝 메모장 <span style={{fontWeight:400,fontSize:10,color:"#64748b"}}>이미지: Ctrl+V</span></span>
         <span className="memo-close" style={{cursor:"pointer",fontSize:10,color:"#94a3b8"}} onClick={()=>setCollapsed(true)}>접기 ▲</span>
       </div>
       {saveErr&&<div style={{marginBottom:6,padding:"7px 9px",background:"#fef2f2",border:"1px solid #fecaca",borderRadius:4,color:"#b91c1c",fontSize:11,lineHeight:1.5}}>{saveErr}
-        <div><button style={{marginTop:4,padding:"3px 10px",borderRadius:6,border:"1px solid #cbd5e1",background:"#fff",color:"#1e293b",fontSize:11,fontWeight:600,cursor:"pointer"}} onClick={()=>save(notesRef.current)}>다시 저장</button></div>
+        <div><button style={{marginTop:4,padding:"3px 10px",borderRadius:6,...BTN.s,fontSize:11,fontWeight:600,cursor:"pointer"}} onClick={()=>save(notesRef.current)}>다시 저장</button></div>
       </div>}
       <textarea style={{width:"100%",boxSizing:"border-box",border:"1px solid #e2e5ea",borderRadius:4,padding:6,fontSize:12,resize:"vertical",minHeight:50,outline:"none",fontFamily:"inherit"}} value={text} onChange={e=>setText(e.target.value)} onPaste={handlePaste} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();addText();}}} placeholder="텍스트 입력 후 Enter / 이미지 Ctrl+V"/>
-      <button style={{width:"100%",padding:"5px 0",borderRadius:4,border:"none",background:"#2563eb",color:"#fff",fontWeight:600,fontSize:11,cursor:"pointer",marginTop:4}} onClick={addText}>+ 메모 추가</button>
+      <button style={{width:"100%",padding:"5px 0",borderRadius:4,...BTN.p,fontWeight:600,fontSize:11,cursor:"pointer",marginTop:4}} onClick={addText}>+ 메모 추가</button>
     </div>
     <div className="memo-list" style={{flex:1,minWidth:0,display:"flex",gap:6,overflowX:"auto",alignItems:"flex-start",paddingBottom:2}}>
       {!notes.length&&<div style={{color:"#94a3b8",fontSize:11,alignSelf:"center"}}>메모가 없습니다 — 왼쪽 칸에 쓰고 Enter, 캡처는 Ctrl+V</div>}
       {notes.map(n=><div key={n.id} style={{flex:"0 0 220px",maxHeight:150,overflowY:"auto",background:"#fff",border:"1px solid #e2e5ea",borderRadius:4,padding:8,position:"relative",boxSizing:"border-box"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
-          <span style={{fontSize:10,color:"#999"}}>{n.time}</span>
+          <span style={{fontSize:10,color:"#94a3b8"}}>{n.time}</span>
           <span style={{cursor:"pointer",color:"#dc2626",fontSize:10,fontWeight:700}} onClick={()=>del(n.id)}>✕</span>
         </div>
         {n.type==="text"&&<div style={{fontSize:12,whiteSpace:"pre-wrap",wordBreak:"break-all"}}>{n.content}</div>}
@@ -6245,19 +6203,19 @@ function MiniSheet({caseId}){
       <span style={{fontWeight:700,fontSize:12,color:"#1a2744"}}>{showSheet?"▼":"▶"} 📊 간이계산기</span>
     </div>
     {showSheet&&<div>
-      <div style={{fontSize:10,color:"#888",marginBottom:4}}>=SUM(A1:A5), =ROUND(A1/B1,0), =PRODUCT, =AVERAGE 등</div>
+      <div style={{fontSize:10,color:"#64748b",marginBottom:4}}>=SUM(A1:A5), =ROUND(A1/B1,0), =PRODUCT, =AVERAGE 등</div>
       <div style={{overflowX:"auto"}}>
       <table style={{borderCollapse:"collapse",fontSize:11,width:"100%"}}>
         <thead><tr>
-          <th style={{width:22,padding:2,background:"#f0f2f5",border:"1px solid #ddd",fontSize:10}}></th>
-          {Array.from({length:SHEET_COLS},(_,c)=><th key={c} style={{padding:"2px 4px",background:"#f0f2f5",border:"1px solid #ddd",fontSize:10,textAlign:"center",minWidth:48}}>{colLabel(c)}</th>)}
+          <th style={{width:22,padding:2,background:"#f0f2f5",border:`1px solid ${C.bdr}`,fontSize:10}}></th>
+          {Array.from({length:SHEET_COLS},(_,c)=><th key={c} style={{padding:"2px 4px",background:"#f0f2f5",border:`1px solid ${C.bdr}`,fontSize:10,textAlign:"center",minWidth:48}}>{colLabel(c)}</th>)}
         </tr></thead>
         <tbody>{Array.from({length:SHEET_ROWS},(_,r)=><tr key={r}>
-          <td style={{padding:"1px 3px",background:"#f0f2f5",border:"1px solid #ddd",fontSize:10,textAlign:"center",color:"#888"}}>{r+1}</td>
+          <td style={{padding:"1px 3px",background:"#f0f2f5",border:`1px solid ${C.bdr}`,fontSize:10,textAlign:"center",color:"#64748b"}}>{r+1}</td>
           {Array.from({length:SHEET_COLS},(_2,c)=>{
             const id=cellId(r,c);
             const isEdit=editing===id;
-            return <td key={c} style={{border:"1px solid #ddd",padding:0,background:isEdit?"#fffde7":"#fff"}}
+            return <td key={c} style={{border:`1px solid ${C.bdr}`,padding:0,background:isEdit?"#fffde7":"#fff"}}
               onClick={()=>{if(!isEdit)setEditing(id);}}>
               {isEdit?<input autoFocus style={{width:"100%",border:"none",outline:"none",padding:"2px 3px",fontSize:11,background:"transparent",textAlign:"right"}}
                 value={cells[id]||""} onChange={e=>{const next={...cells,[id]:e.target.value};save(next);}}
@@ -6266,12 +6224,12 @@ function MiniSheet({caseId}){
                   if(e.key==="Tab"){e.preventDefault();const nc=c+1<SHEET_COLS?cellId(r,c+1):r+1<SHEET_ROWS?cellId(r+1,0):null;setEditing(nc);}
                   if(e.key==="Escape")setEditing(null);
                 }}/>
-              :<div style={{padding:"2px 3px",minHeight:18,fontSize:11,textAlign:"right",cursor:"cell",color:String(cells[id]||"").startsWith("=")?"#2563eb":"#333"}}>{getDisplay(id)}</div>}
+              :<div style={{padding:"2px 3px",minHeight:18,fontSize:11,textAlign:"right",cursor:"cell",color:String(cells[id]||"").startsWith("=")?"#2563eb":"#1e293b"}}>{getDisplay(id)}</div>}
             </td>;
           })}
         </tr>)}</tbody>
       </table></div>
-      <button style={{marginTop:4,padding:"3px 8px",borderRadius:3,border:"none",background:"#fef2f2",color:"#dc2626",fontSize:10,cursor:"pointer",fontWeight:600}} onClick={()=>{if(confirm("계산기를 초기화할까요?"))save({});}}>초기화</button>
+      <button style={{marginTop:4,padding:"3px 8px",borderRadius:3,...BTN.d,fontSize:10,cursor:"pointer",fontWeight:600}} onClick={()=>{if(confirm("계산기를 초기화할까요?"))save({});}}>초기화</button>
     </div>}
   </div>);
 }
@@ -6287,11 +6245,11 @@ function Step1({ov,setOv,saveCtl,propType,setPropType}){
     {hasAuto&&<div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10,padding:"8px 12px",background:"#fff7ed",border:"1.5px solid #fb923c",borderRadius:6}}>
       <span style={{fontSize:16}}>🤖</span>
       <span style={{fontSize:12,color:"#9a3412",fontWeight:600,flex:1}}>주황색 칸은 접수 이미지에서 <b>자동으로 인식된 값</b>입니다 — 원본과 대조해 꼭 검토해주세요. 직접 수정하거나 [검토 완료]를 누르면 표시가 사라집니다.</span>
-      <button style={{...S.btn,background:"#ea580c",color:"#fff",fontSize:11,padding:"4px 10px",whiteSpace:"nowrap"}} onClick={()=>setOv(p=>({...p,autoFields:{}}))}>✓ 검토 완료</button>
+      <button style={{...S.btn,...BTN.p,fontSize:11,padding:"4px 10px",whiteSpace:"nowrap"}} onClick={()=>setOv(p=>({...p,autoFields:{}}))}>✓ 검토 완료</button>
     </div>}
     {setPropType?<div className="s1-type" style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:10}}>
       <span style={{...S.lbl,minWidth:70}}>물건 유형</span>
-      {["주거용","비주거용"].map(t=>(<button key={t} style={{...S.btn,background:propType===t?C.pri:"#e2e8f0",color:propType===t?"#fff":"#666"}} onClick={()=>setPropType(t)}>{t}</button>))}
+      {["주거용","비주거용"].map(t=>(<button key={t} style={{...S.btn,...(propType===t?BTN.on:BTN.s)}} onClick={()=>setPropType(t)}>{t}</button>))}
     </div>:null}
     {saveCtl?<div className="s1-save" style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:8}}>{saveCtl}</div>:null}
     <div className="s1-grid" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
@@ -6688,9 +6646,9 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
       <div style={S.h2}>📄 공부서류 PDF 업로드</div>
       {/* API 키 입력 */}
       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10,padding:"8px 12px",background:"#fff",borderRadius:6,border:"1px solid #e2e5ea"}}>
-        <span style={{fontSize:12,fontWeight:600,color:"#555",whiteSpace:"nowrap"}}>🔑 API 키</span>
+        <span style={{fontSize:12,fontWeight:600,color:"#64748b",whiteSpace:"nowrap"}}>🔑 API 키</span>
         <input type={showKey?"text":"password"} style={{...S.inp,flex:1,fontSize:12}} value={apiKey} onChange={e=>handleApiKey(e.target.value)} placeholder="sk-ant-... (console.anthropic.com에서 발급)"/>
-        <button style={{...S.btn,background:"#e2e8f0",color:"#555",fontSize:11,padding:"4px 8px"}} onClick={()=>setShowKey(!showKey)}>{showKey?"숨김":"보기"}</button>
+        <button style={{...S.btn,...BTN.s,fontSize:11,padding:"4px 8px"}} onClick={()=>setShowKey(!showKey)}>{showKey?"숨김":"보기"}</button>
         {apiKey?<span style={{fontSize:11,color:"#059669"}}>✅</span>:<span style={{fontSize:11,color:"#f59e0b"}}>⚠️ 필요</span>}
       </div>
       <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:8}}>
@@ -6698,14 +6656,14 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
           + PDF 추가
           <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" multiple onChange={handleFiles} disabled={loading} style={{display:"none"}}/>
         </label>
-        <button style={{...S.btn,background:loading?"#94a3b8":"#059669",color:"#fff",fontSize:13}} onClick={doRecognize} disabled={loading||!files.length}>
+        <button style={{...S.btn,...(loading?BTN.off:BTN.p),fontSize:13}} onClick={doRecognize} disabled={loading||!files.length}>
           {loading?"🔄 인식 중...":"🤖 자동 인식"}
         </button>
         {recognized&&<span style={{color:"#059669",fontWeight:700,fontSize:12}}>✅ 인식 완료!</span>}
       </div>
       <div style={{fontSize:12,color:dragging?"#2563eb":"#64748b",marginBottom:8}}>{dragging?"여기에 놓으면 파일이 추가됩니다.":"PDF 또는 이미지를 이 영역에 끌어다 놓거나, 캡처한 이미지를 Ctrl+V로 붙여넣어도 추가됩니다."}{pasteMsg&&<b role="status" style={{color:"#059669",marginLeft:8}}>{pasteMsg}</b>}</div>
       {files.length>0&&<div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-        {files.map((f,i)=><span key={i} style={{display:"inline-flex",alignItems:"center",gap:4,padding:"3px 10px",background:"#fff",border:"1px solid #ddd",borderRadius:12,fontSize:11}}>
+        {files.map((f,i)=><span key={i} style={{display:"inline-flex",alignItems:"center",gap:4,padding:"3px 10px",background:"#fff",border:`1px solid ${C.bdr}`,borderRadius:12,fontSize:11}}>
           📎 {f.name} <span style={{cursor:"pointer",color:C.dng,fontWeight:700}} onClick={()=>removeFile(i)}>✕</span>
         </span>)}
       </div>}
@@ -6746,7 +6704,7 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
       <label>층별면적(명세표용)<textarea aria-label="층별면적(명세표용)" style={{...S.inp,width:"100%",minHeight:70}} value={ov.floorDetail||""} onChange={e=>u("floorDetail",e.target.value)} placeholder={"1층 100.00\n2층 100.00"}/></label>
       {(ov.landParcels||[]).map((p,i)=><F comma key={i} label={"필지 "+p.jibun+" 면적(㎡)"} value={p.area??""} onChange={v=>u("landParcels",ov.landParcels.map((x,j)=>j===i?{...x,area:v}:x))}/>)}
       <F comma label="대지권비율 분모(등기)" value={ov.landRatioDenom||""} onChange={v=>u("landRatioDenom",v)} placeholder="예: 1064.5 — 비우면 대지권 토지 면적 합"/>
-      <div style={{fontSize:11,color:"#666",marginTop:6}}>※ 명세표는 시트 1개 한 장으로 나옵니다. 위 건물내역·층별면적·분모는 모든 호수에 공통. <b>동이 다른 호수</b>가 섞여 있을 때만 아래에서 그 호수의 동 값을 따로 적으세요(동마다 「1동의 건물 표시」를 다시 씁니다).</div>
+      <div style={{fontSize:11,color:"#64748b",marginTop:6}}>※ 명세표는 시트 1개 한 장으로 나옵니다. 위 건물내역·층별면적·분모는 모든 호수에 공통. <b>동이 다른 호수</b>가 섞여 있을 때만 아래에서 그 호수의 동 값을 따로 적으세요(동마다 「1동의 건물 표시」를 다시 씁니다).</div>
       {(ov.units||[]).map((unit,i)=><details key={unit.id||i} style={{marginTop:6}}><summary style={{fontSize:12,cursor:"pointer"}}>기호 {symbolFor(i)} {[unit.dong?`제${String(unit.dong).replace(/^제|동$/g,"")}동`:"",unit.ho?`${String(unit.ho).replace(/^제|호$/g,"")}호`:""].filter(Boolean).join(" ")} · 동이 다를 때 따로 입력</summary>
         {[['regStructure','등기 표제부 건물내역'],['floorDetail','층별면적'],['landRatioDenom','대지권비율 분모']].map(([key,label])=><label key={key} style={{display:"block",marginTop:6,fontSize:12}}>{label}<textarea aria-label={label+" "+(i+1)} style={{...S.inp,width:"100%",minHeight:key==="floorDetail"?60:28}} value={unit[key]||""} placeholder="비우면 공통값" onChange={e=>u("units",ov.units.map((x,j)=>j===i?{...x,[key]:e.target.value}:x))}/></label>)}
       </details>)}
@@ -6754,7 +6712,7 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
     {/* 토지이용계획 (의견서 개황표 '토지이용계획 및 공법상 제한사항' 칸) */}
     <div style={S.card}>
       <div style={S.h2}>토지이용계획 (의견서용)</div>
-      <div style={{fontSize:11,color:"#666",marginBottom:8}}><a href="https://www.eum.go.kr/" target="_blank" rel="noopener noreferrer" style={{color:C.acc,textDecoration:"underline"}}>토지이음(eum.go.kr)</a> 「지역·지구등 지정여부」를 필지별로 붙여넣으세요.</div>
+      <div style={{fontSize:11,color:"#64748b",marginBottom:8}}><a href="https://www.eum.go.kr/" target="_blank" rel="noopener noreferrer" style={{color:C.acc,textDecoration:"underline"}}>토지이음(eum.go.kr)</a> 「지역·지구등 지정여부」를 필지별로 붙여넣으세요.</div>
       {_toiceParcels(ov).map((p,i,arr)=>(
         <div key={(p.jibun||"")+i} style={{marginBottom:8}}>
           <div style={{fontSize:12,fontWeight:600,color:C.pri,marginBottom:2}}>{arr.length>1?`${i+1}) `:""}{p.dong||_toiceDong(ov)} {p.jibun||"(지번)"}</div>
@@ -6771,7 +6729,7 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
     <div id="unitTableM" style={S.card}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10,paddingBottom:6,borderBottom:`2px solid ${C.pri}`}}>
         <span style={{fontSize:14,fontWeight:700,color:C.pri}}>상세물건정보</span>
-        <button style={{...S.btn,background:C.acc,color:"#fff",fontSize:11,padding:"4px 10px"}} onClick={addUnit}>+ 호수 추가</button>
+        <button style={{...S.btn,...BTN.p,fontSize:11,padding:"4px 10px"}} onClick={addUnit}>+ 호수 추가</button>
       </div>
       <div style={{overflowX:"auto"}}>
         <table ref={crU.ref} className={crU.cls} style={{...S.tbl,...crU.style}}>{crU.cols}
@@ -6813,7 +6771,7 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
                 <td style={S.td}><input style={{...S.inp,width:"100%",border:"none",textAlign:"right",background:"transparent",...inpStyle}} data-comma="" value={cIn(unit.commonArea)} onChange={e=>updUnit(i,"commonArea",cOut(e.target.value))}/></td>
                 <td style={S.td}><input style={{...S.inp,width:"100%",border:"none",textAlign:"right",background:"transparent",...inpStyle}} data-comma="" value={cIn(unit.landArea)} onChange={e=>updUnit(i,"landArea",cOut(e.target.value))}/></td>
                 <td style={S.tdL}><input style={{...S.inp,width:"100%",border:"none",background:"transparent",...inpStyle,fontWeight:400}} value={unit.mainUseJeonyu||""} onChange={e=>updUnit(i,"mainUseJeonyu",e.target.value)} placeholder="아파트"/></td>
-                <td style={{...S.td,textAlign:"right",...inpStyle,color:"#333"}}>{unit.area||"-"}</td>
+                <td style={{...S.td,textAlign:"right",...inpStyle,color:"#1e293b"}}>{unit.area||"-"}</td>
                 <td style={S.td}><input style={{...S.inp,width:"100%",border:"none",textAlign:"right",background:"transparent",...inpStyle}} data-comma="" value={cIn(unit.assessedArea)} onChange={e=>updUnit(i,"assessedArea",cOut(e.target.value))} placeholder={unit.area||""}/></td>
                 <td style={S.td}>
                   <div style={{display:"flex",alignItems:"center",gap:3}}>
@@ -6822,12 +6780,12 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
                       {stepUnits.map(s=><option key={s.k} value={s.k}>{s.k}</option>)}
                     </select>
                     <div style={{display:"flex",flexDirection:"column",gap:1}}>
-                      <button type="button" style={{border:`1px solid ${C.bdr}`,background:"#f8fafc",borderRadius:2,padding:"0 4px",fontSize:9,cursor:"pointer",lineHeight:1,height:11}} onClick={()=>stepDesk(1)} title={`+${stepU}`}>▲</button>
-                      <button type="button" style={{border:`1px solid ${C.bdr}`,background:"#f8fafc",borderRadius:2,padding:"0 4px",fontSize:9,cursor:"pointer",lineHeight:1,height:11}} onClick={()=>stepDesk(-1)} title={`-${stepU}`}>▼</button>
+                      <button type="button" style={{...BTN.s,borderRadius:2,padding:"0 4px",fontSize:9,cursor:"pointer",lineHeight:1,height:11}} onClick={()=>stepDesk(1)} title={`+${stepU}`}>▲</button>
+                      <button type="button" style={{...BTN.s,borderRadius:2,padding:"0 4px",fontSize:9,cursor:"pointer",lineHeight:1,height:11}} onClick={()=>stepDesk(-1)} title={`-${stepU}`}>▼</button>
                     </div>
                   </div>
                 </td>
-                <td style={S.td}><input aria-label={`탁상단가 ${symbolFor(i)}`} style={{...S.inp,width:"100%",border:"none",textAlign:"right",background:"transparent",...inpStyle,color:deskU!=null?C.acc:"#999"}} value={deskU==null?"":fmtComma(deskU)} onChange={e=>{const value=stripComma(e.target.value),unitPrice=pNum(value),amount=unitPrice!=null&&evalAreaUsed>0?String(Math.round(unitPrice*evalAreaUsed)):"";updUnitValues(i,{deskUnitPrice:value,deskPrice:amount,deskPriceIn:null,deskPriceBasis:"unit"});}} placeholder="직접입력"/></td>
+                <td style={S.td}><input aria-label={`탁상단가 ${symbolFor(i)}`} style={{...S.inp,width:"100%",border:"none",textAlign:"right",background:"transparent",...inpStyle,color:deskU!=null?C.acc:"#94a3b8"}} value={deskU==null?"":fmtComma(deskU)} onChange={e=>{const value=stripComma(e.target.value),unitPrice=pNum(value),amount=unitPrice!=null&&evalAreaUsed>0?String(Math.round(unitPrice*evalAreaUsed)):"";updUnitValues(i,{deskUnitPrice:value,deskPrice:amount,deskPriceIn:null,deskPriceBasis:"unit"});}} placeholder="직접입력"/></td>
                 <td style={S.td}>{(ov.units||[]).length>1&&<span style={{cursor:"pointer",color:C.dng,fontSize:14}} onClick={()=>delUnit(i)}>✕</span>}</td>
               </tr>);
             })}
@@ -6851,14 +6809,14 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
                 <td style={{...S.td,textAlign:"right",fontWeight:700}}>{fmtA(sumArea)}</td>
                 <td style={{...S.td,textAlign:"right",fontWeight:700}}>{fmtA(sumAssessed)}</td>
                 <td style={{...S.td,textAlign:"right",fontWeight:700}}>{sumDesk?fmt(sumDesk):"-"}</td>
-                <td style={{...S.td,fontWeight:700,color:totalUnit?C.acc:"#999"}}>{totalUnit?fmtUnit(totalUnit):"-"}</td>
+                <td style={{...S.td,fontWeight:700,color:totalUnit?C.acc:"#94a3b8"}}>{totalUnit?fmtUnit(totalUnit):"-"}</td>
                 <td style={S.td}></td>
               </tr>);
             })()}
           </tbody>
         </table>
       </div>
-      <div style={{marginTop:6,fontSize:11,color:"#666"}}>※ 사정면적은 호별로 직접 입력 (미입력 시 전유면적 사용). 탁상가격은 고른 단위(원·백만원·천만원·억원)로 입력, 소수점 가능(예: 6.4 백만원 = 6,400,000원). ▲▼는 그 단위로 증감.</div>
+      <div style={{marginTop:6,fontSize:11,color:"#64748b"}}>※ 사정면적은 호별로 직접 입력 (미입력 시 전유면적 사용). 탁상가격은 고른 단위(원·백만원·천만원·억원)로 입력, 소수점 가능(예: 6.4 백만원 = 6,400,000원). ▲▼는 그 단위로 증감.</div>
     </div>
     {/* 의견서 문구 박스 — 「6. 그 밖의 사항」 마./바.… 항목으로 그대로 들어감 (2026-11-05, arap_etc_items.js) */}
     {window.ArapEtcItems&&<window.ArapEtcItems.Card ov={ov} setOv={setOv} S={S} C={C} pushUndo={pushUndo} kind={ov.kind||""} shareText=""/>}
@@ -6978,16 +6936,16 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType,setProp
       <textarea style={{...S.ta,height:50}} onPaste={handleKP} placeholder="카이스에서 복사 후 여기에 Ctrl+V" value=""/>
       {kaisHistory.length>0&&<div style={{marginTop:6}}>
         <div style={{display:"flex",alignItems:"center",gap:6}}>
-          <span style={{fontSize:11,color:"#666",fontWeight:600,cursor:"pointer"}} onClick={()=>setShowKaisHist(!showKaisHist)}>{showKaisHist?"▼":"▶"} 과거 복붙 기록 ({kaisHistory.length}건)</span>
-          <button style={{...S.btn,fontSize:10,padding:"2px 8px",background:"#fef2f2",color:C.dng,marginLeft:"auto"}} onClick={()=>{if(confirm(`과거 복붙 기록 ${kaisHistory.length}건을 모두 삭제할까요?`))setKaisHistory([]);}}>🗑 전체 삭제</button>
+          <span style={{fontSize:11,color:"#64748b",fontWeight:600,cursor:"pointer"}} onClick={()=>setShowKaisHist(!showKaisHist)}>{showKaisHist?"▼":"▶"} 과거 복붙 기록 ({kaisHistory.length}건)</span>
+          <button style={{...S.btn,...BTN.d,fontSize:10,padding:"2px 8px",marginLeft:"auto"}} onClick={()=>{if(confirm(`과거 복붙 기록 ${kaisHistory.length}건을 모두 삭제할까요?`))setKaisHistory([]);}}>🗑 전체 삭제</button>
         </div>
         {showKaisHist&&<div style={{marginTop:6,maxHeight:300,overflowY:"auto"}}>
           {kaisHistory.map(h=><div key={h.id} style={{background:"#fff",border:"1px solid #e2e5ea",borderRadius:4,padding:"8px 10px",marginBottom:6}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
-              <span style={{fontSize:11,color:"#888"}}>{h.time} — {h.count}건 추가</span>
+              <span style={{fontSize:11,color:"#64748b"}}>{h.time} — {h.count}건 추가</span>
               <div style={{display:"flex",gap:4}}>
-                <button style={{...S.btn,fontSize:10,padding:"2px 8px",background:"#dbeafe",color:"#1e40af"}} onClick={()=>{const t=h.raw;let ok=false;try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();ok=document.execCommand('copy');document.body.removeChild(ta);}catch(e){}if(!ok){try{navigator.clipboard.writeText(t).then(()=>{},err=>alert("복사 실패: "+err.message));}catch(e){alert("복사 실패: 브라우저가 지원하지 않습니다.");}}}}>📋 복사</button>
-                <button style={{...S.btn,fontSize:10,padding:"2px 8px",background:"#fef2f2",color:C.dng}} onClick={()=>setKaisHistory(prev=>prev.filter(x=>x.id!==h.id))}>삭제</button>
+                <button style={{...S.btn,...BTN.s,fontSize:10,padding:"2px 8px"}} onClick={()=>{const t=h.raw;let ok=false;try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();ok=document.execCommand('copy');document.body.removeChild(ta);}catch(e){}if(!ok){try{navigator.clipboard.writeText(t).then(()=>{},err=>alert("복사 실패: "+err.message));}catch(e){alert("복사 실패: 브라우저가 지원하지 않습니다.");}}}}>📋 복사</button>
+                <button style={{...S.btn,...BTN.d,fontSize:10,padding:"2px 8px"}} onClick={()=>setKaisHistory(prev=>prev.filter(x=>x.id!==h.id))}>삭제</button>
               </div>
             </div>
             <pre style={{fontSize:10,lineHeight:1.4,background:"#f8f9fa",padding:6,borderRadius:3,overflowX:"auto",whiteSpace:"pre-wrap",wordBreak:"break-all",margin:0,maxHeight:120,overflowY:"auto"}}>{h.raw}</pre>
@@ -6999,16 +6957,16 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType,setProp
       <textarea style={{...S.ta,height:50}} onPaste={handleKaP} placeholder="카파허브에서 복사 후 여기에 Ctrl+V" value=""/>
       {kapaHistory.length>0&&<div style={{marginTop:6}}>
         <div style={{display:"flex",alignItems:"center",gap:6}}>
-          <span style={{fontSize:11,color:"#666",fontWeight:600,cursor:"pointer"}} onClick={()=>setShowKapaHist(!showKapaHist)}>{showKapaHist?"▼":"▶"} 과거 복붙 기록 ({kapaHistory.length}건)</span>
-          <button style={{...S.btn,fontSize:10,padding:"2px 8px",background:"#fef2f2",color:C.dng,marginLeft:"auto"}} onClick={()=>{if(confirm(`과거 복붙 기록 ${kapaHistory.length}건을 모두 삭제할까요?`))setKapaHistory([]);}}>🗑 전체 삭제</button>
+          <span style={{fontSize:11,color:"#64748b",fontWeight:600,cursor:"pointer"}} onClick={()=>setShowKapaHist(!showKapaHist)}>{showKapaHist?"▼":"▶"} 과거 복붙 기록 ({kapaHistory.length}건)</span>
+          <button style={{...S.btn,...BTN.d,fontSize:10,padding:"2px 8px",marginLeft:"auto"}} onClick={()=>{if(confirm(`과거 복붙 기록 ${kapaHistory.length}건을 모두 삭제할까요?`))setKapaHistory([]);}}>🗑 전체 삭제</button>
         </div>
         {showKapaHist&&<div style={{marginTop:6,maxHeight:300,overflowY:"auto"}}>
           {kapaHistory.map(h=><div key={h.id} style={{background:"#fff",border:"1px solid #e2e5ea",borderRadius:4,padding:"8px 10px",marginBottom:6}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
-              <span style={{fontSize:11,color:"#888"}}>{h.time} — {h.count}건 추가</span>
+              <span style={{fontSize:11,color:"#64748b"}}>{h.time} — {h.count}건 추가</span>
               <div style={{display:"flex",gap:4}}>
-                <button style={{...S.btn,fontSize:10,padding:"2px 8px",background:"#dbeafe",color:"#1e40af"}} onClick={()=>{const t=h.raw;let ok=false;try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();ok=document.execCommand('copy');document.body.removeChild(ta);}catch(e){}if(!ok){try{navigator.clipboard.writeText(t).then(()=>{},err=>alert("복사 실패: "+err.message));}catch(e){alert("복사 실패: 브라우저가 지원하지 않습니다.");}}}}>📋 복사</button>
-                <button style={{...S.btn,fontSize:10,padding:"2px 8px",background:"#fef2f2",color:C.dng}} onClick={()=>setKapaHistory(prev=>prev.filter(x=>x.id!==h.id))}>삭제</button>
+                <button style={{...S.btn,...BTN.s,fontSize:10,padding:"2px 8px"}} onClick={()=>{const t=h.raw;let ok=false;try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();ok=document.execCommand('copy');document.body.removeChild(ta);}catch(e){}if(!ok){try{navigator.clipboard.writeText(t).then(()=>{},err=>alert("복사 실패: "+err.message));}catch(e){alert("복사 실패: 브라우저가 지원하지 않습니다.");}}}}>📋 복사</button>
+                <button style={{...S.btn,...BTN.d,fontSize:10,padding:"2px 8px"}} onClick={()=>setKapaHistory(prev=>prev.filter(x=>x.id!==h.id))}>삭제</button>
               </div>
             </div>
             <pre style={{fontSize:10,lineHeight:1.4,background:"#f8f9fa",padding:6,borderRadius:3,overflowX:"auto",whiteSpace:"pre-wrap",wordBreak:"break-all",margin:0,maxHeight:120,overflowY:"auto"}}>{h.raw}</pre>
@@ -7022,7 +6980,7 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType,setProp
       const upd=(i,k,v)=>put(rows.map((r,j)=>j===i?{...r,[k]:v}:r));
       const move=(i,d)=>{const j=i+d;if(j<0||j>=rows.length)return;const nr=rows.map(r=>({...r}));if(!nr[0].kind)nr[0].kind=kind0;[nr[i],nr[j]]=[nr[j],nr[i]];put(nr);};   // 1행의 자동 용도(전유부 주용도)는 옮기기 전에 글자로 굳힘
       const del=i=>{const nr=rows.filter((_,j)=>j!==i);put(nr.length?nr:[{kind:"",base:"",low:"",high:""}]);};
-      const arw={...S.btn,background:"#fff",color:"#334155",border:"1px solid #cbd5e1",padding:"0 5px",fontSize:10,lineHeight:"14px"};
+      const arw={...S.btn,...BTN.s,padding:"0 5px",fontSize:10,lineHeight:"14px"};
       return(<div style={{...S.card,background:"#f8fafc"}}>
       <div style={{fontSize:13,fontWeight:700,marginBottom:8,color:C.pri}}>인근가격수준</div>
       {rows.map((r,i)=><div key={i} className="near-row" style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",fontSize:12,marginTop:i?6:0}}>
@@ -7043,10 +7001,10 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType,setProp
         <span>@</span>
         <input aria-label={`인근가격 ${i+1}행 최고`} style={{...S.inp,width:110,textAlign:"right"}} value={fmtComma(r.high||"")} onChange={e=>upd(i,"high",stripComma(e.target.value))} placeholder="13,000,000"/>
         <span>원/㎡ 내외 수준</span>
-        {rows.length>1&&<button type="button" aria-label={`인근가격 ${i+1}행 삭제`} style={{...S.btn,background:"#fef2f2",color:C.dng,padding:"2px 8px",fontSize:11,marginLeft:6}} onClick={()=>del(i)} title={`${i+1}행 삭제`}>✕</button>}
+        {rows.length>1&&<button type="button" aria-label={`인근가격 ${i+1}행 삭제`} style={{...S.btn,...BTN.d,padding:"2px 8px",fontSize:11,marginLeft:6}} onClick={()=>del(i)} title={`${i+1}행 삭제`}>✕</button>}
       </div>)}
-      <div style={{marginTop:6}}><button type="button" style={{...S.btn,background:"#1d4ed8",color:"#fff",padding:"3px 10px",fontSize:11}} onClick={()=>put([...rows,{kind:"",base:"",low:"",high:""}])}>+ 행 추가</button></div>
-      {rows.some(r=>r.low||r.high)&&<div style={{marginTop:6,fontSize:11,color:"#555",background:"#fff",padding:"4px 8px",borderRadius:4,border:"1px solid #e2e5ea"}}>
+      <div style={{marginTop:6}}><button type="button" style={{...S.btn,...BTN.p,padding:"3px 10px",fontSize:11}} onClick={()=>put([...rows,{kind:"",base:"",low:"",high:""}])}>+ 행 추가</button></div>
+      {rows.some(r=>r.low||r.high)&&<div style={{marginTop:6,fontSize:11,color:"#64748b",background:"#fff",padding:"4px 8px",borderRadius:4,border:"1px solid #e2e5ea"}}>
         → 인근 유사 {rows.filter(r=>r.low||r.high).map(r=>`${r===rows[0]?(r.kind||kind0):(r.kind||rows[0].kind||kind0)} (${r.base||"전유면적"}기준) @${fmtComma(r.low||"0")} ~ @${fmtComma(r.high||"0")} 원/㎡ 내외 수준`).join(", ")}
       </div>}
     </div>);})()}
@@ -7086,11 +7044,11 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType,setProp
             <span role="button" aria-label={`거래사례 #${c.symbol} 시점수정 창`} title="시점수정 창 열기(지수 자동계산·산식 붙여넣기)" style={{cursor:"pointer",fontSize:13,userSelect:"none"}}
             onClick={()=>{setEditTimeId(c.id);setTmpTime(c.timeAdjDetail||"");if(c.timeAdjDetail)checkTimeWarnings(c.timeAdjDetail,c);else setTimeWarnings([]);const g=detectSjRegion(c.location,c.address,ov.jibun);if(g)setSjIdxRegion(g);const k=caseSjKind(c,ov);if(k)setSjIdxKind(k);}}>🧮</span></div>{taBasis(c.timeAdjDetail)?<div aria-label={`거래사례 #${c.symbol} 시점수정 근거`} title={c.timeAdjDetail} style={{fontSize:10,lineHeight:1.25,color:c.timeAuto?"#15803d":"#64748b",whiteSpace:"nowrap",textAlign:"left",marginTop:1}}>{c.timeAuto?"자동 · ":""}{taBasis(c.timeAdjDetail)}</div>:null}</td>
           {(()=>{const up=pNum(c.unitPrice),ta=pNum(c.timeAdj),v=up&&ta?Math.round(up*ta):null;   // 화면 참고용: 단가 × 시점수정치
-            return <td style={{...S.tdR,color:v?"#111":"#bbb"}} aria-label={`거래사례 #${c.symbol} 시점수정 단가`} title={v?`${fmt(up)} × ${fmtDec(ta,5)} ≒ ${fmt(v)}`:"시점수정치를 넣으면 계산"}>{v?fmt(v):"-"}</td>;})()}
+            return <td style={{...S.tdR,color:v?"#1e293b":"#94a3b8"}} aria-label={`거래사례 #${c.symbol} 시점수정 단가`} title={v?`${fmt(up)} × ${fmtDec(ta,5)} ≒ ${fmt(v)}`:"시점수정치를 넣으면 계산"}>{v?fmt(v):"-"}</td>;})()}
           <td style={S.td}><span style={{cursor:"pointer",color:C.dng}} onClick={()=>delC(c.id)}>✕</span></td>
         </DragRow>))}
       </tbody></table>
-      {cases.some(c=>caseEdCount(c)>0)?<div style={{marginTop:6,fontSize:12}}><button style={{...S.btn,background:"#fff",color:"#1e293b",border:"1px solid #cbd5e1",fontSize:12,padding:"4px 10px"}} onClick={resetAllCaseUnits} title="고친 칸을 모두 복붙했을 때 값(시점수정치는 시점수정 창 계산값)으로">↺ 고친 칸 전체 원래값으로 ({cases.reduce((n,c)=>n+caseEdCount(c),0)}칸)</button> <span style={{color:"#64748b"}}>파란 굵은 숫자 = 직접 고친 값</span></div>:null}
+      {cases.some(c=>caseEdCount(c)>0)?<div style={{marginTop:6,fontSize:12}}><button style={{...S.btn,...BTN.s,fontSize:12,padding:"4px 10px"}} onClick={resetAllCaseUnits} title="고친 칸을 모두 복붙했을 때 값(시점수정치는 시점수정 창 계산값)으로">↺ 고친 칸 전체 원래값으로 ({cases.reduce((n,c)=>n+caseEdCount(c),0)}칸)</button> <span style={{color:"#64748b"}}>파란 굵은 숫자 = 직접 고친 값</span></div>:null}
     </div>)}
 
     {editTimeId&&(()=>{const c=cases.find(x=>x.id===editTimeId);if(!c)return null;   // 시점수정 창 = ④와 같은 SijeomModal(계산기 화면처럼 입력 | 결과)
@@ -8105,7 +8063,7 @@ function SjRegionTable({kind,value,onChange}){
   return(<div style={{marginTop:6}}>
     <div style={{display:"flex",alignItems:"center",gap:6,fontSize:12,marginBottom:4}}>
       <input aria-label="시점수정 지역 검색" value={q} onChange={e=>setQ(e.target.value)} placeholder="지역 검색 (예: 완산, 해운대)" style={{...S.inp,fontSize:12,padding:"3px 6px",width:170}}/>
-      <span style={{color:"#334155"}}>선택: <b data-region={value}>{cur?cur.p.join(" > "):value||"-"}</b>{cur&&vk!==value&&<span style={{color:"#64748b"}}> ({value} — {kind} 지수는 이 단위로 공표)</span>}</span>
+      <span style={{color:"#1e293b"}}>선택: <b data-region={value}>{cur?cur.p.join(" > "):value||"-"}</b>{cur&&vk!==value&&<span style={{color:"#64748b"}}> ({value} — {kind} 지수는 이 단위로 공표)</span>}</span>
     </div>
     <div ref={boxRef} style={{maxHeight:240,overflowY:"auto",border:"1px solid #cbd5e1",borderRadius:4,background:"#fff",position:"relative"}}>
       <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
@@ -8113,7 +8071,7 @@ function SjRegionTable({kind,value,onChange}){
         <tbody>{shown.map(r=>{const on=r.k===vk,ha=hitAl(r);return(<tr key={r.k} ref={on?selRef:null} data-key={r.k} onClick={()=>onChange(r.k)}
           style={{cursor:"pointer",background:on?"#dbeafe":"transparent",fontWeight:on?700:400}}
           onMouseEnter={e=>{if(!on)e.currentTarget.style.background="#f1f5f9";}} onMouseLeave={e=>{if(!on)e.currentTarget.style.background="transparent";}}>
-          {Array.from({length:cols},(_,i)=><td key={i} style={{padding:"3px 6px",borderBottom:"1px solid #f1f5f9",color:i<r.p.length?"#0f172a":"#cbd5e1"}}>{r.p[i]||""}{i===r.p.length-1&&ha.length>0&&<span style={{color:"#64748b",fontWeight:400}}> · {ha.join(", ")} 포함</span>}</td>)}
+          {Array.from({length:cols},(_,i)=><td key={i} style={{padding:"3px 6px",borderBottom:`1px solid ${C.bdr}`,color:i<r.p.length?"#1e293b":"#94a3b8"}}>{r.p[i]||""}{i===r.p.length-1&&ha.length>0&&<span style={{color:"#64748b",fontWeight:400}}> · {ha.join(", ")} 포함</span>}</td>)}
         </tr>);})}
         {!shown.length&&<tr><td colSpan={cols} style={{padding:8,color:"#94a3b8"}}>찾는 지역이 없습니다</td></tr>}</tbody>
       </table>
@@ -8136,16 +8094,16 @@ function SijeomModal({c,ov,onApply,onClose,propType,onSetUse}){
   const [td,setTd]=useState(()=>fmtDate(c.tradeDate)||"");
   const [bd,setBd]=useState(()=>ov.baseDate||"");
   const D=idxData(),CD=capData(),nr=caseNr(c,propType);
-  const B={p:{background:C.acc,color:"#fff",border:`1px solid ${C.acc}`},s:{background:"#fff",color:"#1e293b",border:"1px solid #cbd5e1"},off:{background:"#cbd5e1",color:"#fff",border:"1px solid #cbd5e1"}};
+  const B=BTN;   // 버튼 색 = 앱 공통 BTN(주요·보조·꺼짐)
   const lab={display:"block",fontSize:12,fontWeight:600,color:"#64748b",margin:"10px 0 4px"};
-  const sec={fontSize:12,fontWeight:700,color:"#64748b",paddingBottom:8,marginBottom:4,borderBottom:"1px solid #e2e8f0"};
+  const sec={fontSize:12,fontWeight:700,color:"#64748b",paddingBottom:8,marginBottom:4,borderBottom:`1px solid ${C.bdr}`};
   const ready=nr?!!CD:!!D,v=parseTA(tmpTime);
   const calc=()=>{const r=nr?buildNrCapText(nrCapKind,nrCapRegion,td,bd):buildSjIdxText(kind,region,td,bd);if(r.err){setWarns(["⚠️ "+r.err]);}else{setTmpTime(r.text);check(r.text);}};
   return(<div style={{position:"fixed",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,0,.4)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:999}} onClick={onClose}>
     <div style={{background:"#fff",borderRadius:8,padding:20,width:"94%",maxWidth:1000,maxHeight:"94vh",overflowY:"auto",boxSizing:"border-box"}} onClick={e=>e.stopPropagation()}>
       <div style={{...S.h3,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>시점수정치 — 사례 #{c.symbol}{(c.useKind||nameNrGuess(c))?<span style={{fontSize:12,fontWeight:600,color:nr?"#b45309":"#64748b"}}>용도 {c.useKind||"근생(건물명)"} → {nr?"자본수익률":"매매가격지수"}</span>:null}
         {onSetUse?<span style={{marginLeft:"auto",display:"inline-flex",gap:4}} title="이 사례의 시점수정 방식 — 누르면 사례 용도 칸도 같이 바뀜">
-          {[["매매가격지수",false],["자본수익률",true]].map(([lb,v])=><button key={lb} type="button" aria-label={"시점수정 방식 "+lb} onClick={()=>{if(v===nr)return;onSetUse(v?"근린생활시설":(kind==="연립다세대"?"연립/다세대":kind||"아파트"));}} style={{...S.btn,fontSize:12,padding:"4px 10px",...(nr===v?{background:C.acc,color:"#fff",border:`1px solid ${C.acc}`}:{background:"#fff",color:"#1e293b",border:"1px solid #cbd5e1"})}}>{lb}</button>)}
+          {[["매매가격지수",false],["자본수익률",true]].map(([lb,v])=><button key={lb} type="button" aria-label={"시점수정 방식 "+lb} onClick={()=>{if(v===nr)return;onSetUse(v?"근린생활시설":(kind==="연립다세대"?"연립/다세대":kind||"아파트"));}} style={{...S.btn,fontSize:12,padding:"4px 10px",...(nr===v?BTN.on:BTN.s)}}>{lb}</button>)}
         </span>:null}</div>
       <div style={{display:"flex",gap:24,flexWrap:"wrap",marginTop:8}}>
         <div style={{flex:"1 1 440px",minWidth:0}}>
@@ -8182,7 +8140,7 @@ function SijeomModal({c,ov,onApply,onClose,propType,onSetUse}){
         <div style={{flex:"1 1 340px",minWidth:0,display:"flex",flexDirection:"column"}}>
           <div style={sec}>결과</div>
           <div style={{fontSize:12,fontWeight:600,color:"#64748b",marginTop:10}}>시점수정치</div>
-          <div aria-label="시점수정치 결과" style={{fontSize:34,fontWeight:800,color:v?"#1e3a5f":"#cbd5e1",lineHeight:1.2}}>{v?fmtDec(v,5):"-"}</div>
+          <div aria-label="시점수정치 결과" style={{fontSize:34,fontWeight:800,color:v?"#1e3a5f":"#94a3b8",lineHeight:1.2}}>{v?fmtDec(v,5):"-"}</div>
           <div style={{fontSize:11,color:"#94a3b8"}}>{v?"여섯째 자리에서 반올림":"계산 버튼을 누르거나 산식을 붙여넣으세요"}</div>
           <label style={{...lab,marginTop:14}}>산식 (직접 고치거나 붙여넣기 가능)</label>
           <textarea style={{...S.ta,height:200,flex:"1 1 auto"}} value={tmpTime} onChange={e=>{setTmpTime(e.target.value);check(e.target.value);}}
@@ -8486,9 +8444,9 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
         <td style={S.tdR}>{fmtDec(c.exclusiveArea,2)}</td>
         <td style={S.tdR}>{fmt(c.unitPrice)}</td>
         <td style={S.td}>{fmtDate(c.tradeDate)}</td>
-        <td style={{...S.td,cursor:"pointer",fontWeight:700,color:c.timeAdj?C.acc:"#999"}} title="클릭해서 시점수정치 입력" onClick={()=>setEditTimeId(c.id)}>{c.timeAdj?fmtDec(c.timeAdj,5):"미입력 (클릭)"}</td>
+        <td style={{...S.td,cursor:"pointer",fontWeight:700,color:c.timeAdj?C.acc:"#94a3b8"}} title="클릭해서 시점수정치 입력" onClick={()=>setEditTimeId(c.id)}>{c.timeAdj?fmtDec(c.timeAdj,5):"미입력 (클릭)"}</td>
       </tr>))}</tbody></table>
-      <div style={{marginTop:6,fontSize:11,color:"#666"}}>※ 선정된 사례: {sel.length}건{!sel.length?" — 아래 체크박스에서 선정":""}</div>
+      <div style={{marginTop:6,fontSize:11,color:"#64748b"}}>※ 선정된 사례: {sel.length}건{!sel.length?" — 아래 체크박스에서 선정":""}</div>
     </div>
     {editTimeId&&(()=>{const c=cases.find(x=>x.id===editTimeId);if(!c)return null;
       return <SijeomModal c={c} ov={ov} propType={propType} onSetUse={u=>setCases(p=>p.map(x=>x.id===c.id?{...x,useKind:u}:x))} onApply={t=>applySijeom(editTimeId,t)} onClose={()=>setEditTimeId(null)}/>;})()}
@@ -8497,7 +8455,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
     {/* 물건 유형 선택 (주거용/비주거용) */}
     <div className="k4-type" style={S.card}>
       <div style={{...S.row}}><span style={S.lbl}>물건 유형</span>
-        <span style={{fontWeight:700,color:C.pri,marginLeft:4}}>{propType}</span><span style={{fontSize:11,color:"#888",marginLeft:8}}>(변경은 1. 접수 · 대상물건에서)</span></div>
+        <span style={{fontWeight:700,color:C.pri,marginLeft:4}}>{propType}</span><span style={{fontSize:11,color:"#64748b",marginLeft:8}}>(변경은 1. 접수 · 대상물건에서)</span></div>
     </div>
 
     {/* 비주거용 시점수정 입력 — 사용자 요청으로 숨김 (필요시 ov.nrType 등 필드는 유지) */}
@@ -8523,11 +8481,11 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
                 <div style={{fontSize:11,fontWeight:700,color:C.pri,textAlign:"center"}}>{g.lbl}</div>
                 <div style={{display:"flex",gap:4}}>
                   <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:1}}>
-                    <span style={{fontSize:10,color:"#666"}}>적용단위</span>
+                    <span style={{fontSize:10,color:"#64748b"}}>적용단위</span>
                     <select style={{...S.sel2,padding:"3px 6px",fontSize:11,width:g.dU==="유효3자리"?86:70}} value={g.dU} onChange={e=>g.setDU(e.target.value)} disabled={g.m==="none"}>{dUnits.map(o=><option key={o.k} value={o.k}>{o.k}</option>)}</select>
                   </div>
                   <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:1}}>
-                    <span style={{fontSize:10,color:"#666"}}>구분</span>
+                    <span style={{fontSize:10,color:"#64748b"}}>구분</span>
                     <select style={{...S.sel2,padding:"3px 6px",fontSize:11,width:70}} value={g.m} onChange={e=>g.setM(e.target.value)}>{mOpts.map(o=><option key={o.k} value={o.k}>{o.l}</option>)}</select>
                   </div>
                 </div>
@@ -8568,7 +8526,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
             const gc=UNIT_GRP_COLOR[u.grp];
             return(<tr key={u.id} className="u-row" style={gc?{background:UNIT_GRP_BG[u.grp],"--gc":gc}:undefined}>
               <td style={{...S.td,...(gc?{boxShadow:`inset 4px 0 0 ${gc}`}:{})}}>{i+1}</td>
-              <td style={{...S.td,fontWeight:700,whiteSpace:"nowrap"}}>({sym})<span style={{marginLeft:6,fontWeight:500,fontSize:11,color:"#475569"}}>{u.ho?`${u.dong?u.dong+"동 ":""}${u.ho}호`:(u.floor?`${u.floor}층`:"")}</span></td>
+              <td style={{...S.td,fontWeight:700,whiteSpace:"nowrap"}}>({sym})<span style={{marginLeft:6,fontWeight:500,fontSize:11,color:"#64748b"}}>{u.ho?`${u.dong?u.dong+"동 ":""}${u.ho}호`:(u.floor?`${u.floor}층`:"")}</span></td>
               <td style={{...S.tdR,whiteSpace:"nowrap"}} title={r.ua!=null&&pNum(u.area)!==r.ua?`전유 ${u.area}㎡ → 사정 ${r.ua}㎡`:undefined}>{r.ua!=null?fmtDec(r.ua,2):"-"}</td>
               <td style={S.td}>
                 <select aria-label={`묶음 ${sym}`} value={u.grp||""} onChange={e=>setUnitGrp(u.id,e.target.value)} style={{...S.sel2,padding:"2px 4px",fontSize:11,width:48,fontWeight:700,color:gc||"#94a3b8"}}>
@@ -8605,9 +8563,9 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
         {/* 합계 줄(2026-11-27) — 본건 면적·산출금액·감정평가액 합. 덜 된 호수가 있으면 「n개호 미완」 */}
         {units.length>0&&(()=>{const rs=units.map(u=>calcRow(u)),ok=rs.filter(r=>r.ready),miss=rs.length-ok.length;
           const sumA=rs.reduce((a,r)=>a+(r.ua||0),0),sumRaw=ok.reduce((a,r)=>a+Math.round(r.rawAmt||0),0),sumFin=ok.reduce((a,r)=>a+(r.finalAmt||0),0);
-          const tf={...S.tdR,fontWeight:700,background:"#f1f5f9",borderTop:"2px solid #94a3b8"};
+          const tf={...S.tdR,fontWeight:700,background:"#f1f5f9",borderTop:"2px solid #cbd5e1"};
           return <tfoot><tr className="u-total">
-            <td style={{...tf,textAlign:"center"}} colSpan={2}>합계 <span style={{fontWeight:500,fontSize:11,color:"#475569"}}>{rs.length}개호</span></td>
+            <td style={{...tf,textAlign:"center"}} colSpan={2}>합계 <span style={{fontWeight:500,fontSize:11,color:"#64748b"}}>{rs.length}개호</span></td>
             <td style={{...tf,whiteSpace:"nowrap"}}>{fmtDec(Math.round(sumA*100)/100,2)}</td>
             <td style={{...tf,textAlign:"left",fontWeight:500,fontSize:11,color:miss?"#b45309":"#64748b"}} colSpan={14}>{miss?`⚠ ${miss}개호 미완(사례·요인·면적 확인) — 합계에서 빠짐`:""}</td>
             <td style={{...tf}} aria-label="산출금액 합계">{ok.length?fmt(sumRaw):"-"}</td>
@@ -8633,7 +8591,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
           return <label key={u.id} style={{display:"flex",gap:8,marginTop:6,alignItems:"flex-start"}}><span style={{paddingTop:8,fontWeight:700,width:units.some(x=>x.grp)?58:18,flexShrink:0,wordBreak:"keep-all",lineHeight:1.3,color:gc||undefined}}>{lbl}{u.grp&&<span style={{display:"block",fontSize:10,fontWeight:600}}>묶음 {u.grp}</span>}</span><textarea aria-label={`호별 비교 의견 ${i+1}`} style={{...S.ta,minHeight:92,flex:1,lineHeight:1.55}} value={ArapMultiHwpx.fillEqualNote(u.factorNote,u)} title="비교치가 1인 요인은 빈 줄에 「대체로 대등함」이 기본으로 들어갑니다(고쳐 쓰면 그대로)" onChange={e=>updUnit(u.id,'factorNote',e.target.value)} placeholder={FACTOR_NOTE_DEFAULT}/></label>;})}</div>
         {!allReady&&<div style={{color:C.dng,marginTop:8}}>미입력 또는 0 이하인 면적·단가·시점수정치·비교치가 있어 전체 합계를 확정할 수 없습니다.</div>}
         {!hasAdj&&<div style={{marginTop:6,fontSize:12,color:C.dng,fontWeight:600}}>⚠️ 선정 사례에 시점수정치가 입력되지 않아 산출단가/결정단가/총액이 계산되지 않습니다. 2. 사례 · 가격산출 탭에서 시점수정치를 입력하세요.</div>}
-        <div style={{marginTop:6,fontSize:11,color:"#666"}}>
+        <div style={{marginTop:6,fontSize:11,color:"#64748b"}}>
           {uM==="none"?"※ 산출단가를 그대로 결정단가로 적용":(uD==="유효3자리"?`※ 결정단가: 호마다 유효숫자 세자리까지 ${uMl}(백만원대 → 천원 자리, 천만원대 → 만원 자리)`:`※ 결정단가: ${uD}단위에서 ${uMl}`)}
           {" / "}
           {tM==="none"?"총액: 산출금액 그대로":`총액: ${tD}단위에서 ${tMl}`}
@@ -8679,9 +8637,9 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
       <PreflightList items={arapPreflight(ov,cases,hasId,resRef.current.fT)} goStep={goStep}/>
       <div style={S.h3}>평가서 내려받기</div>
     <div style={{display:"flex",justifyContent:"flex-start",gap:8,marginBottom:0,alignItems:"center",flexWrap:"wrap"}}>
-      <button style={{...S.btn,background:saved?"#7c3aed":"#cbd5e1",color:"#fff",fontSize:14,fontWeight:700,padding:"9px 20px"}} disabled={!saved||downloading} onClick={()=>doMultiHwpx("full")}>표지/괄감/의견서</button>
+      <button style={{...S.btn,...(saved?BTN.p:BTN.off),fontSize:14,fontWeight:700,padding:"9px 20px"}} disabled={!saved||downloading} onClick={()=>doMultiHwpx("full")}>표지/괄감/의견서</button>
       <button style={{...S.btn,...(saved?BTN.s:BTN.off),fontSize:14,fontWeight:700,padding:"9px 20px"}} disabled={!saved||downloading} onClick={doMultiYohang} title="감정평가요항표(입지조건·건물상황) 한글파일(.hwpx) — 호수 전부를 한 장에">요항표</button>
-      <button style={{...S.btn,background:saved?"#64748b":"#cbd5e1",color:"#fff",fontSize:13,padding:"9px 16px"}} disabled={!saved||downloading} onClick={doMultiMyeongse} title="시트 1개 · 가·나·다… 호수 블록이 아래로 이어지는 한 장 명세표">명세표(excel)</button>
+      <button style={{...S.btn,...(saved?BTN.s:BTN.off),fontSize:13,padding:"9px 16px"}} disabled={!saved||downloading} onClick={doMultiMyeongse} title="시트 1개 · 가·나·다… 호수 블록이 아래로 이어지는 한 장 명세표">명세표(excel)</button>
       <button className="dl-all" style={{...S.btn,...(saved?BTN.p:BTN.off),fontSize:14,fontWeight:700,padding:"9px 20px"}} disabled={!saved||downloading} onClick={doMultiAll} title="감정평가서(표지/괄감/의견서)·요항표·명세표를 한 번에 차례로 받기">📦 일괄 받기</button>
       {downloading&&<span role="status">파일 생성 중…</span>}
     </div>
@@ -8689,7 +8647,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
     {/* 표지·청구서·회보서 — 사례 없이도 사용 가능. 수수료 계산서 붙여넣으면 위 엑셀 버튼이 활성 */}
     <div style={{...S.card,background:"#fdf4ff",border:"1px solid #f0abfc"}}>
       <div style={S.h2}>📨 청구서</div>
-      <div style={{fontSize:12,color:"#666",marginBottom:6}}>
+      <div style={{fontSize:12,color:"#64748b",marginBottom:6}}>
         평가수수료는 <b>감정평가액(여러 호수 합계)으로 자동 계산</b>합니다(「감정평가법인등의 보수에 관한 기준」 2026.2.9. 별표) — 사이트에 들어갈 필요 없어요. {(()=>{const a=window.ArapFee&&feeAmt>0?window.ArapFee.calc(feeAmt):null;return a?<span>예상평가액 <b>{fmt(a.예상평가액)}원</b> ({a.구간}) → 하한 <b>{fmt(a.하한수수료)}</b> · 기준 <b>{fmt(a.기준수수료)}</b> · 상한 <b>{fmt(a.상한수수료)}</b> 원</span>:<span>감정평가액이 정해지면 하한·기준·상한이 여기 나옵니다.</span>;})()}
         <br/><span style={{color:"#94a3b8"}}>(선택) <a href="https://xn--989a00af8jnslv3dba.com/%EA%B0%90%EC%A0%95%ED%8F%89%EA%B0%80%EC%88%98%EC%88%98%EB%A3%8C" target="_blank" rel="noreferrer" style={{color:"#2563eb"}}>수수료 계산 사이트</a> 계산서1을 아래에 붙여넣으면 그 값을 씁니다. 비우면 다시 자동.</span>
         {(()=>{const ck=feeTextRaw.trim()&&window.ArapFee?window.ArapFee.check(feeTextRaw):null;if(!ck)return null;
@@ -8698,28 +8656,28 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
       <textarea style={{...S.inp,width:"100%",minHeight:70,resize:"vertical",fontFamily:"inherit",fontSize:12}} value={feeTextRaw} onChange={e=>setFeeText(e.target.value)} placeholder={"(선택) 수수료 사이트 계산서1을 붙여넣으면 그 값을 씁니다 — 비워 두면 감정평가액으로 자동 계산"}/>
       {/* 수수료 요율 / 할증 사유(특수평가·지분평가) / 특별용역비 방식 — 「이름표 | 칸」 2열로 줄 맞춤(2026-11-09) */}
       <div style={{display:"grid",gridTemplateColumns:"104px minmax(0,220px)",gap:"6px 10px",alignItems:"center",marginTop:8}}>
-        <span style={{fontSize:12,fontWeight:600,color:"#555"}}>수수료 요율</span>
+        <span style={{fontSize:12,fontWeight:600,color:"#64748b"}}>수수료 요율</span>
         <select style={{...S.sel2,width:"100%"}} value={feeBasis} onChange={e=>setFeeBasis(e.target.value)} title="접수내용의 요율 기준 — 평가수수료가 이 요율의 절사값으로 계산됨">
           {["하한","기준","상한"].map(o=><option key={o} value={o}>{o}요율</option>)}
         </select>
-        <span style={{fontSize:12,fontWeight:600,color:"#555"}}>할증 사유</span>
+        <span style={{fontSize:12,fontWeight:600,color:"#64748b"}}>할증 사유</span>
         <select style={{...S.sel2,width:"100%",...(feeSurOf(ov)?{color:"#2563eb",fontWeight:700}:{})}} value={feeSurOf(ov)} onChange={e=>setOv(p=>({...p,feeSurReason:e.target.value,feeMul:""}))} title="보수기준 할증 — 제5조② 특수평가(소급·선하지·임야·도로) ×1.5, 제5조④ 지분감정평가 150% 이내 협의(×1.1·×1.5). 평가수수료 = 요율 수수료 × 배수(최저 375,000원), 천원 미만 절사. 할증은 하나만. 지분평가로 둔 건이면 전체 평가액 기준 수수료를 넘지 않음. 특별용역 결과를 이용해 평가했으면 할증하지 않음(제5조③)">
           {FEE_SUR_REASONS.map(([v,l])=><option key={v} value={v}>{l}</option>)}
         </select>
-        <span style={{fontSize:12,fontWeight:600,color:"#555"}}>특별용역비 방식</span>
+        <span style={{fontSize:12,fontWeight:600,color:"#64748b"}}>특별용역비 방식</span>
         <select style={{...S.sel2,width:"100%"}} value={specialFeeMode} onChange={e=>setSpecialFeeMode(e.target.value)} title="상한-하한/기준-하한/상한-기준은 붙여넣은 계산서의 수수료끼리 차감해 자동 계산(채워진 값은 직접 고칠 수 있음)">
           {["상한-하한","기준-하한","상한-기준","직접입력"].map(o=><option key={o} value={o}>{o}</option>)}
         </select>
-        {(()=>{const fee=parseFeeStatement(feeText);return fee.하한수수료?<span style={{gridColumn:"1 / -1",fontSize:11,color:"#16a34a"}}>{feeTextRaw.trim()?"✅ 붙여넣은 계산서 사용":"✅ 평가수수료 자동 계산"}</span>:<span style={{gridColumn:"1 / -1",fontSize:11,color:"#999"}}>감정평가액이 정해지면 평가수수료 자동 계산</span>;})()}
+        {(()=>{const fee=parseFeeStatement(feeText);return fee.하한수수료?<span style={{gridColumn:"1 / -1",fontSize:11,color:"#16a34a"}}>{feeTextRaw.trim()?"✅ 붙여넣은 계산서 사용":"✅ 평가수수료 자동 계산"}</span>:<span style={{gridColumn:"1 / -1",fontSize:11,color:"#94a3b8"}}>감정평가액이 정해지면 평가수수료 자동 계산</span>;})()}
       </div>
       {(()=>{
         const fee=parseFeeStatement(feeText);
         const c=computeCheonggu(fee,downPayment,specialFeeEff,feeBasis,ov.feeTravel,feeSurvey,feeDoc,feeEtc,feeAdj);
         const _bd="1px solid #e6d4ee";
         const grpTd={border:_bd,padding:"6px 8px",textAlign:"center",fontWeight:700,color:"#7c3aed",background:"#faf5ff",width:60};
-        const nmTd={border:_bd,padding:"5px 12px",color:"#333"};
+        const nmTd={border:_bd,padding:"5px 12px",color:"#1e293b"};
         const valTd={border:_bd,padding:"3px 6px",textAlign:"right"};
-        const roTd={border:_bd,padding:"5px 10px",textAlign:"right",background:"#faf7fd",color:"#555"};
+        const roTd={border:_bd,padding:"5px 10px",textAlign:"right",background:"#faf7fd",color:"#64748b"};
         const inTd={...S.inp,width:"100%",textAlign:"right"};
         const sumTd={border:_bd,padding:"5px 12px",textAlign:"center",fontWeight:700,color:"#5b21b6",letterSpacing:2};
         const sumV={border:_bd,padding:"5px 10px",textAlign:"right",fontWeight:700};
@@ -8744,7 +8702,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
           </tbody></table>);
       })()}
       <div style={{marginTop:8}}>
-        <button style={{...S.btn,background:saved?"#7c3aed":"#cbd5e1",color:"#fff",fontSize:13,padding:"8px 22px",cursor:saved?"pointer":"not-allowed"}} disabled={!saved} onClick={()=>{window.arapUsageLog&&window.arapUsageLog("청구서",{caseNo:ov.caseNo,addr:`${ov.buildingName||""} ${ov.dong?ov.dong+"동":""} ${ov.ho?ov.ho+"호":""}`.trim(),kind:propType,amount:""});downloadCheongguHwpx(ov,feeText,downPayment,specialFeeEff,feeBasis,feeAdj);}} title="청구서 한글파일(.hwpx) — 수수료 계산서 인식 필요">📄 청구서 hwpx 다운로드</button>
+        <button style={{...S.btn,...(saved?BTN.p:BTN.off),fontSize:13,padding:"8px 22px"}} disabled={!saved} onClick={()=>{window.arapUsageLog&&window.arapUsageLog("청구서",{caseNo:ov.caseNo,addr:`${ov.buildingName||""} ${ov.dong?ov.dong+"동":""} ${ov.ho?ov.ho+"호":""}`.trim(),kind:propType,amount:""});downloadCheongguHwpx(ov,feeText,downPayment,specialFeeEff,feeBasis,feeAdj);}} title="청구서 한글파일(.hwpx) — 수수료 계산서 인식 필요">📄 청구서 hwpx 다운로드</button>
       </div>
     </div>
     </div>
@@ -8843,7 +8801,7 @@ function StepMap({ov,sfx,active,cases,precs}){
   const togKind=k=>{const nv={...vis,[k]:!vis[k]};setVis(nv);const v=view();if(v)v.setVisible(nv);};
   const onOv=()=>{const v=view();if(v)v.toggleOverlay();};
   const onBase=()=>{const v=view();if(v)v.setBase();};
-  const chk={fontSize:12,fontWeight:600,color:"#475569",cursor:"pointer",userSelect:"none"};
+  const chk={fontSize:12,fontWeight:600,color:"#64748b",cursor:"pointer",userSelect:"none"};
   // 📸 위치도 확정(2026-11-24) — 빨간 틀(한글 그림 칸 비율) 안을 화면 그대로(말풍선 배치 포함) 찍어 6. 위치도 한글에. 소재지 = 건명(지번 외 N필지 건물명 제층 제호). 엔진 arap_mapshot.js
   const [frameOn,setFrameOn]=useState(false);   // 캡처 틀은 기본 꺼짐 — 캡처할 때만(2026-11-27)
   const [shot,setShot]=useState({t:"「🔲 캡처 틀」을 켜면 빨간 틀(= 한글 그림 칸)이 보입니다. 지도·말풍선을 틀 안에 맞춘 뒤 누르세요.",c:""});
@@ -8865,11 +8823,11 @@ function StepMap({ov,sfx,active,cases,precs}){
   return (<div style={S.card}>
     <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:6}}>
       <div style={{...S.h2,marginRight:"auto",marginBottom:0}}>위치도 — 본건 · 사례 · 전례</div>
-      <span style={{fontSize:12,color:"#475569",display:"inline-flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
+      <span style={{fontSize:12,color:"#64748b",display:"inline-flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
         <span><span style={{color:"#dc2626"}}>■</span> 본건</span>
         {[["거래사례","#16a34a"],["평가전례","#ea580c"]].map(([k,col])=><label key={k} style={chk}><input type="checkbox" aria-label={"위치도 "+k+" 보이기"} checked={vis[k]} onChange={()=>togKind(k)}/> <span style={{color:col}}>●</span> {k}</label>)}
-        <button style={{...S.btn,background:"#fff",border:`1px solid ${C.bdr}`,color:"#334155",fontSize:12,padding:"3px 8px"}} onClick={()=>window.ArapJiphapMap&&ArapJiphapMap.bubbles(sfx,true)} title="✕로 끈 말풍선을 모두 다시 켬">💬 모두 켜기</button>
-        <button style={{...S.btn,background:"#fff",border:`1px solid ${C.bdr}`,color:"#334155",fontSize:12,padding:"3px 8px"}} onClick={()=>window.ArapJiphapMap&&ArapJiphapMap.bubbles(sfx,false)}>💬 모두 끄기</button>
+        <button style={{...S.btn,...BTN.s,fontSize:12,padding:"3px 8px"}} onClick={()=>window.ArapJiphapMap&&ArapJiphapMap.bubbles(sfx,true)} title="✕로 끈 말풍선을 모두 다시 켬">💬 모두 켜기</button>
+        <button style={{...S.btn,...BTN.s,fontSize:12,padding:"3px 8px"}} onClick={()=>window.ArapJiphapMap&&ArapJiphapMap.bubbles(sfx,false)}>💬 모두 끄기</button>
       </span>
       <label style={chk}><input type="checkbox" id={"mapCadastre"+sfx} onChange={onOv}/> 지적선</label>
       <label style={chk}><input type="checkbox" id={"mapZoning"+sfx} onChange={onOv}/> 용도지역</label>
@@ -8881,17 +8839,17 @@ function StepMap({ov,sfx,active,cases,precs}){
         <option value="Hybrid">브이월드 위성+지명</option>
         <option value="osm">OSM(대체)</option>
       </select>
-      <button style={{...S.btn,background:"#fff",border:`1px solid ${C.bdr}`,color:"#334155"}}
+      <button style={{...S.btn,...BTN.s}}
         title="지번주소로 위치를 다시 조회합니다(직접 옮긴 이름표도 초기화)"
         onClick={()=>{const v=view();if(v)v.open(undefined,true);}}>↻ 주소 다시 찾기</button>
-      <button style={{...S.btn,background:"#fff",border:`1px solid ${C.bdr}`,color:"#334155"}}
+      <button style={{...S.btn,...BTN.s}}
         title="사례·전례를 다시 읽어 위치도를 새로 그립니다. 같은 건을 연 다른 크롬 창이 있으면 그 창의 지금 사례로(다른 창에서 고치면 저절로도 따라옵니다)"
         onClick={refreshMap}>🔄 새로고침</button>
       {syncMsg&&<span style={{fontSize:11,color:"#15803d"}}>{syncMsg}</span>}
     </div>
     <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",margin:"2px 0 8px"}}>
       <button aria-label="위치도 확정" disabled={shotBusy} style={{...S.btn,...BTN.p,fontSize:14,padding:"7px 14px"}} title="빨간 틀 안을 지금 보이는 그대로 찍어 한글 위치도(6. 위치도)로 받습니다 — 크롬 창에서 「이 탭」 → [공유]" onClick={doShot}>📸 위치도 확정 → 한글</button>
-      <span aria-label="위치도 캡처 안내" style={{fontSize:12,color:shot.c==="err"?"#b91c1c":shot.c==="ok"?"#15803d":"#475569"}}>{shot.t}</span>
+      <span aria-label="위치도 캡처 안내" style={{fontSize:12,color:shot.c==="err"?"#b91c1c":shot.c==="ok"?"#15803d":"#64748b"}}>{shot.t}</span>
       <label style={{...chk,marginLeft:"auto"}} title="한글 그림 칸과 같은 비율의 빨간 점선 틀 — 캡처할 때만 켜고 맞추면 됩니다. 캡처가 끝나면 저절로 꺼집니다."><input type="checkbox" aria-label="캡처 틀 보기" checked={frameOn} onChange={()=>{setFrameOn(!frameOn);setTimeout(fitShot,0);}}/> 🔲 캡처 틀(빨간 점선) 보기</label>
     </div>
     <div id={"mapWrap"+sfx} style={{position:"relative",overflow:"hidden",borderRadius:6}}>
@@ -9090,7 +9048,7 @@ function App(){
       <div style={{fontSize:11,color:"#64748b",marginBottom:4}}>↺ {c.id} 이전 버전 — 다른 내용으로 덮어쓰기 직전·사례나 칸이 크게 줄기 직전·5분마다 자동 보관 (건마다 최근 {window.ArapCaseBak.MAX}개)</div>
       {vs.map(v=><div key={v.k} style={{display:"flex",gap:10,alignItems:"center",padding:"2px 0",fontSize:12}}>
         <span style={{minWidth:150,whiteSpace:"nowrap"}}>{fmtWhen(v.t)}</span><span style={{flex:1}}>{v.summary}</span>
-        <button className="bak-restore" style={{...S.btn,background:C.acc,color:"#fff",border:`1px solid ${C.acc}`,fontSize:11,padding:"3px 10px"}} onClick={()=>caseOp(c.kind,"bak",{id:c.id,k:v.k})}>이 버전으로 되돌리기</button>
+        <button className="bak-restore" style={{...S.btn,...BTN.p,fontSize:11,padding:"3px 10px"}} onClick={()=>caseOp(c.kind,"bak",{id:c.id,k:v.k})}>이 버전으로 되돌리기</button>
       </div>)}
     </td></tr>;
   };
@@ -9212,14 +9170,14 @@ function App(){
   // 「💾 저장」 묶음 — 한 번에 한 곳에만 그린다(1번 탭 = 접수번호 칸 위, 그 밖 = 요약 띠)
   const saveCtl=(()=>{const typed=String(ov.caseNo||"").trim(),sb={...S.btn,color:"#fff",fontSize:12,fontWeight:700,padding:"5px 14px"};
           if(!currentId)return <React.Fragment><span className="unsaved-msg" style={{fontSize:12,color:"#dc2626",fontWeight:700}}>⚠️ 아직 저장 안 됨 — 접수번호 입력 후 💾 저장을 누르세요</span>
-            <button className="save-btn" disabled={!typed} style={{...sb,background:typed?C.acc:"#cbd5e1",border:`1px solid ${typed?C.acc:"#cbd5e1"}`,cursor:typed?"pointer":"not-allowed"}} onClick={commitCaseNo}>💾 저장{typed?" ("+typed+")":""}</button></React.Fragment>;
+            <button className="save-btn" disabled={!typed} style={{...sb,...(typed?BTN.p:BTN.off)}} onClick={commitCaseNo}>💾 저장{typed?" ("+typed+")":""}</button></React.Fragment>;
           if(typed&&typed!==currentId)return <React.Fragment><span style={{fontSize:11,color:"#b45309",fontWeight:600}}>접수번호 변경 대기: {currentId} → {typed} (누르기 전까지 {currentId}로 저장)</span>
-            <button className="save-btn" style={{...sb,background:C.acc,border:`1px solid ${C.acc}`}} onClick={commitCaseNo}>💾 번호 바꿔 저장</button></React.Fragment>;
+            <button className="save-btn" style={{...sb,...BTN.p}} onClick={commitCaseNo}>💾 번호 바꿔 저장</button></React.Fragment>;
           return null;})();
   const pf=arapPreflight(ov,cases,!!currentId,result.fT);
   const todo0=pf.filter(x=>!x.ok&&x.step===0).length,todoAll=pf.filter(x=>!x.ok).length;
   const badge=[todo0?{t:"남은 일 "+todo0,k:"todo"}:{t:"✓",k:"ok"},result.fT>0?{t:"✓",k:"ok"}:cases.length?{t:"선정 "+selCnt,k:"todo"}:null,todoAll?{t:"남은 일 "+todoAll,k:"todo"}:{t:"✓",k:"ok"}];
-  if(!loaded)return <div style={{padding:40,textAlign:"center",color:"#888"}}>데이터 불러오는 중...</div>;
+  if(!loaded)return <div style={{padding:40,textAlign:"center",color:"#64748b"}}>데이터 불러오는 중...</div>;
 
   return(<div style={{...S.app,display:"flex"}}>
     <CaseRail items={allCases} curKey={MY+":"+currentId} onOpen={c=>caseOp(c.kind,"open",c.id)} onDel={c=>caseOp(c.kind,"del",c.id)} onNew={newCase} onAll={()=>setShowList(!showList)} allOn={showList} collapsed={leftCollapsed} setCollapsed={setLeftCollapsed}/>
@@ -9239,7 +9197,7 @@ function App(){
 
     {/* 건 목록 패널 */}
     {showList&&(<div style={{background:"#fff",border:`1px solid ${C.bdr}`,borderRadius:6,padding:12,marginBottom:8,maxHeight:460,overflowY:"auto"}}>
-      {allCases.length===0?<div style={{color:"#999",fontSize:12,textAlign:"center",padding:16}}>저장된 평가서가 없습니다.</div>:
+      {allCases.length===0?<div style={{color:"#94a3b8",fontSize:12,textAlign:"center",padding:16}}>저장된 평가서가 없습니다.</div>:
       <table style={S.tbl}><thead><tr>
         <th style={S.th}>접수번호</th><th style={S.th}>물건</th><th style={S.th}>의뢰인</th><th style={S.th}>최근 수정</th><th style={{...S.th,width:"1%"}}>작업</th>
       </tr></thead><tbody>
@@ -9250,16 +9208,16 @@ function App(){
             <td className="cl-client" style={S.td}>{railMeta(c.kind,c).client||"-"}</td>
             <td style={S.td}>{c.updated?new Date(c.updated).toLocaleDateString("ko-KR")+" "+new Date(c.updated).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}):"-"}</td>
             <td style={{...S.td,whiteSpace:"nowrap"}}>
-              <button style={{...S.btn,background:C.acc,color:"#fff",fontSize:11,padding:"3px 10px",marginRight:4}} title={c.kind===MY?"":KIND_NAME[c.kind]+" 호수 화면으로 넘어가 엽니다"} onClick={()=>caseOp(c.kind,"open",c.id)}>열기</button>
-              <button className="copy-btn" title={c.kind===MY?"이 건을 새 접수번호로 복제 — 원본은 그대로 두고 사례·단가를 바꿔 볼 때":KIND_NAME[c.kind]+" 호수 건을 "+KIND_NAME[MY]+" 호수 건으로 복사 — 원본은 그대로"} style={{...S.btn,background:"#faf5ff",color:"#6b21a8",border:"1px solid #e9d5ff",fontSize:11,padding:"3px 8px",marginRight:4}} onClick={()=>copyCase(c.id,c.kind)}>{c.kind===MY?"⧉ 복제":"⧉ "+KIND_NAME[MY]+"호수로 복제"}</button>
-              {(()=>{const n=window.ArapCaseBak.versions(bakPre(c.kind),c.id).length;const on=bakOpen===c.kind+":"+c.id;return n>0?<button className="bak-btn" title="이 건이 덮어써지거나 크게 줄기 직전 내용 — 골라서 되돌릴 수 있습니다" style={{...S.btn,background:on?"#e2e8f0":"#fff",color:"#1e293b",border:"1px solid #cbd5e1",fontSize:11,padding:"3px 8px",marginRight:4}} onClick={()=>setBakOpen(on?null:c.kind+":"+c.id)}>↺ 이전 버전 {n}</button>:null;})()}
-              <button style={{...S.btn,background:"#fef2f2",color:C.dng,fontSize:11,padding:"3px 8px"}} onClick={()=>caseOp(c.kind,"del",c.id)}>삭제</button>
+              <button style={{...S.btn,...BTN.p,fontSize:11,padding:"3px 10px",marginRight:4}} title={c.kind===MY?"":KIND_NAME[c.kind]+" 호수 화면으로 넘어가 엽니다"} onClick={()=>caseOp(c.kind,"open",c.id)}>열기</button>
+              <button className="copy-btn" title={c.kind===MY?"이 건을 새 접수번호로 복제 — 원본은 그대로 두고 사례·단가를 바꿔 볼 때":KIND_NAME[c.kind]+" 호수 건을 "+KIND_NAME[MY]+" 호수 건으로 복사 — 원본은 그대로"} style={{...S.btn,...BTN.s,fontSize:11,padding:"3px 8px",marginRight:4}} onClick={()=>copyCase(c.id,c.kind)}>{c.kind===MY?"⧉ 복제":"⧉ "+KIND_NAME[MY]+"호수로 복제"}</button>
+              {(()=>{const n=window.ArapCaseBak.versions(bakPre(c.kind),c.id).length;const on=bakOpen===c.kind+":"+c.id;return n>0?<button className="bak-btn" title="이 건이 덮어써지거나 크게 줄기 직전 내용 — 골라서 되돌릴 수 있습니다" style={{...S.btn,...(on?BTN.on:BTN.s),fontSize:11,padding:"3px 8px",marginRight:4}} onClick={()=>setBakOpen(on?null:c.kind+":"+c.id)}>↺ 이전 버전 {n}</button>:null;})()}
+              <button style={{...S.btn,...BTN.d,fontSize:11,padding:"3px 8px"}} onClick={()=>caseOp(c.kind,"del",c.id)}>삭제</button>
             </td>
           </tr>{bakRow(c)}</React.Fragment>
         ))}
       </tbody></table>}
       {trashList.length>0&&<div style={{marginTop:8,fontSize:12}}>
-        <button className="trash-btn" style={{...S.btn,background:showTrash?"#e2e8f0":"#f8fafc",color:"#475569",border:"1px solid #cbd5e1",fontSize:11,padding:"3px 10px"}} onClick={()=>setShowTrash(!showTrash)}>🗑 휴지통 {trashList.length}</button>
+        <button className="trash-btn" style={{...S.btn,...(showTrash?BTN.on:BTN.s),fontSize:11,padding:"3px 10px"}} onClick={()=>setShowTrash(!showTrash)}>🗑 휴지통 {trashList.length}</button>
         <span style={{color:"#94a3b8"}}> 지운 건은 최근 {TRASH_MAX}건까지 여기 보관됩니다.</span>
         {showTrash&&<table className="trash-tbl" style={{...S.tbl,marginTop:6}}><thead><tr>
           <th style={S.th}>접수번호</th><th style={S.th}>물건</th><th style={S.th}>지운 시각</th><th style={{...S.th,width:"1%"}}>작업</th>
@@ -9270,8 +9228,8 @@ function App(){
               <td style={S.tdL}>{String(it.label||"").replace(it.id,"").trim()||"-"}</td>
               <td style={S.td}>{fmtWhen(it.t)}</td>
               <td style={{...S.td,whiteSpace:"nowrap"}}>
-                <button style={{...S.btn,background:C.acc,color:"#fff",fontSize:11,padding:"3px 10px",marginRight:4}} onClick={()=>caseOp(it.kind,"restore",it.k)}>↩ 되살리기</button>
-                <button style={{...S.btn,background:"#fef2f2",color:C.dng,fontSize:11,padding:"3px 8px"}} onClick={()=>caseOp(it.kind,"purge",it.k)}>완전히 삭제</button>
+                <button style={{...S.btn,...BTN.p,fontSize:11,padding:"3px 10px",marginRight:4}} onClick={()=>caseOp(it.kind,"restore",it.k)}>↩ 되살리기</button>
+                <button style={{...S.btn,...BTN.d,fontSize:11,padding:"3px 8px"}} onClick={()=>caseOp(it.kind,"purge",it.k)}>완전히 삭제</button>
               </td>
             </tr>))}
         </tbody></table>}
@@ -9279,8 +9237,8 @@ function App(){
       <SyncPanel/>
     </div>)}
 
-    <div style={{...S.steps,alignItems:"center"}}>{labels.map((l,i)=><div key={i} className="js-tab" style={S.step(step===i)} onClick={()=>setStep(i)}><span>{l}</span>{badge[i]?<span className={"js-badge "+badge[i].k}>{badge[i].t}</span>:null}</div>)}
-      <span style={{fontSize:12,color:"#888",marginLeft:6}}>거래사례비교법 · {propType}</span></div>
+    <div style={{...S.steps,alignItems:"center"}}>{labels.map((l,i)=><div key={i} className={"js-tab ux-tab"+(step===i?" active":"")} onClick={()=>setStep(i)}><span>{l}</span>{badge[i]?<span className={"js-badge "+badge[i].k}>{badge[i].t}</span>:null}</div>)}
+      <span style={{fontSize:12,color:"#64748b",marginLeft:6}}>거래사례비교법 · {propType}</span></div>
     {/* 1. 접수 · 대상물건 = 접수개요 | 대상물건개요 (예전 1·2번 탭) */}
     <div className="t1-wrap t1-multi" style={{display:step===0?"block":"none"}}><div className="t1-cols"><div><Step1 ov={ov} setOv={setOv} saveCtl={step===0?saveCtl:null} propType={propType} setPropType={setPropType}/></div><div><Step2 key={caseRevision} ov={ov} setOv={setOv} propType={propType} setPropType={setPropType} pushUndo={pushUndo}/></div></div></div>
     {/* 2. 사례 · 가격산출 = 맨 위 붙여넣기·인근가격수준 / 왼쪽 거래사례·평가전례 표 | 오른쪽 가치형성요인·적용단가·감정평가액
@@ -9291,8 +9249,8 @@ function App(){
       <div className="t23-map"><StepMap ov={ov} sfx="M" active={step===2} cases={cases} precs={precs}/></div>
     </div></div>
     <div style={{display:"flex",justifyContent:"space-between",marginTop:8}}>
-      {step>0?<button style={{...S.btn,background:"#e2e8f0",color:"#555"}} onClick={()=>setStep(step-1)}>← 이전</button>:<div/>}
-      {step<2?<button style={{...S.btn,background:C.pri,color:"#fff"}} onClick={()=>setStep(step+1)}>다음 →</button>:<div/>}
+      {step>0?<button style={{...S.btn,...BTN.s}} onClick={()=>setStep(step-1)}>← 이전</button>:<div/>}
+      {step<2?<button style={{...S.btn,...BTN.p}} onClick={()=>setStep(step+1)}>다음 →</button>:<div/>}
     </div>
     </div>{/* 중앙 메인 끝 */}
   </div>);

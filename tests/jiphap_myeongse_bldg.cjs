@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{const f=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}
   let s=fs.readFileSync(f);
   if(f.endsWith('s3r86w8a.html'))s=s.toString().replace('async function downloadMyeongseXlsx(','window.__dlMS=(...a)=>downloadMyeongseXlsx(...a);async function downloadMyeongseXlsx(');
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');res.end(s);});
+  res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');res.end(s);});
 // 최소 zip 읽기(중앙 디렉터리)
 function unzip(buf){const out={};let e=buf.length-22;while(buf.readUInt32LE(e)!==0x06054b50)e--;
   let p=buf.readUInt32LE(e+16);const n=buf.readUInt16LE(e+10);

@@ -11,7 +11,7 @@ function unzip(buf){const out={},zlib=require('zlib');let e=buf.length-22;while(
     out[name]=m===8?zlib.inflateRawSync(data):data;p+=46+nl+el+cl;}
   return out;}
 const server=http.createServer((req,res)=>{const f=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
+  res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
 (async()=>{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL||undefined});
@@ -42,7 +42,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
     assert.ok((await card.innerText()).includes('아파트단지 내 포장도로가 개설되어'),'종류 되돌리면 아파트 문장');
     await scope.locator('button',{hasText:/^비주거용$/}).first().click();
     await scope.locator('input[aria-label="접면도로 방향"]').fill('북측');await scope.locator('input[aria-label="접면도로 노폭"]').fill('40');
-    const gray=await scope.locator('span',{hasText:'으로 노폭 약'}).evaluate(e=>getComputedStyle(e).color);assert.equal(gray,'rgb(156, 163, 175)','연한 회색');
+    const gray=await scope.locator('span',{hasText:'으로 노폭 약'}).evaluate(e=>getComputedStyle(e).color);assert.equal(gray,'rgb(148, 163, 184)','연한 회색(흐린 글씨 #94a3b8 — 2026-12-07 색 정리)');
     if(process.env.SHOT)await card.screenshot({path:process.env.SHOT});
     const xr=await road();console.log((xr.match(/<hp:t>[^<]*접함[^<]*<\/hp:t>/g)||[]).join(' / '));assert.ok(xr.includes('본건 북측으로 노폭 약 40m 내외의 포장도로에 접함.'),'비주거용 요항표');
     // 두 면 이상 접함 — 둘째 칸이 생기고 「…, 동측으로 노폭 약 8m 내외의 포장도로에 각각 접함.」

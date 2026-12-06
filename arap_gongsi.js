@@ -223,7 +223,7 @@ function Card(props){
     return function(){clearTimeout(t);};
   },[key,forced&&forced.dong+'|'+forced.ho,tick]);
 
-  var hint={fontSize:11,color:'#666'},big={fontSize:22,fontWeight:800,color:C.pri||'#1a2744',margin:'4px 0'};
+  var hint={fontSize:11,color:'#64748b'},big={fontSize:22,fontWeight:800,color:C.pri||'#1a2744',margin:'4px 0'};
   var th={padding:'4px 8px',background:C.hdr||'#f0f2f5',border:'1px solid '+(C.bdr||'#e2e5ea'),fontSize:11,fontWeight:700,textAlign:'center'};
   var td={padding:'4px 8px',border:'1px solid '+(C.bdr||'#e2e5ea'),fontSize:12,textAlign:'right'};
   var tdc=Object.assign({},td,{textAlign:'center'});
@@ -309,7 +309,7 @@ function Card(props){
 
   return h('div',{style:Object.assign({},S.card||{},{background:'#fffbeb',border:'1px solid #fde68a'})},
     h('div',{style:Object.assign({},S.h2||{},{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'})},'🏷 공시가격 · 기준시가 ',
-      h('span',{style:{fontSize:11,fontWeight:400,color:'#666'}},'(지번·동·호·기준시점으로 자동 조회 — 화면 표시만, 평가서에는 들어가지 않습니다)'),
+      h('span',{style:{fontSize:11,fontWeight:400,color:'#64748b'}},'(지번·동·호·기준시점으로 자동 조회 — 화면 표시만, 평가서에는 들어가지 않습니다)'),
       ready?h('button',{style:gh,onClick:function(){CACHE={};setTick(tick+1);}},'↻ 다시 조회'):null),
     msg?h('div',{style:{fontSize:12,color:'#92400e',fontWeight:600}},msg):null,
     err?h('div',{style:{padding:'6px 10px',background:'#fef2f2',border:'1px solid #fecaca',borderRadius:4,color:'#dc2626',fontSize:12}},err):null,

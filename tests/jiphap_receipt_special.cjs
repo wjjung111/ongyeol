@@ -10,7 +10,7 @@ const root=path.resolve(__dirname,'..');
 {const ctx={window:{}};vm.runInNewContext(fs.readFileSync(path.join(root,'arap_fee.js'),'utf8'),ctx);const f=ctx.window.ArapFee.specialMode;
  for(const [i,o] of [['특용 (기준 - 하한)','기준-하한'],['기준-하한','기준-하한'],['상한–하한요율','상한-하한'],['특용비 상한 ~ 기준','상한-기준'],['상한하한','상한-하한'],['기준 − 하한 수수료','기준-하한'],['500000',''],['',''],[null,''],['하한','']])
    assert.equal(f(i),o,JSON.stringify(i));}
-const server=http.createServer((req,res)=>{const f=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript':'application/octet-stream');fs.createReadStream(f).pipe(res);});
+const server=http.createServer((req,res)=>{const f=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript':'application/octet-stream');fs.createReadStream(f).pipe(res);});
 const FEE=['1  예상평가액  1,775,270,360','2  하한 수수료  1,512,680  10억원 ~ 50억원','3  기준 수수료  1,815,216  10억원 ~ 50억원','4  상한 수수료  2,128,260  10억원 ~ 50억원'].join('\n');
 const BASE={caseNo:'ON261117-1632',client:'이영수',baseDate:'26.6.17',purpose:'상속',submitTo:'세무서및국세청',deskPrice:536000000,feeDownPayment:500000,feeBasis:'하한',evalCategory:null};
 const CASES=[

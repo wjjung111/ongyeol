@@ -21,7 +21,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
     .replace("ReactDOM.createRoot(document.getElementById('root-multi'))",`window.testMulti=${JIP_API};ReactDOM.createRoot(document.getElementById('root-multi'))`);
   if(f.endsWith('입주권.html'))s=s.toString()
     .replace("ReactDOM.createRoot(document.getElementById('root'))",`window.testIpj=${IPJ_API};ReactDOM.createRoot(document.getElementById('root'))`);
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript':'application/octet-stream');
+  res.setHeader('Content-Type',f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript':'application/octet-stream');
   res.end(s);});
 const FEE='하한 수수료 1,512,680\n기준 수수료 1,815,216\n상한 수수료 2,128,260';
 (async()=>{
