@@ -367,9 +367,14 @@ async function buildYohang(){
     splitUsestate(d);
     Array.from(d.getElementsByTagNameNS('*','run')).filter(function(r){return red.has(r.getAttribute('charPrIDRef'));}).forEach(function(r){
       Array.from(r.getElementsByTagNameNS('*','t')).forEach(function(t){
-        t.textContent=t.textContent.replace(/\{\{([^{}]+)\}\}/g,function(full,k){
+        var old=t.textContent;
+        t.textContent=old.replace(/\{\{([^{}]+)\}\}/g,function(full,k){
           if(!map[k])return full;                       // 안 채운 칸은 양식 표시 그대로
           return map[k];});                             // 채운 값도 빨강 글자모양 그대로 둔다
+        // 글자 수가 바뀐 문단은 줄배치 캐시를 지워 한글이 다시 배치하게 — 남겨 두면 둘째 줄 시작 위치(textpos)가
+        // 문단 글자 수를 넘어 한글이 그 뒤 쪽을 잘라 버린다(접면도로 두 면: 양식 textpos 64 > 채운 문장 58자, 2026-12-06)
+        if(old!==t.textContent){var p=t.parentNode;while(p&&p.localName!=='p')p=p.parentNode;
+          if(p)Array.from(p.children).filter(function(n){return n.localName==='linesegarray';}).forEach(function(n){n.remove();});}
       });
     });
     fixJosa(d,red);
