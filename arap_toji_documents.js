@@ -337,6 +337,23 @@ async function gwalOutRow(b64){
   var u=new Uint8Array(bytes.buffer||bytes),s='';for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);
   return btoa(s);
 }
+// 문단 글자 수보다 큰 textpos를 가진 줄배치 캐시 제거. 접면도로가 두 면이면 양식 문장의 {{토큰}}이 값으로 짧아지는데
+// 캐시는 양식 글자 위치(예 64)를 그대로 가리켜, 한글이 글자 58자 문단을 열면서 그 뒤 내용(건물의 개황 등)을 버렸다(송절동 요항표 2026-12-06).
+// 글자 수 = 문단 바로 아래 런의 <t> 글자 + <t> 안 제어 요소(탭 등, 한 글자씩). 표·그림이 든 문단은 계산이 달라 건드리지 않는다.
+function dropStaleLines(doc){
+  Array.from(doc.getElementsByTagNameNS('*','p')).forEach(function(p){
+    var kids=Array.from(p.children),lsa=kids.filter(function(n){return n.localName==='linesegarray';});
+    if(!lsa.length)return;
+    var runs=kids.filter(function(n){return n.localName==='run';}),len=0,ctrl=false;
+    runs.forEach(function(r){Array.from(r.children).forEach(function(c){
+      if(c.localName==='t'){len+=c.textContent.length+Array.from(c.children).length;}
+      else if(c.localName!=='secPr')ctrl=true;
+    });});
+    if(ctrl)return;
+    var max=0;lsa.forEach(function(a){Array.from(a.children).forEach(function(s){max=Math.max(max,+s.getAttribute('textpos')||0);});});
+    if(max>len)lsa.forEach(function(n){n.remove();});
+  });
+}
 async function buildYohang(){
   var b64=await fetchTplB64('템플릿/토건 요항표 템플릿.hwpx');
   var entries=await A.parseZip(Uint8Array.from(atob(b64),function(c){return c.charCodeAt(0);}).buffer);
@@ -378,6 +395,7 @@ async function buildYohang(){
       });
     });
     fixJosa(d,red);
+    dropStaleLines(d);   // 안전망 — 줄배치 캐시가 문단 글자 수보다 뒤를 가리키면 한글이 그 뒤를 버린다(요항표 4쪽 → 2쪽, 2026-12-06)
     var out=ser(d).replace(/\{\{([^{}#]+)#\d+\}\}/g,'{{$1}}');   // 기호2부터 빈 칸 표시를 양식 표시로
     // 토지이용계획은 여러 줄 → 문단을 줄 수만큼 복제하고, 복제본 글자색은 빨강으로(다른 채움 자리와 같게)
     out=expandPara(out,'{{요항_용도지역}}',toice,redOf);

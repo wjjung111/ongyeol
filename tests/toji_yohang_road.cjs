@@ -53,6 +53,23 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   assert.ok(t1.includes('도로임.')&&!t1.includes('도로임.로'),'한 필지 이용상황 문장');
   assert.ok(!/노폭 약/.test(t1.split('3. 접면도로')[1]||''),'맹지면 노폭 문장 없음');
 
+  // 한 필지·두 면 접함(송절동 2026-12-06) — 양식 줄배치 캐시가 짧아진 문단 글자 수보다 뒤를 가리키면 한글이 그 뒤 내용을 버린다(4쪽 → 2쪽).
+  // 모든 글자 문단에서 textpos ≤ 글자 수여야 한다.
+  await page.evaluate(()=>{const v=(id,x)=>{document.getElementById(id).value=x;};
+    v('y_use','업무용 건부지');v('y_roadCnt','2');v('y_road1dir','북측');v('y_road1w','23');v('y_road2dir','동측');v('y_road2w','6');applyRoadCnt();renderYohangLands();});
+  const stale=await page.evaluate(async()=>{const bytes=await ArapTojiDocuments.buildYohang();
+    const ents=await ArapCheonggu.parseZip((bytes.buffer||bytes));const x=new TextDecoder().decode(ents.find(e=>/section0\.xml$/.test(e.name)).data);
+    const d=new DOMParser().parseFromString(x,'application/xml'),bad=[];
+    Array.from(d.getElementsByTagNameNS('*','p')).forEach(p=>{const kids=Array.from(p.children);
+      const runs=kids.filter(n=>n.localName==='run');let len=0,ctrl=false;
+      runs.forEach(r=>Array.from(r.children).forEach(c=>{if(c.localName==='t')len+=c.textContent.length+c.children.length;else if(c.localName!=='secPr')ctrl=true;}));
+      if(ctrl)return;
+      kids.filter(n=>n.localName==='linesegarray').forEach(a=>Array.from(a.children).forEach(s=>{if(+s.getAttribute('textpos')>len)bad.push(p.textContent.slice(0,40)+' / '+s.getAttribute('textpos')+'>'+len);}));});
+    return {bad,road:/북측으로 노폭 약 23m, 동측으로 노폭 약 6m/.test(x.replace(/<[^>]+>/g,''))};});
+  console.log('두 면 접함',stale);
+  assert.ok(stale.road,'두 면 접면도로 문장');
+  assert.deepEqual(stale.bad,[],'줄배치 캐시가 문단 글자 수를 넘음');
+
   assert.deepEqual(errs,[],'페이지 오류: '+errs.join(' / '));
   console.log('\n✅ 요항표 도로·맹지 필지 검증 통과');
   await browser.close();server.close();
