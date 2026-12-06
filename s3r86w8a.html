@@ -41,7 +41,7 @@
 <script src="arap_access.js"></script>
   <style>
     #mode-bar{position:sticky;top:0;z-index:9999;display:flex;gap:8px;align-items:center;
-      padding:8px 14px;background:#0f172a;border-bottom:2px solid #334155;font-family:'Malgun Gothic',sans-serif;}
+      padding:8px 14px;background:#0f172a;border-bottom:2px solid #334155;font-family:var(--a-font);}
     #mode-bar .mb-title{color:#e2e8f0;font-weight:700;font-size:13px;margin-right:6px;}
     #mode-bar button{cursor:pointer;border:1px solid #475569;background:#1e293b;color:#cbd5e1;
       font-size:13px;font-weight:600;padding:6px 18px;border-radius:6px;transition:all .12s;}
@@ -1320,7 +1320,7 @@ const BTN={p:{background:C.acc,color:"#fff",border:`1px solid ${C.acc}`},s:{back
   d:{background:"#fff",color:C.dng,border:"1px solid #fecaca"},on:{background:C.pri,color:"#fff",border:`1px solid ${C.pri}`},
   off:{background:"#e2e8f0",color:"#94a3b8",border:"1px solid #e2e8f0",cursor:"not-allowed",boxShadow:"none"}};
 const S={
-  app:{fontFamily:"'Malgun Gothic','맑은 고딕',sans-serif",margin:0,padding:0,background:C.bg,color:"#1e293b",height:"100vh",overflow:"hidden",fontSize:13,lineHeight:1.5},
+  app:{fontFamily:"var(--a-font)",margin:0,padding:0,background:C.bg,color:"#1e293b",height:"100vh",overflow:"hidden",fontSize:13,lineHeight:1.5},
   card:{background:C.card,borderRadius:6,padding:16,marginBottom:12,border:`1px solid ${C.bdr}`},
   h1:{fontSize:20,fontWeight:700,color:C.pri,margin:0},
   h2:{fontSize:14,fontWeight:700,color:C.pri,marginBottom:10,paddingBottom:6,borderBottom:`2px solid ${C.pri}`},
@@ -5765,7 +5765,7 @@ const BTN={p:{background:C.acc,color:"#fff",border:`1px solid ${C.acc}`},s:{back
   d:{background:"#fff",color:C.dng,border:"1px solid #fecaca"},on:{background:C.pri,color:"#fff",border:`1px solid ${C.pri}`},
   off:{background:"#e2e8f0",color:"#94a3b8",border:"1px solid #e2e8f0",cursor:"not-allowed",boxShadow:"none"}};
 const S={
-  app:{fontFamily:"'Malgun Gothic','맑은 고딕',sans-serif",margin:0,padding:0,background:C.bg,color:"#1e293b",minHeight:"100vh",fontSize:13,lineHeight:1.5},
+  app:{fontFamily:"var(--a-font)",margin:0,padding:0,background:C.bg,color:"#1e293b",minHeight:"100vh",fontSize:13,lineHeight:1.5},
   card:{background:C.card,borderRadius:6,padding:16,marginBottom:12,border:`1px solid ${C.bdr}`},
   h1:{fontSize:20,fontWeight:700,color:C.pri,margin:0},
   h2:{fontSize:14,fontWeight:700,color:C.pri,marginBottom:10,paddingBottom:6,borderBottom:`2px solid ${C.pri}`},
@@ -6761,7 +6761,7 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
               const fmtDecIn=s=>{s=String(s);const dot=s.indexOf(".");const ip=dot<0?s:s.slice(0,dot),fp=dot<0?"":s.slice(dot);return (ip?Number(ip).toLocaleString("ko-KR"):(fp?"0":""))+fp;};
               const deskShown=(()=>{if(unit.deskPriceIn!=null&&unit.deskPriceInU===stepU&&(unit.deskPriceIn===""?deskP==null:Math.round((parseFloat(unit.deskPriceIn)||0)*stepV)===deskP))return fmtDecIn(unit.deskPriceIn);if(deskP==null)return "";const v=deskP/stepV;return Number(v.toFixed(stepV===1?0:8)).toLocaleString("ko-KR",{maximumFractionDigits:8});})();
               const stepDesk=(delta)=>{const cur=pNum(unit.deskPrice)||0;const next=Math.max(0,Math.round(cur+delta*stepV));const nextUnit=evalAreaUsed>0?String(Math.round(next/evalAreaUsed)):"";updUnitValues(i,{deskPrice:String(next),deskPriceIn:null,deskUnitPrice:nextUnit,deskPriceBasis:"amount"});};
-              const inpStyle={fontSize:12,fontFamily:"'Malgun Gothic','맑은 고딕',sans-serif",fontWeight:600};
+              const inpStyle={fontSize:12,fontFamily:"inherit",fontWeight:600};
               return(<tr key={unit.id||i}>
                 <td style={{...S.td,fontWeight:700}}>{symbolFor(i)}</td>
                 <td style={S.td}><input style={{...S.inp,width:"100%",border:"none",textAlign:"center",background:"transparent",...inpStyle}} value={unit.dong||""} onChange={e=>updUnit(i,"dong",e.target.value)}/></td>

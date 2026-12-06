@@ -6,7 +6,6 @@
   각 화면의 본문 색 변수(--accent 등)는 아래 --t-* 값을 그대로 쓴다.
 */
 @import url("arap_app.css");   /* 평가서 앱(집건·토건)과 같은 색 토큰 --a-*·탭 .ux-tab (2026-12-07) */
-@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
 
 :root{
   /* 2026-12-07 집건·토건과 같은 값으로 — 원본은 arap_app.css의 --a-* (여기 값만 따로 바꾸지 말 것) */

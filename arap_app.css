@@ -7,6 +7,8 @@
   단독 도구(시점수정·기준시가·건축물대장·위치도)는 arap_tool.css — 이 파일과 별개.
   다크 모드 없음. 「온결」 글자 넣지 않음.
 */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");   /* 글꼴 Pretendard — 못 받으면 맑은 고딕 */
+
 :root{
   --a-font:'Pretendard Variable','Pretendard','Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','Noto Sans KR',sans-serif;   /* 글꼴 — 도구(arap_tool.css)와 같게 */
   --a-bg:#f5f6f8; --a-card:#fff;
@@ -81,3 +83,6 @@
 .pf-item.todo{background:var(--a-warn-soft);border:1px solid var(--a-warn-line);color:var(--a-warn);font-weight:600;}
 .pf-item .pf-d{color:var(--a-ink2);font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .pf-item a{margin-left:auto;color:var(--a-acc);cursor:pointer;font-weight:600;white-space:nowrap;}
+
+/* 입력칸·버튼도 본문 글꼴(브라우저 기본 글꼴로 따로 보이지 않게). :where = 화면이 칸마다 정한 글꼴이 있으면 그쪽이 이김 */
+:where(input,select,textarea,button){font-family:inherit;}
