@@ -1,4 +1,4 @@
-// 아파트시점수정.html — 본건 단지에 조회 기간 거래가 없을 때(2026-11-27): 오류로 끝내지 않고 안내 + 「주변 유사 단지」로 이어 간다
+// m41z7ewj.html — 본건 단지에 조회 기간 거래가 없을 때(2026-11-27): 오류로 끝내지 않고 안내 + 「주변 유사 단지」로 이어 간다
 // 네트워크 없이: 브이월드(주소 검색, 좌표→주소), 프록시 /rtms /rone /bld, 카카오맵 SDK를 가짜로.
 // 본건 삼성동 71-16 (2006년 사용승인, 703호 전용 84.5㎡, 실거래 0건). 반경 1km:
 //   가단지 80(2004년, 85㎡, 300m) / 나단지 90(1990년, 84㎡, 500m — 준공 ±5년 밖) / 다단지 95(2008년, 120㎡만 — 면적 밖)
@@ -66,7 +66,7 @@ const KAKAO=`window.kakao={maps:{load:function(cb){cb();},LatLng:function(y,x){t
       if(u.pathname==='/bld')return J(r,bld(u));
       return r.abort();
     });
-    await page.goto(base+'/아파트시점수정.html');
+    await page.goto(base+'/m41z7ewj.html');
     const fill=async(id,v)=>{await page.fill('#'+id,'');if(v)await page.type('#'+id,v);};
     const idle=()=>page.waitForFunction(()=>document.getElementById('go').textContent==='계산',null,{timeout:20000});
     const found=()=>page.waitForFunction(()=>document.getElementById('nGo').textContent==='주변 단지 찾기'&&/단지 \d+곳/.test(document.getElementById('nInfo').textContent),null,{timeout:30000});

@@ -1,4 +1,4 @@
-// 아파트시점수정.html — 본건 전용면적을 비우면 동, 호로 건축물대장 전유면적을 찾아 면적 칸에 넣고 같은 면적 칩을 골라 둔다 (2026-11-23)
+// m41z7ewj.html — 본건 전용면적을 비우면 동, 호로 건축물대장 전유면적을 찾아 면적 칸에 넣고 같은 면적 칩을 골라 둔다 (2026-11-23)
 // 네트워크 없이: V-World 주소 검색, 프록시 /rtms /rone /bld 를 가짜 응답으로 바꿔 화면만 본다.
 // 10동은 369-1 필지 대장에 있음. 주소에 지번이 있으면 그 필지, 단지명만 넣으면 실거래 「현대2차(10,11동)」 거래의 필지에서 찾는지까지 확인.
 // PLAYWRIGHT_MODULE=/path/to/playwright node tests/apt_sise_unit_area.cjs
@@ -52,7 +52,7 @@ const RONE={SttsApiTblData:[{head:[]},{row:[{CLS_ID:530038,DTA_VAL:100,CLS_FULLN
       if(u.pathname==='/bld'){bldCalls.push(u.searchParams.get('op')+' '+u.searchParams.get('pnu'));return r.fulfill({headers:cors,contentType:'application/json',body:JSON.stringify(bld(u))});}
       return r.abort();
     });
-    await page.goto(base+'/아파트시점수정.html');
+    await page.goto(base+'/m41z7ewj.html');
     const fill=async(id,v)=>{await page.fill('#'+id,'');if(v)await page.type('#'+id,v);};
     const run=async()=>{await page.click('#go');await page.waitForFunction(()=>document.getElementById('go').textContent==='계산',null,{timeout:20000});};
     await fill('address','서울 강남구 압구정동 369-1');await fill('dong','10');await fill('ho','204');await fill('area','');await fill('wdate','20261123');
