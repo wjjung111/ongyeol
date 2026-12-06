@@ -60,6 +60,8 @@
 
   // 이름 화면: 화면 전체를 덮고, 뒤의 앱 본체는 반투명·흐림으로 비쳐 보이되 이름을 적기 전까지 누를 수 없다
   window.arapAskName=function(){
+    // 접속코드 잠금(arap_access.js)이 같이 있으면 코드부터 — 통과한 뒤에 이름 창(2026-12-06 아파트시점수정, 전엔 이름 창이 코드 창을 덮음)
+    if(document.documentElement.classList.contains('arap-locked')){document.addEventListener('arap-unlocked',function(){if(!window.arapUserName())lock();window.arapAskName();},{once:true});return;}
     if(document.getElementById("arap-name-gate"))return;
     var current=window.arapUserName();
     var changing=!!current;                       // 이름 변경 모드(이미 이름이 있을 때) — 취소 가능
@@ -129,7 +131,7 @@
   if(window.arapUserName()){
     if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",updateBadge);else updateBadge();
   }else{
-    lock();
+    if(!document.documentElement.classList.contains('arap-locked'))lock(); // 접속코드 창이 있으면 잠금은 이름 창 뜰 때(arapAskName)
     window.arapAskName();
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",updateBadge);
