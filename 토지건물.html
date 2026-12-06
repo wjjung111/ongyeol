@@ -397,9 +397,8 @@
   .undo-toast .k,.undo-toast .x{font-size:11px;color:#94a3b8;} .undo-toast .x{cursor:pointer;font-size:13px;}
   /* 기준시점근거가 '선택' 상태면 노란 강조 (집합건물과 동일) */
   select#ov_gijunBasis:invalid{background:#fffbeb;border-color:#f59e0b;color:#92400e;}   /* display:flex가 hidden을 덮어 빈 주황 줄이 늘 보이던 문제 */
-  /* 우측 메모장 (집합건물과 동일) */
-  #mainShell{--memo-w:300px;--side-w:186px;grid-template-columns:var(--side-w) minmax(0,1fr) var(--memo-w);}
-  #mainShell.memo-collapsed{grid-template-columns:var(--side-w) minmax(0,1fr) 30px;}
+  /* 메모장 = 본문 맨 위 가로 띠 (2026-12-06, 집합건물 2026-11-29와 같은 모양) */
+  #mainShell{--side-w:186px;grid-template-columns:var(--side-w) minmax(0,1fr);}
   /* 좌측 요약판 접기 (집합건물과 동일: ◀ 접기 → 28px 세로 띠 「▶ 물건정보」) */
   #mainShell.side-collapsed{--side-w:28px;}
   .side-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
@@ -439,30 +438,29 @@
   .stepnav button:hover{filter:brightness(.95);}
   .stepnav button[hidden]{visibility:hidden;display:inline-block;}
   #mode-bar .mb-user{font-size:12px;color:#94a3b8;cursor:pointer;margin-left:8px;}
-  .memo-wrap{position:sticky;top:52px;min-width:0;}
-  .memo{background:#fafbfc;border:1px solid #e2e5ea;border-radius:6px;max-height:calc(100vh - 64px);overflow-y:auto;font-size:12px;}
-  /* 메모장 좌우 너비 조절 손잡이 — 메모장 왼쪽 가장자리를 드래그(더블클릭 = 기본 300px). 스크롤 영역 밖(래퍼)에 두어 항상 보임 */
-  .memo-h{position:absolute;left:-6px;top:0;bottom:0;width:12px;cursor:col-resize;z-index:3;touch-action:none;}
-  .memo-h::after{content:'';position:absolute;left:5px;top:0;bottom:0;width:2px;border-radius:2px;background:transparent;transition:background .12s;}
-  .memo-h:hover::after,.memo-h.on::after{background:#2563eb;}
-  #mainShell.memo-collapsed .memo-h{display:none;}
-  .memo-head{display:flex;justify-content:space-between;align-items:center;padding:10px 10px 6px;}
+  .memo{display:flex;gap:10px;align-items:stretch;background:#fafbfc;border:1px solid #e2e5ea;border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:12px;min-width:0;}
+  .memo-in{width:280px;flex-shrink:0;display:flex;flex-direction:column;}
+  .memo-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
   .memo-title{font-weight:700;font-size:13px;color:#1a2744;}
+  .memo-hint{font-weight:400;font-size:10px;color:#888;}
   .memo-toggle{cursor:pointer;font-size:10px;color:#94a3b8;}
-  .memo-body{padding:0 10px 12px;}
-  .memo-hint{margin-bottom:8px;font-size:10px;color:#888;}
-  .memo-body textarea{width:100%;border:1px solid #e2e5ea;border-radius:4px;padding:6px;font-size:12px;resize:vertical;min-height:50px;outline:none;font-family:inherit;margin-bottom:4px;}
-  .memo-body .btn{width:100%;padding:6px 0;font-size:11px;}
-  .memo-item{background:#fff;border:1px solid #e2e5ea;border-radius:4px;padding:8px;margin-top:6px;}
+  .memo-in textarea{width:100%;box-sizing:border-box;border:1px solid #e2e5ea;border-radius:4px;padding:6px;font-size:12px;resize:vertical;min-height:50px;outline:none;font-family:inherit;margin-bottom:4px;}
+  .memo-in .btn{width:100%;padding:5px 0;font-size:11px;}
+  #memoList{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;align-items:flex-start;padding-bottom:2px;}
+  .memo-empty{color:#94a3b8;font-size:11px;align-self:center;}
+  .memo-item{flex:0 0 220px;max-height:150px;overflow-y:auto;box-sizing:border-box;background:#fff;border:1px solid #e2e5ea;border-radius:4px;padding:8px;}
   .memo-item .mi-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
   .memo-item .mi-time{font-size:10px;color:#999;}
   .memo-item .mi-del{cursor:pointer;color:#dc2626;font-size:10px;font-weight:700;}
   .memo-item .mi-text{font-size:12px;white-space:pre-wrap;word-break:break-all;}
   .memo-item img{width:100%;border-radius:3px;cursor:pointer;}
   .memo-collapsed-bar{display:none;}
-  .memo.collapsed .memo-head,.memo.collapsed .memo-body{display:none;}
-  .memo.collapsed .memo-collapsed-bar{display:flex;align-items:flex-start;justify-content:center;padding-top:12px;cursor:pointer;min-height:120px;}
-  .memo.collapsed .memo-collapsed-bar span{color:#666;font-size:11px;writing-mode:vertical-rl;letter-spacing:2px;}
+  .memo.collapsed{padding:4px 10px;cursor:pointer;}
+  .memo.collapsed .memo-in,.memo.collapsed #memoList{display:none;}
+  .memo.collapsed .memo-collapsed-bar{display:flex;align-items:center;gap:8px;min-width:0;width:100%;}
+  .memo-collapsed-bar .memo-open{font-weight:700;color:#1a2744;white-space:nowrap;}
+  .memo-collapsed-bar .mc-n{color:#64748b;white-space:nowrap;}
+  .memo-collapsed-bar .mc-last{color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
   #memoViewer{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:99999;cursor:pointer;}
   #memoViewer[hidden]{display:none;}
   #memoViewer img{max-width:90vw;max-height:90vh;border-radius:8px;}
@@ -560,7 +558,20 @@
     <button id="btnHwpx">📄 감정평가서 다운로드</button>
   </div>
 
-  <div>
+  <div style="min-width:0">
+    <!-- 메모장 — 본문 맨 위 가로 띠(집합건물과 같은 모양). 접으면 한 줄(개수·최근 글) -->
+    <div class="memo" id="memoPanel">
+      <div class="memo-in">
+        <div class="memo-head">
+          <span class="memo-title">📝 메모장 <span class="memo-hint">이미지: Ctrl+V</span></span>
+          <span class="memo-toggle memo-close" onclick="toggleMemo()">접기 ▲</span>
+        </div>
+        <textarea id="memoInput" placeholder="텍스트 입력 후 Enter / 이미지 Ctrl+V"></textarea>
+        <button class="btn" onclick="addMemoText()">+ 메모 추가</button>
+      </div>
+      <div id="memoList"></div>
+      <div class="memo-collapsed-bar" onclick="toggleMemo()"><span class="memo-open">📝 메모 ▼</span><span class="mc-n" id="memoCnt">없음</span><span class="mc-last" id="memoLast"></span></div>
+    </div>
     <!-- 탁상가 줄 — 집합건물 상단 노란 줄과 같은 자리. 탁상가격이 없으면 숨김 -->
     <div class="deskbar" id="deskBar" hidden><span>탁상가격: <b id="db_desk">-</b></span><span class="r" id="db_diff"></span></div>
     <!-- 건 관리 바 (집합건물과 동일 UX) -->
@@ -1200,23 +1211,6 @@
     <div class="stepnav"><button type="button" class="prev" id="btnPrevTab" onclick="stepTab(-1)" hidden>← 이전</button><button type="button" class="next" id="btnNextTab" onclick="stepTab(1)">다음 →</button></div>
   </div>
 
-    <!-- 우측 메모장 (집합건물과 동일) + 좌우 너비 조절 손잡이 -->
-    <div class="memo-wrap">
-    <div class="memo-h" id="memoResize" title="드래그: 메모장 너비 조절 / 더블클릭: 기본 너비"></div>
-    <div class="memo" id="memoPanel">
-      <div class="memo-head">
-        <span class="memo-title">📝 메모장</span>
-        <span class="memo-toggle" onclick="toggleMemo()">접기 ▶</span>
-      </div>
-      <div class="memo-body">
-        <div class="memo-hint">이미지: Ctrl+V로 붙여넣기</div>
-        <textarea id="memoInput" placeholder="텍스트 입력 후 Enter / 이미지 Ctrl+V"></textarea>
-        <button class="btn" onclick="addMemoText()">+ 메모 추가</button>
-        <div id="memoList"></div>
-      </div>
-      <div class="memo-collapsed-bar" onclick="toggleMemo()"><span>◀ 메모</span></div>
-    </div>
-    </div>
 </div>
 
 <!-- 지운 뒤 되돌리기 안내 (집합건물과 같은 모양) -->
@@ -6282,25 +6276,30 @@ function memoShrinkImage(file,done){
 }
 function memoView(src){var v=document.getElementById('memoViewer');v.querySelector('img').src=src;v.hidden=false;}
 function renderMemos(){var box=document.getElementById('memoList');if(!box)return;
-  box.innerHTML=getMemos().map(function(n){
+  var l=getMemos(),last=l.filter(function(n){return n.type==='text';})[0];
+  var cn=document.getElementById('memoCnt'),ls=document.getElementById('memoLast');
+  if(cn)cn.textContent=l.length?l.length+'개':'없음';
+  if(ls)ls.textContent=last?'· '+String(last.content).replace(/\s+/g,' '):'';
+  if(!l.length){box.innerHTML='<div class="memo-empty">메모가 없습니다 — 왼쪽 칸에 쓰고 Enter, 캡처는 Ctrl+V</div>';return;}
+  box.innerHTML=l.map(function(n){
     var body=n.type==='image'?'<img src="'+eh(n.content)+'" onclick="memoView(this.src)">':'<div class="mi-text">'+eh(n.content)+'</div>';
     return '<div class="memo-item"><div class="mi-head"><span class="mi-time">'+eh(n.time)+'</span>'+
       '<span class="mi-del" onclick="delMemo('+n.id+')">✕</span></div>'+body+'</div>';}).join('');}
-function toggleMemo(){var p=document.getElementById('memoPanel'),s=document.getElementById('mainShell');
-  var col=!p.classList.contains('collapsed');p.classList.toggle('collapsed',col);s.classList.toggle('memo-collapsed',col);
+function toggleMemo(){var p=document.getElementById('memoPanel');
+  var col=!p.classList.contains('collapsed');p.classList.toggle('collapsed',col);
   try{localStorage.setItem(MEMO_COLLAPSE_KEY,col?'1':'');}catch(e){}}
 function initMemo(){
   var col=true;   // 켤 때 항상 접힌 상태(2026-10-13 사용자 요청, 집합건물과 같게) — 작업 중 펼친 상태는 저장하지만 다음에 켤 때는 다시 접힘
-  if(col){document.getElementById('memoPanel').classList.add('collapsed');document.getElementById('mainShell').classList.add('memo-collapsed');}
+  if(col)document.getElementById('memoPanel').classList.add('collapsed');
   var ta=document.getElementById('memoInput');
   ta.addEventListener('paste',memoPaste);
   ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addMemoText();}});
   document.getElementById('ov_caseNo').addEventListener('input',function(){renderMemos();renderCaseBar();});
   renderMemos();}
 
-// ================= 좌/우 너비 조절 (2단 레이아웃 가운데 손잡이 + 메모장 왼쪽 가장자리) =================
-// 저장 키: tojigeonmul-split:<탭id>:<레이아웃>  /  tojigeonmul-memo-width
-var SPLIT_PREFIX='tojigeonmul-split:', MEMO_WIDTH_KEY='tojigeonmul-memo-width', MEMO_W_DEF=300, MEMO_W_MIN=200, MEMO_W_MAX=720;
+// ================= 좌/우 너비 조절 (2단 레이아웃 가운데 손잡이) — 메모장은 2026-12-06 위쪽 가로 띠로 옮겨 너비 조절 없음 =================
+// 저장 키: tojigeonmul-split:<탭id>:<레이아웃>
+var SPLIT_PREFIX='tojigeonmul-split:';
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}}
 // 드래그 공통: pointer 캡처로 마우스·터치 모두 지원, 드래그 중엔 글자 선택 막음
@@ -6380,21 +6379,6 @@ function initSplits(){
     h.addEventListener('dblclick',function(){el.style.removeProperty('--sl');lsSet(key,null);});
   });
 }
-function applyMemoWidth(w){var s=document.getElementById('mainShell');
-  if(w)s.style.setProperty('--memo-w',w+'px');else s.style.removeProperty('--memo-w');}
-function initMemoResize(){
-  var h=document.getElementById('memoResize'),s=document.getElementById('mainShell');if(!h||!s)return;
-  var saved=parseInt(lsGet(MEMO_WIDTH_KEY),10);
-  if(saved>=MEMO_W_MIN&&saved<=MEMO_W_MAX)applyMemoWidth(saved);
-  var w=null;
-  dragX(h,function(x){
-    var r=s.getBoundingClientRect(),pr=parseFloat(getComputedStyle(s).paddingRight)||0;
-    w=Math.round(r.right-pr-x);
-    w=Math.max(MEMO_W_MIN,Math.min(MEMO_W_MAX,w));
-    applyMemoWidth(w);
-  },function(){if(w!=null)lsSet(MEMO_WIDTH_KEY,String(w));});
-  h.addEventListener('dblclick',function(){applyMemoWidth(null);lsSet(MEMO_WIDTH_KEY,null);});
-}
 
 // ================= 초기화 =================
 ['base_gongsi','base_gijun'].forEach(function(id){document.getElementById(id).addEventListener('input',function(){updatePeriod();saveForm();try{renderGjs();}catch(e){}});});
@@ -6461,7 +6445,7 @@ document.getElementById('btnHwpx').onclick=function(){showTab('doc');};   // 사
   if(el&&id==='ov_writeDay')el.addEventListener('focus',function(){jbLastCap=jbCapYm();});
   if(el&&(id==='base_gijun'||id==='ov_writeDay'))el.addEventListener('input',function(){markFutureCases();});});
 initMemo();
-initSplits();initMemoResize();initGsLayout();
+initSplits();initGsLayout();
 renderBldCalc();   // 켤 때 건물 원가법도 함께 계산 — 건물 탭을 열지 않고 문서를 뽑아도 건물가액이 들어가도록
 calcGongsi();
 renderCheonggu();   // 청구서 탭 초기화(감정평가액·여비 자동채움·미리보기)
