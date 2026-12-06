@@ -8,6 +8,7 @@
   다크 모드 없음. 「온결」 글자 넣지 않음.
 */
 :root{
+  --a-font:'Pretendard Variable','Pretendard','Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','Noto Sans KR',sans-serif;   /* 글꼴 — 도구(arap_tool.css)와 같게 */
   --a-bg:#f5f6f8; --a-card:#fff;
   --a-pri:#1a2744;            /* 남색: 제목·켜진 탭 */
   --a-acc:#2563eb; --a-acc-soft:#eff6ff; --a-acc-line:#bfdbfe;   /* 주요 파랑 */
