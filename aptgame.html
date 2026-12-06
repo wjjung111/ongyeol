@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대장아파트 시세 맞히기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE 놀이, 평가사 농담이 섞인 퀴즈
+   IDEA 왼쪽은 단지 개요(대장 요약), 오른쪽은 감정 의뢰서, 결과엔 빨간 인감
+   PICTURE 단지 위치 지도(온결 arap_map.js, 카카오맵·필지 경계), 결과 땐 기간 거래 산포도
+   COLOUR 흰 종이, 먹색, 인감 빨강, 노을 하늘(밤엔 남보라)
+   TYPE Black Han Sans(제목·숫자) + IBM Plex Sans KR
+   LAYOUT 노트북은 단지정보 왼쪽 + 문제 오른쪽, 폰은 단지정보 위 문제 아래 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101216);--ink:light-dark(#16181d,#eef0f4);--sub:light-dark(#5d6370,#a3a9b6);--line:light-dark(#e3e5ea,#2a2e37);--panel:light-dark(#f5f6f8,#181b21);--seal:#d42a20;--sky1:light-dark(#21407a,#0a1430);--sky2:light-dark(#f08a5d,#4b2f6b);--river:light-dark(#2c5d8f,#132546);--bldg:light-dark(#2a2f3a,#0d0f14);--win:light-dark(#525a6b,#262b36);--lit:#ffd34d;--ok:#1f8a4c}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:20px max(4vw,16px) 40px}
+h1{font:400 clamp(28px,4.4vw,44px)/1.05 "Black Han Sans",sans-serif;margin:0}
+.src{color:var(--sub);font-size:14px;margin:6px 0 14px}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;margin-bottom:10px}
+.ctl>span{font-size:14px;font-weight:700;color:var(--sub);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips button,.chips select{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px "IBM Plex Sans KR",sans-serif;cursor:pointer}
+.chips select{padding:0 10px;font-size:16px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips .til{color:var(--sub)}
+.bar{display:flex;align-items:center;gap:14px;margin:12px 0 14px;flex-wrap:wrap}
+.dots{display:flex;gap:5px;flex:1 1 260px}
+.dots i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.dots i.d{background:var(--ink)}.dots i.g{background:var(--ok)}.dots i.b{background:var(--seal)}.dots i.c{background:var(--lit)}
+.score{font:400 22px "Black Han Sans",sans-serif;white-space:nowrap}
+.score small{font:600 13px "IBM Plex Sans KR",sans-serif;color:var(--sub);margin-right:6px}
+.card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.left{border-right:1px solid var(--line);display:flex;flex-direction:column}
+.mapw{position:relative;border-bottom:1px solid var(--line)}
+#mapBox{height:360px;background:var(--panel)}
+.mapbar{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:13px;color:var(--sub);flex-wrap:wrap}
+.mapbar select{min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px "IBM Plex Sans KR",sans-serif;padding:0 6px}
+#mapStatus{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chart>svg{position:absolute;inset:0;width:100%;height:100%}
+.about{padding:18px 22px 22px}
+.loc{color:var(--sub);font-weight:600;font-size:15px}
+.name{font:400 clamp(30px,3.6vw,42px)/1.05 "Black Han Sans",sans-serif;margin:2px 0 12px;text-wrap:balance}
+.spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;border-top:2px solid var(--ink)}
+.spec div{padding:7px 0;border-bottom:1px solid var(--line)}
+.spec dt{font-size:13px;color:var(--sub)}
+.spec dd{margin:0;font-weight:700;font-size:17px;white-space:nowrap}
+.spec dd small{font-weight:400;color:var(--sub);font-size:13px}
+.right{padding:20px 24px 24px;display:flex;flex-direction:column;gap:14px}
+.qhead{font:400 clamp(24px,3vw,32px)/1.15 "Black Han Sans",sans-serif;margin:0}
+.qsub{color:var(--sub);margin:4px 0 0;font-size:15px}
+.qsub b{color:var(--ink)}
+.guess{display:flex;align-items:center;gap:8px;border:2px solid var(--ink);border-radius:14px;padding:4px 14px}
+.guess input{flex:1;width:100%;border:0;background:transparent;color:var(--ink);font:400 clamp(34px,5vw,46px)/1.2 "Black Han Sans",sans-serif;outline:none;padding:4px 0}
+.guess span{font:400 28px "Black Han Sans",sans-serif}
+.guess:focus-within{outline:3px solid color-mix(in srgb,var(--seal) 55%,transparent);outline-offset:2px}
+.nudge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.btn{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 16px "IBM Plex Sans KR",sans-serif;cursor:pointer;padding:0 12px}
+.btn:hover{border-color:var(--sub)}
+.btn:focus-visible,.chips button:focus-visible,.chips select:focus-visible{outline:3px solid var(--seal);outline-offset:2px}
+.btn.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:18px;min-height:54px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1 1 160px}
+.hint{font-size:15px;background:var(--panel);border-radius:12px;padding:10px 12px;margin:0}
+.err{color:var(--seal);font-size:14px;min-height:20px;margin:4px 0 0}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.stamp{width:112px;height:112px;animation:thud .35s cubic-bezier(.2,1.6,.4,1) both}
+.stamp circle{fill:none;stroke:var(--seal)}
+.stamp text{fill:var(--seal);font-family:"Black Han Sans",sans-serif;text-anchor:middle}
+@keyframes thud{from{transform:scale(1.8) rotate(-18deg);opacity:0}to{transform:scale(1) rotate(-8deg);opacity:1}}
+@media(prefers-reduced-motion:reduce){.stamp{animation:none;transform:rotate(-8deg)}}
+.lab{color:var(--sub);font-weight:600;font-size:14px}
+.real{font:400 clamp(30px,4.4vw,42px)/1.05 "Black Han Sans",sans-serif;white-space:nowrap}
+.mine{color:var(--sub);font-weight:600}
+.mine b{color:var(--ink)}
+.nw{white-space:nowrap}
+.pts{font:400 22px "Black Han Sans",sans-serif;color:var(--seal)}
+.chart{position:relative;height:220px;border-top:1px solid var(--line)}
+.chart svg text{font:13px "IBM Plex Sans KR",sans-serif;fill:var(--sub);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:14px}
+.stats b{display:block;font-size:16px;white-space:nowrap}
+.end{border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;gap:16px}
+.big{font:400 clamp(56px,10vw,96px)/1 "Black Han Sans",sans-serif}
+.big small{font-size:.4em;color:var(--sub)}
+.title{font:400 28px "Black Han Sans",sans-serif;color:var(--seal)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:13px;color:var(--sub);font-weight:600;border-bottom:2px solid var(--ink)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--sub);font-size:13px;margin:16px 0 0}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:18px;text-align:center;color:var(--sub)}
+[hidden]{display:none!important}
+@media(max-width:800px){.card{grid-template-columns:minmax(0,1fr)}.left{border-right:0;border-bottom:1px solid var(--line)}#mapBox{height:280px}.right{padding:18px 16px 20px}.about{padding:14px 16px 16px}}
+@media(max-width:600px){.wrap{padding-top:14px}.ctl{grid-template-columns:minmax(0,1fr)}.chips button{min-height:38px;padding:0 11px;font-size:13px}.src{font-size:13px}.spec dd{font-size:15px}table{font-size:13px}th,td{padding:6px 5px}.stamp{width:92px;height:92px}.nudge .btn{font-size:15px;padding:0 4px}.name{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>대장아파트 시세 맞히기</h1>
+  <p class="src" id="src"></p>
+  <div class="ctl">
+    <span>지역</span>
+    <div class="chips" id="modes" role="group" aria-label="지역">
+      <button data-m="all">서울 전체</button><button data-m="gs">강남·서초</button><button data-m="sg">송파·강동</button><button data-m="et">마용성·그 외</button>
+    </div>
+    <span>기간</span>
+    <div class="chips" id="per" role="group" aria-label="기간">
+      <button data-p="3">최근 3개월</button><button data-p="6">6개월</button><button data-p="12">1년</button><button data-p="24">2년</button>
+      <select id="ps" aria-label="시작월"></select><span class="til">~</span><select id="pe" aria-label="끝월"></select>
+    </div>
+  </div>
+  <div class="bar"><div class="dots" id="dots"></div><div class="score"><small>점수</small><span id="sc">0</span></div></div>
+
+  <div class="empty" id="none" hidden>이 지역·기간엔 거래가 3건 넘는 평형이 모자라요. 기간을 넓혀 보세요.</div>
+
+  <section class="card" id="play">
+    <div class="left">
+      <div class="mapw">
+        <div id="mapBox" aria-label="단지 위치 지도"></div>
+        <div class="mapbar">
+          <select id="mapBaseSel" aria-label="바탕지도"><option value="kakao">카카오맵</option><option value="kakaoSky">스카이뷰</option><option value="Base">브이월드</option><option value="Hybrid">위성+지명</option></select>
+          <span id="mapStatus"></span>
+        </div>
+      </div>
+      <div class="about">
+        <div class="loc" id="loc"></div>
+        <div class="name" id="nm"></div>
+        <dl class="spec" id="spec"></dl>
+      </div>
+    </div>
+    <div class="right">
+      <div>
+        <p class="qhead" id="qh"></p>
+        <p class="qsub" id="qs"></p>
+      </div>
+      <div id="askBox">
+        <label class="guess" for="g"><input id="g" inputmode="decimal" autocomplete="off" placeholder="예: 28.5"><span>억</span></label>
+        <p class="err" id="er"></p>
+        <div class="nudge">
+          <button class="btn" data-d="-1">−1억</button><button class="btn" data-d="-0.1">−0.1</button><button class="btn" data-d="0.1">+0.1</button><button class="btn" data-d="1">+1억</button>
+        </div>
+        <p class="hint" id="hintTxt" hidden style="margin-top:10px"></p>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="hintBtn">옆 평형 평균 보기 <span style="font-weight:400">(최대 70점)</span></button>
+          <button class="btn go" id="sub">감정 완료</button>
+        </div>
+      </div>
+      <div id="resBox" hidden>
+        <div class="res">
+          <svg class="stamp" id="stamp" viewBox="0 0 120 120" aria-hidden="true"></svg>
+          <div>
+            <div class="lab">기간 평균 실거래가</div>
+            <div class="real" id="real"></div>
+            <div class="mine" id="mine"></div>
+            <div class="pts" id="pts"></div>
+          </div>
+        </div>
+        <div class="chart" id="ch" style="margin-top:12px"><svg id="csv" role="img" aria-label="기간 내 거래 산포도와 평균선"></svg></div>
+        <div class="stats" id="stats"></div>
+        <div class="row" style="margin-top:12px"><button class="btn go" id="next">다음 단지</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="end" id="end" hidden>
+    <div>
+      <div class="lab">최종 점수</div>
+      <div class="big"><span id="tot"></span><small> / 1000</small></div>
+      <div class="title" id="ttl"></div>
+      <div class="mine" id="best"></div>
+    </div>
+    <div class="scroll"><table><thead><tr><th>단지</th><th>평형</th><th>거래</th><th>내 감정</th><th>평균</th><th>오차</th><th>점수</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="row"><button class="btn go" id="again">한 판 더</button><button class="btn" id="copy">결과 복사</button></div>
+  </section>
+
+  <p class="note">정답은 고른 기간 안 같은 평형(전용 ㎡ 정수 단위) 거래의 단순 평균입니다. 거래 3건 이상인 평형만 나와요. 오차 0%면 100점, 10%면 50점, 20% 넘으면 0점. 직거래·해제 건은 뺐고, 신고 기한이 30일이라 최근 달은 덜 잡혀 있어요. 단지 정보는 건축물대장(총괄표제부·표제부) 기준, 지도는 온결 위치도 엔진(카카오맵·브이월드)입니다. 지도는 휠·두 손가락으로 확대돼요.</p>
+</div>
+
+<script src="arap_map.js"></script>
+<script>
+fetch('aptgame_data.json').then(r=>r.json()).then(D=>{
+const $=id=>document.getElementById(id);
+const N=10,LAST=322,FIRST=300;
+let S=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eok=p=>{p=Math.round(p);const e=Math.floor(p/10000),m=p%10000;return (e?e+'억':'')+(m?(e?' ':'')+m.toLocaleString('ko-KR')+'만':'')};
+const dec=p=>(p/10000).toFixed(2).replace(/\.?0+$/,'');
+const mi=d=>Math.floor(d/10000)*12+Math.floor(d/100)%100-1;
+const mlab=m=>`20${String(Math.floor(m/12)).padStart(2,'0')}.${String(m%12+1).padStart(2,'0')}`;
+const num=n=>n.toLocaleString('ko-KR');
+function setPreset(k){return {ps:LAST-k+1<FIRST?FIRST:LAST-k+1,pe:LAST,pk:k}}
+function pool(mode,ps,pe,min){
+  const out=[];
+  D.cx.forEach((c,ci)=>{if(mode!=='all'&&c.r!==mode)return;for(const k in c.t){const x=c.t[k].x.filter(z=>{const m=mi(z[0]);return m>=ps&&m<=pe});if(x.length>=min)out.push({ci,k,n:x.length})}});
+  return out;
+}
+function pick(mode,ps,pe){
+  let P=pool(mode,ps,pe,3);
+  const arr=P.slice().sort(()=>Math.random()-.5),used=new Set(),out=[];
+  for(const p of arr)if(out.length<N&&!used.has(p.ci)){used.add(p.ci);out.push(p)}
+  for(const p of arr)if(out.length<N&&!out.includes(p))out.push(p);
+  return out.length>=N?out:null;
+}
+function newGame(mode,per){
+  per=per||(S?{ps:S.ps,pe:S.pe,pk:S.pk}:setPreset(6));
+  const o=pick(mode,per.ps,per.pe);
+  S={mode,...per,order:o||[],i:0,ans:[],hint:false,phase:o?'ask':'none'};render();
+}
+const cur=()=>S.order[S.i];
+function trades(ci,k){return D.cx[ci].t[k].x.filter(z=>{const m=mi(z[0]);return m>=S.ps&&m<=S.pe})}
+const avg=a=>a.reduce((s,z)=>s+z[1],0)/a.length;
+function grade(e){return e<=.03?'적정':e<=.07?'근접':e<=.15?'보정 필요':'재감정'}
+function ptsOf(e,h){const p=Math.round(100*Math.max(0,1-e/.2));return h?Math.min(p,70):p}
+const total=()=>S.ans.reduce((s,a)=>s+a.pts,0);
+
+const VKEY='8D5CB15B-426D-3015-9680-618B587ACBCB';
+const MAPV=window.ArapMap?ArapMap.create({box:'mapBox',status:'mapStatus',baseSel:'mapBaseSel',key:()=>VKEY}):null;
+let shown=-1;
+function showMap(ci){
+  if(!MAPV||ci===shown)return;shown=ci;
+  const C=D.cx[ci];C._o=C._o||{};
+  const it={o:C._o,kind:'본건',label:C.n,color:'#d42a20',loc:`서울특별시 ${C.g} ${C.d} ${C.jb}`,region:'',pick:true,poly:true};
+  MAPV.open([it]).then(()=>{const z=MAPV.zoom();if(z)MAPV.zoomTo(Math.max(15,Math.min(16,z-1)))});
+}
+$('mapBaseSel').addEventListener('change',()=>MAPV&&MAPV.setBase());
+const csv=$('csv');
+function drawChart(){
+  if(!S||S.phase!=='res')return;
+  const W=csv.clientWidth,H=csv.clientHeight;if(!W||!H)return;
+  const q=cur(),x=trades(q.ci,q.k),a=S.ans[S.i],av=avg(x);
+  const ps=[...x.map(z=>z[1]),a.g,av],lo=Math.min(...ps)*.96,hi=Math.max(...ps)*1.04;
+  const L=46,R=W<520?70:96,T=14,B=26,X=d=>{const m=mi(d)+(d%100-1)/31;return L+(m-S.ps)/(S.pe-S.ps+1)*(W-L-R)},Y=p=>T+(hi-p)/(hi-lo)*(H-T-B);
+  const step=[.5,1,2,5,10,20,50].map(v=>v*10000).find(v=>(hi-lo)/v<=4)||100000;
+  let s='';
+  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${dec(v)}억</text>`;
+  const months=S.pe-S.ps+1,ev=Math.ceil(months/(W<520?3:6));
+  for(let m=S.ps;m<=S.pe;m+=ev){const xx=L+(m-S.ps)/months*(W-L-R);s+=`<text x="${xx}" y="${H-6}">${mlab(m).slice(2)}</text>`}
+  for(const z of x)s+=`<circle cx="${X(z[0]).toFixed(1)}" cy="${Y(z[1]).toFixed(1)}" r="4.5" fill="var(--ink)" opacity=".55"/>`;
+  const ya=Y(av),yg=Y(a.g),sep=Math.abs(ya-yg)<16?(yg>ya?16:-16):0;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${ya}" y2="${ya}" stroke="var(--seal)" stroke-width="2.5"/><text x="${W-R+6}" y="${ya+4}" style="fill:var(--seal);font-weight:700">평균 ${dec(av)}억</text>`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${yg}" y2="${yg}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-R+6}" y="${yg+4+sep}" style="fill:var(--ink);font-weight:700">내 감정</text>`;
+  csv.innerHTML=s;
+}
+const ro2=new ResizeObserver(drawChart);ro2.observe(csv);
+
+function dots(){
+  $('dots').innerHTML=Array.from({length:N},(_,k)=>{const a=S.ans[k];let c='';if(a)c=a.e<=.07?'g':a.e<=.15?'c':'b';else if(k===S.i&&S.phase!=='end')c='d';return `<i class="${c}"></i>`}).join('');
+  $('sc').textContent=total();
+}
+function controls(){
+  for(const b of document.querySelectorAll('#modes button'))b.setAttribute('aria-pressed',b.dataset.m===S.mode);
+  for(const b of document.querySelectorAll('#per button'))b.setAttribute('aria-pressed',+b.dataset.p===S.pk);
+  $('ps').value=S.ps;$('pe').value=S.pe;
+}
+function render(){
+  controls();dots();
+  $('none').hidden=S.phase!=='none';
+  if(S.phase==='none'){$('play').hidden=true;$('end').hidden=true;return}
+  if(S.phase==='end'){showEnd();return}
+  $('play').hidden=false;$('end').hidden=true;
+  const q=cur(),C=D.cx[q.ci],I=C.i,T=C.t[q.k],x=trades(q.ci,q.k);
+  $('loc').textContent=`${C.g} ${C.d} ${C.jb} · ${S.i+1}번째 단지`;
+  $('nm').textContent=C.n;
+  const dash='—';
+  const sp=[['사용승인일',I.apr||(I.by?`${I.by}년 <small>(실거래 신고)</small>`:dash)],['세대수',I.hh?`${num(I.hh)}세대`:dash],['동수',I.dong?`${I.dong}개 동`:dash],['최고층',I.maxf?`${I.maxf}층`:dash],['용적률',I.vl?`${I.vl}%`:dash],['주차',I.pk&&I.hh?`${num(I.pk)}대 <small>(세대당 ${(I.pk/I.hh).toFixed(2)})</small>`:dash],['대지면적',I.plat?`${num(I.plat)}㎡`:dash],['연면적',I.tot?`${num(I.tot)}㎡`:dash]];
+  $('spec').innerHTML=sp.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  if(!I.hh)$('spec').insertAdjacentHTML('beforeend','<div style="grid-column:1/-1"><dd><small>건축물대장이 아직 조회되지 않는 단지예요.</small></dd></div>');
+  const ar=T.lo===T.hi?`${T.lo}㎡`:`${T.lo}~${T.hi}㎡`;
+  $('qh').textContent=`전용 ${q.k}㎡대, ${mlab(S.ps)}~${mlab(S.pe)} 평균은?`;
+  $('qs').innerHTML=`전용 ${esc(ar)} (약 ${(q.k/3.3058).toFixed(1)}평) · 이 기간 거래 <b>${x.length}건</b>`;
+  const asking=S.phase==='ask';
+  $('askBox').hidden=!asking;$('resBox').hidden=asking;
+  if(asking){
+    $('er').textContent='';
+    const h=hintOf(q);
+    $('hintBtn').hidden=!h||S.hint;$('hintTxt').hidden=!S.hint;
+    if(S.hint&&h)$('hintTxt').textContent=`같은 단지 전용 ${h.k}㎡대, 같은 기간 ${h.n}건 평균 → ${eok(h.v)}`;
+  }else showRes();
+  showMap(q.ci);drawChart();
+}
+function hintOf(q){
+  const C=D.cx[q.ci];let best=null;
+  for(const k in C.t){if(k===q.k)continue;const x=trades(q.ci,k);if(!x.length)continue;const d=Math.abs(+k-+q.k);if(!best||d<best.d||(d===best.d&&x.length>best.n))best={k,d,n:x.length,v:avg(x)}}
+  return best;
+}
+function showRes(){
+  const q=cur(),a=S.ans[S.i],x=trades(q.ci,q.k),av=avg(x),gt=grade(a.e);
+  const sz=gt.length>3?19:gt.length>2?24:30;
+  $('stamp').innerHTML=`<circle cx="60" cy="60" r="54" stroke-width="5"/><circle cx="60" cy="60" r="46" stroke-width="2"/><text x="60" y="${60+sz*.36}" font-size="${sz}">${gt}</text><text x="60" y="30" font-size="11">온결 감정</text><text x="60" y="100" font-size="13">${Math.round(a.e*1000)/10}%</text>`;
+  $('real').textContent=eok(av);
+  $('mine').innerHTML=`<span class="nw">내 감정 <b>${eok(a.g)}</b></span> · <span class="nw">오차 <b>${a.g>=av?'+':'−'}${(a.e*100).toFixed(1)}%</b></span>`;
+  $('pts').textContent=`+${a.pts}점${a.h?' (힌트 사용)':''}`;
+  const ps=x.map(z=>z[1]).sort((m,n)=>m-n),md=ps.length%2?ps[(ps.length-1)/2]:(ps[ps.length/2-1]+ps[ps.length/2])/2;
+  const lastT=x[x.length-1];
+  $('stats').innerHTML=`<div><span class="lab">최저 ~ 최고</span><b>${dec(ps[0])} ~ ${dec(ps[ps.length-1])}억</b></div><div><span class="lab">중위값</span><b>${eok(md)}</b></div><div><span class="lab">마지막 거래</span><b>${eok(lastT[1])}</b><span class="lab">${String(lastT[0]).replace(/(\d\d)(\d\d)(\d\d)/,'$1.$2.$3')} · ${lastT[2]}층</span></div>`;
+  $('next').textContent=S.i===N-1?'결과 보기':'다음 단지';
+}
+function submit(){
+  let v=parseFloat(String($('g').value).replace(/[^\d.]/g,''));
+  if(!v){$('er').textContent='억 단위 숫자를 넣어 주세요. 예: 28.5';$('g').focus();return}
+  if(v>=1000)v=v/10000;
+  const q=cur(),av=avg(trades(q.ci,q.k)),g=Math.round(v*10000),e=Math.abs(g-av)/av;
+  S.ans[S.i]={g,e,h:S.hint,pts:ptsOf(e,S.hint),av};S.phase='res';render();$('next').focus({preventScroll:true});
+}
+function next(){
+  if(S.i===N-1){S.phase='end';render();return}
+  S.i++;S.hint=false;S.phase='ask';$('g').value='';render();
+  $('play').scrollIntoView({block:'nearest'});$('g').focus({preventScroll:true});
+}
+const TT=[[850,'대장 감정평가사'],[700,'베테랑 평가사'],[550,'수습 평가사'],[400,'임장 좀 다닌 사람'],[0,'부동산 카페 눈팅러']];
+function showEnd(){
+  $('play').hidden=true;$('end').hidden=false;window.scrollTo(0,0);
+  const t=total(),tt=TT.find(x=>t>=x[0])[1];
+  $('tot').textContent=t;$('ttl').textContent=tt;
+  let best=t;try{best=Math.max(+localStorage.getItem('aptgame2-best')||0,t);localStorage.setItem('aptgame2-best',best)}catch(e){}
+  $('best').textContent=`${mlab(S.ps)}~${mlab(S.pe)} 기준 · 내 최고 기록 ${best}점`;
+  $('tb').innerHTML=S.order.map((q,k)=>{const a=S.ans[k];return `<tr><td>${esc(D.cx[q.ci].n)}</td><td class="n">${q.k}㎡</td><td class="n">${q.n}건</td><td class="n">${dec(a.g)}억</td><td class="n">${dec(a.av)}억</td><td class="n">${(a.e*100).toFixed(1)}%</td><td class="n">${a.pts}</td></tr>`}).join('');
+}
+// 기간 선택지
+const opts=[];for(let m=LAST;m>=FIRST;m--)opts.push(`<option value="${m}">${mlab(m)}</option>`);
+$('ps').innerHTML=opts.slice().reverse().join('');$('pe').innerHTML=opts.join('');
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)newGame(b.dataset.m)});
+$('per').addEventListener('click',e=>{const b=e.target.closest('button');if(b)newGame(S.mode,setPreset(+b.dataset.p))});
+const custom=()=>{let ps=+$('ps').value,pe=+$('pe').value;if(ps>pe)[ps,pe]=[pe,ps];newGame(S.mode,{ps,pe,pk:0})};
+$('ps').addEventListener('change',custom);$('pe').addEventListener('change',custom);
+$('sub').addEventListener('click',submit);
+$('next').addEventListener('click',next);
+$('again').addEventListener('click',()=>newGame(S.mode));
+$('hintBtn').addEventListener('click',()=>{S.hint=true;render()});
+$('g').addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&S.phase==='res'&&document.activeElement!==$('next')){e.preventDefault();next()}});
+for(const b of document.querySelectorAll('.nudge .btn'))b.addEventListener('click',()=>{const v=parseFloat($('g').value)||0;$('g').value=Math.max(0,Math.round((v+parseFloat(b.dataset.d))*10)/10)});
+$('copy').addEventListener('click',async()=>{
+  const t=total(),tt=TT.find(x=>t>=x[0])[1];
+  const line=S.ans.map(a=>a.e<=.03?'◎':a.e<=.07?'○':a.e<=.15?'△':'×').join('');
+  const txt=`대장아파트 시세 맞히기 ${t}점 (${tt})\n${mlab(S.ps)}~${mlab(S.pe)} 평균 기준\n${line}`;
+  try{await navigator.clipboard.writeText(txt);$('copy').textContent='복사됐어요'}catch(e){$('copy').textContent='복사가 막혔어요'}
+  setTimeout(()=>$('copy').textContent='결과 복사',1600);
+});
+const nT=D.cx.reduce((s,c)=>s+Object.values(c.t).reduce((u,t)=>u+t.x.length,0),0);
+$('src').textContent=`서울 대장 단지 ${D.cx.length}곳, 국토부 실거래 ${num(nT)}건(${mlab(FIRST)}~${mlab(LAST)} 계약). 단지 정보는 왼쪽, 고른 기간의 평형 평균가를 맞혀요.`;
+newGame('all',setPreset(6));
+}).catch(e=>{document.getElementById('src').textContent='데이터를 못 불러왔어요: '+e.message});
+</script>
+</body>
+</html>
