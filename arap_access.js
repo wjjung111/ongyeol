@@ -81,7 +81,7 @@
     '<div id="arap-access-msg" style="height:18px;margin-top:8px;font-size:12px;color:#f87171;"></div>'+
     '<button id="arap-access-btn" type="button" style="margin-top:10px;width:100%;padding:11px;font-size:15px;font-weight:700;color:#fff;background:#2563eb;border:none;border-radius:8px;cursor:pointer;font-family:inherit;">입장</button>'+
     '</div>'+
-    '<div style="margin-top:22px;font-size:12px;color:#94a3b8;">감정평가사 전용 화면입니다.</div>'+
+    '<div style="margin-top:22px;font-size:12px;color:#94a3b8;">감정평가사 전용 화면입니다. 시점수정 계산기는 <a href="arm_시점수정.html" style="color:#60a5fa;text-decoration:none;">여기</a>에서 누구나 쓸 수 있습니다.</div>'+
     '</div>';
   function mount(){
     if(!document.body){setTimeout(mount,10);return;}

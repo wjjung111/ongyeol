@@ -1,6 +1,6 @@
 // 주거용 시점수정 지역에 대구(2026-10-28) — 지수 파일에 대구가 들어오면 바로 쓰이는지.
 // ① 집건(단일·여러호수)·입주권 detectSjRegion: 대구 주소 → 대구 구(「대구 중구」 ≠ 서울 중구, 달성군), 서울 주소는 종전대로
-// ② 시점수정 계산기(qogabmpx.html): 지역 표에 대구 구·계산, 연립은 대구 전체 지수
+// ② 시점수정 계산기(arm_시점수정.html): 지역 표에 대구 구·계산, 연립은 대구 전체 지수
 // 대구가 아직 지수 파일에 없을 수 있어 가짜 대구 지역을 덧붙여 확인한다.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
@@ -44,7 +44,7 @@ const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGH
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
   await ctx.addInitScript(()=>{try{localStorage.setItem('arap-user-name','테스트');}catch(e){}});
   const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(base+'/'+encodeURI('qogabmpx.html'));await p.waitForSelector('#landRegBody tr[data-key]');
+  await p.goto(base+'/'+encodeURI('arm_시점수정.html'));await p.waitForSelector('#landRegBody tr[data-key]');
   const keys=()=>p.locator('#landRegBody tr[data-key]').evaluateAll(t=>t.map(x=>x.dataset.key));
   const pick=async k=>{await p.fill('#landRegQ','');await p.click(`#landRegBody tr[data-key="${k}"]`);assert.equal(await p.inputValue('#region'),k);};
   const ks=await keys();assert.ok(ks.indexOf('대구')>ks.indexOf('부산')&&ks.indexOf('대구')<ks.indexOf('수성구'),'대구 줄 순서');
