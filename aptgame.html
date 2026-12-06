@@ -223,8 +223,9 @@ const MAPV=window.ArapMap?ArapMap.create({box:'mapBox',status:'mapStatus',baseSe
 let shown=-1;
 function showMap(ci){
   if(!MAPV||ci===shown)return;shown=ci;
-  const C=D.cx[ci];C._o=C._o||{};
-  const it={o:C._o,kind:'본건',label:C.n,color:'#d42a20',loc:`서울특별시 ${C.g} ${C.d} ${C.jb}`,region:'',pick:true,poly:true};
+  const C=D.cx[ci],loc=`서울특별시 ${C.g} ${C.d} ${C.jb}`;
+  C._o=C._o||(C.xy?{_xy:{x:C.xy[0],y:C.xy[1],q:ArapMap.query(loc,''),addr:loc}}:{});
+  const it={o:C._o,kind:'본건',label:C.n,color:'#d42a20',loc,region:'',pick:true,poly:true};
   MAPV.open([it]).then(()=>{const z=MAPV.zoom();if(z)MAPV.zoomTo(Math.max(15,Math.min(16,z-1)))});
 }
 $('mapBaseSel').addEventListener('change',()=>MAPV&&MAPV.setBase());
