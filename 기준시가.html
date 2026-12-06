@@ -4,11 +4,11 @@
 <link rel="stylesheet" href="arap_tool.css"><!-- 단독 도구 공통 상단바·서명·글꼴·색 -->
 <style>
 :root{
-  --bg:var(--t-bg); --surface:var(--t-surface); --surface2:#f1f5f9; --line:var(--t-line); --line2:var(--t-line-strong);
-  --ink:var(--t-ink); --ink2:var(--t-ink-2); --ink3:var(--t-faint);
-  --acc:var(--t-accent); --acc-soft:var(--t-accent-soft); --acc-ink:var(--t-accent-ink);
-  --brass:#9A6B1E; --brass-soft:#F1E6D0;
-  --warn:#B04A22; --warn-soft:#F6E1D8; --ok:#2E7D4F; --ok-soft:#DCEFE2;
+  /* 2026-12-07 평가서 앱(집건·토건)과 같은 토큰 --a-* 로 — 새 색을 만들지 말 것 */
+  --bg:var(--a-bg); --surface:var(--a-card); --surface2:var(--a-hdr); --line:var(--a-line); --line2:var(--a-line2);
+  --ink:var(--a-ink); --ink2:var(--a-ink2); --ink3:var(--a-faint);
+  --acc:var(--a-acc); --acc-soft:var(--a-acc-soft); --acc-ink:var(--t-accent-ink);
+  --warn:var(--a-warn); --warn-soft:var(--a-warn-soft); --ok:var(--a-ok); --ok-soft:var(--a-ok-soft);
   --mono:var(--t-font);
   --disp:var(--t-font);
   --body:var(--t-font);
@@ -20,24 +20,19 @@ h1,h2,h3{font-family:var(--disp);margin:0;text-wrap:balance}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:700}
 
-header.top{padding:24px 24px 0}
-.top-inner{max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
-.top h1{font-size:21px;font-weight:700;letter-spacing:-.01em;margin-top:4px}
-.top p{margin:7px 0 0;color:var(--ink2);max-width:62ch;font-size:13.5px;line-height:1.6}
-.mode{display:flex;gap:0;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
-.mode button{background:var(--surface);border:0;padding:9px 16px;cursor:pointer;color:var(--ink2);font-weight:500}
-.mode button+button{border-left:1px solid var(--line2)}
-.mode button.on{font-weight:700;color:#fff}
-.mode button.on[data-mode="sj"]{background:var(--acc)}
-.mode button.on[data-mode="yd"]{background:var(--brass)}
-.mode button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+header.top{max-width:1280px;margin:0 auto;padding:18px 24px 0}   /* 제목 왼쪽 끝 = 아래 카드 왼쪽 끝 */
+.top-inner{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:20px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+.top p{margin:4px 0 0;color:var(--ink2);font-size:13px;line-height:1.6}
+/* 세목 고르기 = arap_tool.css .t-seg (켜짐 남색 채움 / 꺼짐 흰 바탕·회색 테두리) */
+.mode button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 
 main{max-width:1280px;margin:0 auto;padding:20px 24px 60px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:22px;align-items:start}
 @media (max-width:1000px){main{grid-template-columns:1fr}.side{position:static!important}}
 .side{position:sticky;top:16px;display:grid;gap:14px}
-section.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 20px;min-width:0}
+section.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--a-radius);padding:18px 20px;min-width:0}
 .side>*{min-width:0}
-section.card h2{font-size:15px;font-weight:800;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+section.card h2{font-size:14px;font-weight:700;color:var(--a-pri);display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:6px;border-bottom:2px solid var(--a-pri)}   /* 평가서 앱 카드 제목과 같게 */
 section.card h2 .step{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:4px;background:var(--surface2);color:var(--ink2);font-size:12px;font-family:var(--mono)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 14px}
 label.f{display:grid;gap:4px}
@@ -50,7 +45,6 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-of
 .hint{font-size:12px;color:var(--ink2);margin:8px 0 0}
 .chip{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700;background:var(--surface2);color:var(--ink2);font-family:var(--mono)}
 .chip.acc{background:var(--acc-soft);color:var(--acc-ink)}
-.chip.brass{background:var(--brass-soft);color:var(--brass)}
 .chip.warn{background:var(--warn-soft);color:var(--warn)}
 .chip.ok{background:var(--ok-soft);color:var(--ok)}
 
@@ -61,17 +55,23 @@ table.rows td{padding:6px 6px;border-bottom:1px solid var(--line);vertical-align
 table.rows td.r,table.rows th.r{text-align:right}
 table.rows input,table.rows select{min-height:32px;padding:5px 7px}
 table.rows tr.res td{background:var(--surface2)}
-.rowbtn{background:none;border:1px solid var(--line2);border-radius:4px;padding:3px 7px;cursor:pointer;color:var(--ink2);font-size:12px}
-.rowbtn:hover{border-color:var(--ink2);color:var(--ink)}
+.rowbtn{background:#fff;border:1px solid var(--a-dng-line);border-radius:4px;padding:3px 7px;cursor:pointer;color:var(--a-dng);font-size:12px}   /* 행 삭제 = 빨강 글씨 */
+.rowbtn:hover{border-color:var(--a-dng)}
 .addrow{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
-.btn{background:var(--surface);border:1px solid var(--line2);border-radius:5px;padding:7px 12px;cursor:pointer;font-weight:500}
+/* 버튼 = arap_tool.css .t-btn 과 같은 값: 주요 .primary 파랑 채움 / 나머지 흰 바탕·회색 테두리 */
+.btn{background:#fff;border:1px solid var(--line2);border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink)}
 .btn:hover{border-color:var(--ink2)}
-.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.btn:disabled{color:var(--ink3);cursor:not-allowed}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.primary:hover{filter:brightness(.95)}
 .btn:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 
 /* 간편 계산 (평가기준일 + 소재지 → 층별 결과) */
 .quick{max-width:1280px;margin:0 auto;padding:20px 24px 0}
 .quick .card{display:grid;gap:12px}
+.quick .card>h2{font-size:15px;font-weight:700;color:var(--a-pri);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#paneApt .quick .card>h2{font-size:20px;color:var(--ink)}   /* 공동주택가격 탭은 이 줄이 화면 제목 */
+#paneApt .quick{padding-top:18px}
 .qrow{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .qrow .f.addr{flex:1;min-width:240px}
 .qrow .f.date{width:190px}
@@ -80,7 +80,7 @@ table.rows tr.res td{background:var(--surface2)}
 /* 건축물대장 펼치기 (간편 계산 아래) */
 .bldwrap{overflow:hidden;max-height:0;opacity:0;transition:max-height .4s ease,opacity .3s ease}
 .bldwrap.open{max-height:4000px;opacity:1}
-.bldpanel{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:14px 16px;margin-top:4px;display:grid;gap:12px}
+.bldpanel{border:1px solid var(--line);border-radius:var(--a-radius);background:var(--surface);padding:14px 16px;margin-top:4px;display:grid;gap:12px}
 .bldpanel h3{font-size:14px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bldpanel h3 a{font-size:12px;font-weight:500;color:var(--acc);margin-left:auto}
 .bldpanel table{border-collapse:collapse;width:100%;font-size:12.5px}
@@ -99,11 +99,11 @@ table.rows tr.res td{background:var(--surface2)}
 .qbasis b{color:var(--ink)}
 .qbasis ul{margin:4px 0 0;padding-left:18px}
 /* 여러 동: 동마다 결과 표를 한꺼번에 (2026-11-23) */
-.qall{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.qall{border:1px solid var(--line);border-radius:var(--a-radius);padding:12px 14px;margin-bottom:14px}
 .qhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;font-size:14px}
 .qhead .amt{font-family:var(--mono);color:var(--acc);font-weight:700}
 .qhead .sp{margin-left:auto;display:flex;gap:6px;align-items:center}
-.qdong{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.qdong{border:1px solid var(--line);border-radius:var(--a-radius);padding:12px 14px;margin-bottom:12px}
 .qdong.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .qdong details{margin-top:8px}
 .qdong details summary{cursor:pointer;font-size:12px;color:var(--ink2)}
@@ -111,9 +111,9 @@ table.rows tr.res td{background:var(--surface2)}
 main[hidden]{display:none!important}
 @media (max-width:600px){.quick{padding:16px 16px 0}.qrow .f.date{width:100%}}
 
-.sum{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sum{background:var(--surface);border:1px solid var(--line);border-radius:var(--a-radius);overflow:hidden}
 .sum .head{padding:14px 18px 12px;border-bottom:1px solid var(--line)}
-.sum .head h2{font-size:14px;font-weight:800}
+.sum .head h2{font-size:14px;font-weight:700;color:var(--a-pri)}
 .sum .big{padding:14px 18px;border-bottom:1px solid var(--line)}
 .sum .big .v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:26px;font-weight:600;letter-spacing:-.01em;line-height:1.15}
 .sum .big .l{font-size:12px;color:var(--ink2);margin-top:2px}
@@ -123,8 +123,7 @@ main[hidden]{display:none!important}
 .kv .v.sub{color:var(--ink3)}
 .kv .sep{grid-column:1/-1;border-top:1px dashed var(--line2);margin:4px 0}
 .kv .tot{font-weight:700}
-.sum.mode-sj .big .v{color:var(--acc)}
-.sum.mode-yd .big .v{color:var(--brass)}
+.sum .big .v{color:var(--acc)}   /* 결과 강조는 세목과 관계없이 파랑 하나 */
 .verify{padding:0 18px 14px;display:grid;gap:10px}
 .verdict{border-radius:6px;padding:9px 11px;font-size:13px;line-height:1.5}
 .verdict.ok{background:var(--ok-soft);color:var(--ok)}
@@ -148,20 +147,22 @@ details.ref td.r{text-align:right;font-family:var(--mono)}
 .paste a{color:var(--acc);word-break:break-all}
 pre.raw{font-size:11px;max-height:240px;overflow:auto;background:var(--surface2);padding:8px;border-radius:5px;color:var(--ink2);white-space:pre-wrap}
 .tag{display:inline-block;font-size:10px;padding:1px 5px;border-radius:3px;background:var(--warn-soft);color:var(--warn);margin-left:4px;font-weight:700}
-footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;color:var(--ink3);font-size:12px;line-height:1.7}
+footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;color:var(--ink3);font-size:11.5px;line-height:1.7}
+.basisnote{color:var(--ink3);font-size:11.5px;line-height:1.7}   /* 계산 근거 문단 — 내용 유지, 흐린 작은 글씨 */
 @media print{
   header.top,.addrow,.rowbtn,.mode,.tools{display:none!important}
   main{grid-template-columns:1fr;padding:0}
   .side{position:static}
   section.card,.sum{break-inside:avoid;border-color:#999}
 }
-@media (prefers-reduced-motion:no-preference){.btn,.mode button{transition:background .15s,border-color .15s}}
+@media (prefers-reduced-motion:no-preference){.btn{transition:background .15s,border-color .15s}}
 
-/* 화면 탭: 건물 기준시가 / 공동주택가격 */
-.ptabs{max-width:1280px;margin:0 auto;padding:16px 24px 0;display:flex;gap:6px;flex-wrap:wrap}
-.ptabs button{background:var(--surface);border:1px solid var(--line2);border-radius:6px;padding:8px 16px;cursor:pointer;color:var(--ink2);font-weight:600}
-.ptabs button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
-.ptabs button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+/* 화면 탭: 건물 기준시가 / 공동주택가격 / 집합건물 = 평가서 앱 탭(arap_app.css .ux-tabs/.ux-tab, 회색 알약 · 켜진 탭 남색) */
+.ptabs{max-width:1280px;margin:0 auto;padding:14px 24px 0}
+.ptabs.ux-tabs{margin-bottom:0}
+.ptabs .ux-tab.on,.ptabs .ux-tab.on:hover{background:var(--a-pri);color:#fff}
+.ptabs .ux-tab small{font-weight:400;opacity:.8;margin-left:3px}
+.ptabs button:focus-visible{outline:2px solid var(--a-acc);outline-offset:1px}
 .fbwrap{max-width:1280px;margin:0 auto;padding:0 24px}
 .fbwrap .paste{background:var(--surface)}
 #paneApt .quick{padding-bottom:40px}
@@ -171,14 +172,13 @@ footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;color:var(--ink3);font
 .apick[hidden]{display:none}
 .apick .f{min-width:160px}
 .apick .f.ho{min-width:220px}
-.abig{border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:var(--surface)}
+.abig{border:1px solid var(--line);border-radius:var(--a-radius);padding:14px 16px;background:var(--surface)}
 .abig .t{font-size:13px;color:var(--ink2)}
 .abig .v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:10pt;font-weight:700;color:var(--acc);line-height:1.25;margin-top:2px}
 .abig .why{font-size:12px;color:var(--ink2);margin-top:4px}
 .abig .why.warn{color:var(--warn)}
 .qres tr.apply td{background:var(--acc-soft);font-weight:700}
-.btn.copy{background:var(--surface);color:var(--acc);border:1px solid var(--acc);font-weight:600;padding:4px 11px;font-size:12px}
-.btn.copy:hover{background:var(--acc-soft)}
+.btn.copy{padding:4px 11px;font-size:12px}   /* 보조 버튼(흰 바탕·회색 테두리), 작게 */
 .copybar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 6px}
 .copybar .sumline{margin:0}
 /* 집합건물(근생·오피스텔) 탭 = 집합건물_기준시가.html?embed=1 을 iframe으로 (높이는 내용에 맞춤, 안쪽 스크롤 없음) */
@@ -194,10 +194,10 @@ footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;color:var(--ink3);font
   <span class="tb-title"><span class="tb-ico">🧮</span><span id="tbTitle">건물 기준시가</span></span>
   <span class="tb-right"><span id="arap-name-badge"></span></span>
 </header>
-<nav class="ptabs" role="tablist" aria-label="화면 선택">
-  <button type="button" data-pane="bld" class="on" role="tab" aria-selected="true">🏢 건물 기준시가</button>
-  <button type="button" data-pane="apt" role="tab" aria-selected="false">🏠 공동주택가격 <small>(아파트·연립·다세대)</small></button>
-  <button type="button" data-pane="condo" role="tab" aria-selected="false">🏬 집합건물 <small>(근생·오피스텔)</small></button>
+<nav class="ptabs ux-tabs" role="tablist" aria-label="화면 선택">
+  <button type="button" data-pane="bld" class="ux-tab on" role="tab" aria-selected="true">🏢 건물 기준시가</button>
+  <button type="button" data-pane="apt" class="ux-tab" role="tab" aria-selected="false">🏠 공동주택가격 <small>(아파트·연립·다세대)</small></button>
+  <button type="button" data-pane="condo" class="ux-tab" role="tab" aria-selected="false">🏬 집합건물 <small>(근생·오피스텔)</small></button>
 </nav>
 <div class="fbwrap">
   <div class="paste" id="fallbackPanel" hidden>
@@ -226,7 +226,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;color:var(--ink3);font
     </div>
     <div id="aResult"></div>
     <details class="ref" id="aLog" hidden><summary>불러온 원본 데이터</summary><pre class="raw" id="aRaw"></pre></details>
-    <p class="hint">아파트·연립·다세대는 국토교통부가 호별로 공시하는 <b>공동주택가격</b>(토지+건물 일괄)이 그대로 세법상 기준시가입니다(소득세법 §99①1호 라목, 상증세법 §61①4호). 평가기준일 현재 공시된 가격을 쓰므로, 평가기준일이 그해 공시일 전이면 직전 연도 가격이 적용됩니다. 공시일은 해마다 조금씩 다르니 <a href="https://www.realtyprice.kr/" target="_blank" rel="noopener">부동산공시가격 알리미</a>에서 확인해 고치세요. 여러 필지에 걸친 단지는 대표 지번(건축물대장 대지위치)으로 넣어야 나옵니다. 단독·다가구는 「건물 기준시가」 탭의 개별주택가격을 쓰세요. 근린생활시설·상가·오피스텔 호는 공동주택가격이 없으니 <button type="button" class="btn" data-to-condo style="padding:2px 9px;font-size:12px">🏬 집합건물 탭</button>에서 계산하세요.</p>
+    <p class="hint basisnote">아파트·연립·다세대는 국토교통부가 호별로 공시하는 <b>공동주택가격</b>(토지+건물 일괄)이 그대로 세법상 기준시가입니다(소득세법 §99①1호 라목, 상증세법 §61①4호). 평가기준일 현재 공시된 가격을 쓰므로, 평가기준일이 그해 공시일 전이면 직전 연도 가격이 적용됩니다. 공시일은 해마다 조금씩 다르니 <a href="https://www.realtyprice.kr/" target="_blank" rel="noopener">부동산공시가격 알리미</a>에서 확인해 고치세요. 여러 필지에 걸친 단지는 대표 지번(건축물대장 대지위치)으로 넣어야 나옵니다. 단독·다가구는 「건물 기준시가」 탭의 개별주택가격을 쓰세요. 근린생활시설·상가·오피스텔 호는 공동주택가격이 없으니 <button type="button" class="btn" data-to-condo style="padding:2px 9px;font-size:12px">🏬 집합건물 탭</button>에서 계산하세요.</p>
   </div>
 </section>
 </div>
@@ -237,11 +237,10 @@ footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;color:var(--ink3);font
 <header class="top">
   <div class="top-inner">
     <div>
-      <div class="eyebrow">국세청 건물 기준시가 계산방법 고시</div>
       <h1>건물 기준시가 계산서</h1>
-      <p>개별고시되지 않는 일반건물(상가·근생·공장 등)의 국세청 기준시가를 층·용도별로 계산합니다. 상속·증여는 개별건물 특성 조정률을 적용하고, 양도(취득가액 환산·특수관계자 매매 검토)는 조정률 없이 계산됩니다.</p>
+      <p>일반건물(상가·근생·공장 등)의 국세청 기준시가를 층·용도별로 계산합니다. 상속·증여는 개별건물 특성 조정률 적용, 양도는 미적용.</p>
     </div>
-    <div class="mode" role="tablist" aria-label="세목 선택">
+    <div class="mode t-seg" role="tablist" aria-label="세목 선택">
       <button type="button" data-mode="sj" class="on" role="tab" aria-selected="true">상속·증여</button>
       <button type="button" data-mode="yd" role="tab" aria-selected="false">양도·특수관계자</button>
     </div>
@@ -274,7 +273,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;color:var(--ink3);font
       <datalist id="qHist"></datalist>
       <button type="button" class="btn primary" id="apiGo">조회</button>
     </div>
-    <p class="hint">지번 주소(경기도 안산시 단원구 선부동 1017-11 형식) 또는 도로명주소(연수구 갯벌로 72)를 넣으면 토지특성(면적·개별공시지가)과 건축물대장(표제부·층별개요), 개별주택가격을 불러와 아래 칸을 채웁니다. 자동 매핑된 용도지수·층 특성에는 근거가 표시되니 반드시 검토하세요. 위반건축물·용도변경 시점은 대장 API에 없으므로 정부24 발급본으로 확인합니다.</p>
+    <p class="hint">지번 또는 도로명주소로 토지특성·건축물대장·개별주택가격을 불러와 아래 칸을 채웁니다. 자동으로 잡힌 용도지수·층 특성은 검토하세요(위반건축물·용도변경 시점은 정부24 발급본으로).</p>
     <div class="status" id="apiStatus"></div>
     <details class="ref" id="apiLog" hidden><summary>불러온 원본 데이터 · 매핑 근거</summary><pre class="raw" id="apiRaw"></pre></details>
   </section>
@@ -330,7 +329,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;color:var(--ink3);font
       <button type="button" class="btn primary" id="addRow">+ 층 추가</button>
       <button type="button" class="btn" id="clearAll">전체 지우기</button>
     </div>
-    <p class="hint">주차장·기계실·옥탑·부속창고 등 부속부분은 주용도의 용도지수를 고르고 층 특성에서 "부속 주차장·기계실"(주거용이면 "주거용 부속")을 선택하세요. 조정률Ⅱ 연면적과 단독주택 면적조정(Ⅲ)은 건물 전체가 아니라 해당 부분(주택 부분·비주거 부분·부속 부분) 면적으로 판단합니다(해설서 계산사례 방식). 주거용(다가구·단독·공동) 행은 상속·증여 시 원칙적으로 개별주택가격으로 평가되므로 여기 결과는 참고용입니다.</p>
+    <p class="hint basisnote">주차장·기계실·옥탑·부속창고 등 부속부분은 주용도의 용도지수를 고르고 층 특성에서 "부속 주차장·기계실"(주거용이면 "주거용 부속")을 선택하세요. 조정률Ⅱ 연면적과 단독주택 면적조정(Ⅲ)은 건물 전체가 아니라 해당 부분(주택 부분·비주거 부분·부속 부분) 면적으로 판단합니다(해설서 계산사례 방식). 주거용(다가구·단독·공동) 행은 상속·증여 시 원칙적으로 개별주택가격으로 평가되므로 여기 결과는 참고용입니다.</p>
   </section>
 
   <section class="card">
