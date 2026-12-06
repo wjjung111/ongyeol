@@ -1,0 +1,82 @@
+/*
+  평가서 앱 공통 모양 (arap_app.css) — 집합건물(s3r86w8a.html, 단일·여러 호수)·토지건물(토지건물.html)
+  2026-12-07 사용자 「집건·토건 디자인이 하나도 통일 안 돼 있다」 → 두 앱이 같은 틀을 쓰도록 한 곳에 모음.
+  · 색: 글씨 2가지(--a-ink 본문 / --a-ink2 보조), 흐린 글씨 1가지(--a-faint, 안내·빈칸), 테두리 2가지(--a-line 칸·카드 / --a-line2 버튼·강조)
+  · 버튼: 주요 파랑 채움 / 보조 흰 바탕·회색 테두리 / 삭제 빨강 글씨 — 다른 색을 만들지 않는다(CLAUDE.md 4절)
+  · 틀: 왼쪽 「최근 평가서」(.jr-*) · 탭 위 요약 띠(.js-*) · 탭(.ux-tab + .js-badge) · 내려받기 전 확인(.pf-item)
+  단독 도구(시점수정·기준시가·건축물대장·위치도)는 arap_tool.css — 이 파일과 별개.
+  다크 모드 없음. 「온결」 글자 넣지 않음.
+*/
+:root{
+  --a-bg:#f5f6f8; --a-card:#fff;
+  --a-pri:#1a2744;            /* 남색: 제목·켜진 탭 */
+  --a-acc:#2563eb; --a-acc-soft:#eff6ff; --a-acc-line:#bfdbfe;   /* 주요 파랑 */
+  --a-ink:#1e293b; --a-ink2:#64748b; --a-faint:#94a3b8;
+  --a-line:#e2e5ea; --a-line2:#cbd5e1;
+  --a-hdr:#f0f2f5;            /* 표 머리 */
+  --a-ok:#047857; --a-ok-soft:#ecfdf5;
+  --a-warn:#b45309; --a-warn-soft:#fffbeb; --a-warn-line:#f59e0b;
+  --a-desk:#fffbeb; --a-desk-line:#fde68a; --a-desk-ink:#92400e;   /* 탁상가격 노랑 */
+  --a-dng:#dc2626; --a-dng-line:#fecaca;
+  --a-radius:6px;
+}
+
+/* ── 탭: 둥근 알약, 켜진 탭 남색 + 배지(초록 ✓ / 주황 남은 일) ── */
+.ux-tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap;align-items:center;}
+.ux-tab{display:inline-flex;align-items:center;gap:0;padding:5px 13px;border-radius:16px;font-size:12px;font-weight:600;cursor:pointer;
+  background:#e8ecf1;color:var(--a-ink2);border:none;font-family:inherit;line-height:1.5;transition:background .12s,color .12s;}
+.ux-tab:hover{background:#dde3ea;color:var(--a-ink);}
+.ux-tab.active,.ux-tab.active:hover{background:var(--a-pri);color:#fff;}
+.ux-tab-sep{color:var(--a-line2);font-size:12px;margin:0 1px;user-select:none;}
+.js-badge{font-size:11px;font-weight:700;border-radius:8px;padding:0 6px;margin-left:6px;line-height:17px;}
+.js-badge.ok{background:var(--a-ok-soft);color:var(--a-ok);}
+.js-badge.todo{background:var(--a-warn-soft);color:var(--a-warn);border:1px solid var(--a-warn-line);}
+
+/* ── 왼쪽: 최근 평가서 ── */
+.jr-rail{width:232px;flex-shrink:0;background:var(--a-card);border-right:1px solid var(--a-line);padding:10px 8px;overflow-y:auto;box-sizing:border-box;font-size:12px;display:flex;flex-direction:column;gap:8px;}
+.jr-rail-min{width:28px;flex-shrink:0;background:var(--a-card);border-right:1px solid var(--a-line);cursor:pointer;display:flex;align-items:flex-start;justify-content:center;padding-top:12px;color:var(--a-ink2);font-size:11px;}
+.jr-rail-min span{writing-mode:vertical-rl;letter-spacing:2px;}
+.jr-head{display:flex;justify-content:space-between;align-items:center;}
+.jr-head b{font-weight:700;font-size:13px;color:var(--a-pri);}
+.jr-head span{cursor:pointer;font-size:11px;color:var(--a-ink2);}
+.jr-item{padding:6px 8px;border-radius:5px;cursor:pointer;border-left:3px solid transparent;}
+.jr-item:hover{background:var(--a-bg);}
+.jr-item.cur{background:var(--a-acc-soft);border-left-color:var(--a-acc);}
+.jr-no{font-weight:700;display:flex;gap:5px;align-items:center;color:var(--a-ink);}
+.jr-no em{margin-left:auto;font-style:normal;font-weight:400;font-size:11px;color:var(--a-ink2);}
+.jr-del{display:none;margin-left:4px;font:inherit;font-size:11px;font-weight:600;color:var(--a-dng);background:#fff;border:1px solid var(--a-dng-line);border-radius:4px;padding:0 6px;cursor:pointer;line-height:18px;}
+.jr-item:hover .jr-del,.jr-item.cur .jr-del,.jr-del:focus{display:inline-block;}
+.jr-kind{font-size:10px;font-weight:700;padding:0 5px;border-radius:4px;background:var(--a-bg);color:var(--a-ink2);border:1px solid var(--a-line);}
+.jr-ad{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--a-ink);}
+.jr-cl{color:var(--a-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jr-empty{color:var(--a-faint);padding:8px 4px;}
+.jr-sub{font-size:11px;color:var(--a-ink2);margin-top:-4px;}
+
+/* ── 탭 위 요약 띠 ── */
+.js-bar{background:var(--a-card);border:1px solid var(--a-line);border-radius:var(--a-radius);padding:8px 12px;margin-bottom:8px;display:flex;flex-direction:column;gap:7px;}
+.js-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;}
+.js-no{color:var(--a-acc);font-weight:700;font-size:13px;}
+.js-nm{font-size:16px;font-weight:700;color:var(--a-ink);}
+.js-nm.empty{color:var(--a-faint);font-weight:600;font-size:14px;}
+.js-ad{color:var(--a-ink2);font-size:12px;}
+.js-desk{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:12.5px;color:var(--a-ink);background:var(--a-desk);border:1px solid var(--a-desk-line);border-radius:5px;padding:2px 10px;}
+.js-desk>i{font-style:normal;color:var(--a-desk-ink);font-weight:700;}
+.js-desk em{font-style:normal;color:var(--a-ink2);font-size:11.5px;}
+.js-tools{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.js-row{display:flex;flex-wrap:wrap;gap:6px 0;border-top:1px solid var(--a-line);padding-top:7px;}
+.js-grp{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 14px;padding-right:16px;margin-right:16px;border-right:1px solid var(--a-line);}
+.js-grp:last-child{border-right:0;margin-right:0;padding-right:0;}
+.js-grp>b{font-size:12px;font-weight:400;color:var(--a-ink2);}
+.js-grp span{font-size:12px;font-weight:600;color:var(--a-ink);}
+.js-grp span i{font-style:normal;font-weight:400;color:var(--a-ink2);margin-right:4px;}
+.js-grp.res{background:var(--a-acc-soft);border:1px solid var(--a-acc-line);border-radius:5px;padding:2px 10px;margin-left:auto;}
+.js-grp.res span strong{font-size:14px;}
+.js-float{position:fixed;z-index:9000;background:#fff;border-radius:6px;box-shadow:0 4px 14px rgba(15,23,42,.18);}
+.js-float .js-grp.res{margin:0;padding:5px 12px;border-right:1px solid var(--a-acc-line);}
+
+/* ── 내려받기 전 확인 ── */
+.pf-item{display:flex;gap:8px;align-items:baseline;padding:4px 8px;border-radius:4px;font-size:12px;margin-bottom:3px;}
+.pf-item.ok{color:var(--a-ok);}
+.pf-item.todo{background:var(--a-warn-soft);border:1px solid var(--a-warn-line);color:var(--a-warn);font-weight:600;}
+.pf-item .pf-d{color:var(--a-ink2);font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pf-item a{margin-left:auto;color:var(--a-acc);cursor:pointer;font-weight:600;white-space:nowrap;}
