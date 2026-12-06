@@ -1,5 +1,5 @@
 // 비주거용(자본수익률) 시점수정 지역 2단 — ① 시도(대그룹) → ② 상권(소그룹)
-// 확인: 시점수정 계산기(qogabmpx.html) 비주거용 탭 · 집합건물 앱(단일호수 사례 시점수정치 창) · 여러호수/입주권 화면 오류 없음
+// 확인: 시점수정 계산기(arm_시점수정.html) 비주거용 탭 · 집합건물 앱(단일호수 사례 시점수정치 창) · 여러호수/입주권 화면 오류 없음
 //       대그룹 정보(group)가 없는 옛 데이터면 「상권(구분 전)」 묶음으로 동작
 // PLAYWRIGHT_MODULE=/path/to/playwright node tests/nrcap_group.cjs
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -26,7 +26,7 @@ const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGH
 
   // ── 1) 시점수정 계산기 비주거용 탭
   {const {ctx,p}=await mk();
-    const url=base+'/'+encodeURI('qogabmpx.html');await p.goto(url);await p.click('#tab-nr');
+    const url=base+'/'+encodeURI('arm_시점수정.html');await p.goto(url);await p.click('#tab-nr');
     const st=()=>p.evaluate(()=>{const g=id=>document.getElementById(id),o=s=>[...s.options].map(x=>x.textContent);
       return {r1:g('r1').value,r2:g('r2').value,l2:g('r2').selectedOptions[0]&&g('r2').selectedOptions[0].textContent,o1:o(g('r1')),o2:o(g('r2')),region:g('region').value,
         vis:['fld-region','fld-r1','fld-r2','land-rtable'].map(id=>getComputedStyle(g(id)).display!=='none'),lbl:g('lbl-r2').textContent};});
@@ -54,7 +54,7 @@ const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGH
 
   // ── 2) group 없는 옛 데이터
   withGroup=false;
-  {const {ctx,p}=await mk();await p.goto(base+'/'+encodeURI('qogabmpx.html'));await p.click('#tab-nr');
+  {const {ctx,p}=await mk();await p.goto(base+'/'+encodeURI('arm_시점수정.html'));await p.click('#tab-nr');
     const o1=await p.evaluate(()=>[...document.getElementById('r1').options].map(x=>x.value));
     assert.ok(o1.includes('서울')&&o1.includes('상권(구분 전)'),'옛 데이터 묶음: '+o1.join(','));
     await p.selectOption('#r1','상권(구분 전)');await p.selectOption('#r2','강남');

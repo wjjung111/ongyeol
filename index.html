@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  공개 첫 화면. 2026-12-02부터 공개 시점수정 계산기를 닫아 안내 문구만 둔다(계산기는 주소를 바꿈 — 새 주소는 허브·test.html에서만 링크).
+  공개 첫 화면. 외부에 공유되는 시점수정 계산기 링크만 둔다.
   Copyright (c) 2026 정우진 감정평가사 (Woojin Jung, Certified Appraiser / wjjung9334@gmail.com). All Rights Reserved. 모든 권리 보유.
   무단 복제·수정·상업적 이용·재배포 금지. 상세: 저장소 LICENSE 파일 참조.
 -->
@@ -8,7 +8,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>서비스 종료</title>
+<title>시점수정 계산</title>
 <link rel="stylesheet" href="arap_tool.css"><!-- 단독 도구 공통 상단바·서명·글꼴·색 -->
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -32,12 +32,20 @@
 </head>
 <body>
 <header class="ttop">
-  <span class="tb-title">안내</span>
+  <span class="tb-title"><span class="tb-ico">📈</span>시점수정 계산</span>
 </header>
 <main class="page">
   <div class="wrap">
-    <h1>서비스 종료</h1>
-    <p class="sub">이 페이지는 더 이상 제공되지 않습니다.</p>
+    <h1>감정평가 시점수정 계산</h1>
+    <p class="sub">한국부동산원 지수로 거래시점에서 기준시점까지의 시점수정치를 산정합니다.</p>
+    <a class="card" href="arm_시점수정.html">
+      <span class="icon">📈</span>
+      <span>
+        <span class="name">시점수정 계산</span>
+        <span class="desc">집합건물(매매가격지수·자본수익률) · 토지(지가변동률) 시점수정치 계산</span>
+      </span>
+      <span class="go">›</span>
+    </a>
   </div>
 </main>
 <footer class="tsign">Woojin Jung<span class="ts-dot">·</span>정우진 감정평가사<span class="ts-dot">·</span>문의 <a href="mailto:woojin.apr@gmail.com">woojin.apr@gmail.com</a><span class="ts-src">© 2026 All Rights Reserved.</span></footer>
