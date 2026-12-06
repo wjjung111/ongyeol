@@ -98,6 +98,7 @@
         document.documentElement.classList.remove("arap-locked");
         gate.remove();
         var st=document.getElementById("arap-access-style");if(st)st.remove();
+        try{document.dispatchEvent(new Event("arap-unlocked"));}catch(e){} // 이름 창(arap_name.js)이 기다렸다 뜸
       }else{
         tries++;
         msg.textContent="접속코드가 맞지 않습니다.";

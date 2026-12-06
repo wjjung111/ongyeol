@@ -52,7 +52,7 @@ const RONE={SttsApiTblData:[{head:[]},{row:[{CLS_ID:530038,DTA_VAL:100,CLS_FULLN
       if(u.pathname==='/bld'){bldCalls.push(u.searchParams.get('op')+' '+u.searchParams.get('pnu'));return r.fulfill({headers:cors,contentType:'application/json',body:JSON.stringify(bld(u))});}
       return r.abort();
     });
-    await page.addInitScript(()=>localStorage.setItem('arap-access-aptsise','8a67189c846429231c649d3964b4b1a77e0ddff017325ea8597eb51ad9b3040c')); // 접속코드 통과
+    await page.addInitScript(()=>{localStorage.setItem('arap-access-aptsise','8a67189c846429231c649d3964b4b1a77e0ddff017325ea8597eb51ad9b3040c');localStorage.setItem('arap-user-name','테스트');}); // 접속코드·이름 통과
     await page.goto(base+'/m41z7ewj.html');
     const fill=async(id,v)=>{await page.fill('#'+id,'');if(v)await page.type('#'+id,v);};
     const run=async()=>{await page.click('#go');await page.waitForFunction(()=>document.getElementById('go').textContent==='계산',null,{timeout:20000});};
