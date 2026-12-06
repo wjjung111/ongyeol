@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   const browser=await chromium.launch({headless:true});
   const ctx=await browser.newContext({viewport:{width:1600,height:1000}}),page=await ctx.newPage(),errs=[];
   page.on('pageerror',e=>errs.push(e.message));page.on('dialog',d=>d.accept());
-  await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+  await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.ArapComma&&window.ArapTojiOpinion&&window.ArapTojiDocuments&&window.renderLands);
   // 같은 건 — F = 값 그대로(콤마 없음) 또는 ArapComma.fmt(콤마)

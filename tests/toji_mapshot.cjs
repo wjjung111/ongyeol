@@ -20,7 +20,7 @@ function unzip(buf){const out={};let o=0;while(buf.readUInt32LE(o)===0x04034b50)
     page.on('dialog',d=>{errs.push('dialog: '+d.message());d.dismiss();});
     await ctx.route('**/*',r=>{const u=r.request().url();
       if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});
-      if(u.startsWith(base))return r.continue();return r.abort();});
+      if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
     await ctx.addInitScript(()=>{try{localStorage.setItem('arap-user-name','wdw');}catch(e){}
       // 가짜 화면 공유: 부를 때마다 지금 빨간 틀 자리를 빨강으로 칠한 화면(뷰포트 크기 × 1.25배)
       window.__shareCalls=0;

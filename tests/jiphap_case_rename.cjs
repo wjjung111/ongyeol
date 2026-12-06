@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
     const pre=mode==='multi'?'v2:':'',wait=mode==='multi'?5800:900;   // 자동저장 대기(단일 0.4초·여러 5초)
     const ctx=await browser.newContext({viewport:{width:1500,height:900}}),page=await ctx.newPage(),errors=[];page.setDefaultTimeout(30000);
     page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
-    await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+    await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
     await page.addInitScript(({mode,pre})=>{if(sessionStorage.getItem('init'))return;sessionStorage.setItem('init','1');
       localStorage.setItem('arap-user-name','wdw');(localStorage.setItem('arap-jiphap-mode',mode),sessionStorage.setItem('arap-jiphap-mode',mode));
       const d=(id,b,n)=>JSON.stringify({ov:{caseNo:id,buildingName:b,dong:'1',ho:'101',owner:'홍길동',area:'84.9'},cases:Array.from({length:n},(_,i)=>({id:'c'+i,symbol:i+1,unitPrice:5000000})),precs:[],propType:'주거용'});

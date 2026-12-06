@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   // 공시지가기준법 2행(거래사례|평가사례) 배치에서 평가사례 표가 약 1,000px가 되는 화면 폭
   const ctx=await browser.newContext({viewport:{width:2500,height:1200}});const page=await ctx.newPage();const errs=[];
   page.on('pageerror',e=>errs.push(e.message));
-  await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+  await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.renderAppr);
   const r=await page.evaluate(()=>{

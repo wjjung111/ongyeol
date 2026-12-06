@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
     for(const mode of ['single','multi']){
       const ctx=await browser.newContext({viewport:{width:2200,height:1000}}),page=await ctx.newPage(),errors=[];
       page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(60000);
-      await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+      await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
       await page.addInitScript(({mode})=>{
         localStorage.setItem('arap-user-name','wdw');localStorage.setItem('arap-jiphap-mode',mode);sessionStorage.setItem('arap-jiphap-mode',mode);const pre=mode==='multi'?'v2:':'';
         const c=(id,sym,name,use,sel)=>({id,symbol:sym,location:'서울특별시 성동구 성수동1가',jibun:'1',aptName:name,dong:'',floor:'2',ho:'201',exclusiveArea:50,price:300000000,unitPrice:6000000,tradeDate:'2026.03.10',approvalDate:'2010.01.01',timeAdj:null,timeAdjDetail:'',isShown:true,isSelected:sel,...(use?{useKind:use}:{})});

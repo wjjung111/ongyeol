@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   const ctx=await browser.newContext();const page=await ctx.newPage();const errs=[],alerts=[];
   page.on('pageerror',e=>errs.push(e.message));page.on('console',m=>{const t=m.text();if(m.type()==='error'&&!/Failed to load resource|JSONP|시군구 조회|지가변동률/.test(t))errs.push('console: '+t);});   // 시점수정 조회(외부망 차단)는 무시
   page.on('dialog',d=>{alerts.push(d.message());d.accept();});
-  await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+  await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.renderLands&&window.calcGongsi&&window.ArapTojiOpinion);
 

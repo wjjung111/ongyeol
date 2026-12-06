@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   try{
     // ── 토지건물 ──
     {const ctx=await browser.newContext({viewport:{width:1440,height:900}});const page=await ctx.newPage();const errs=[];page.on('pageerror',e=>errs.push(e.message));
-      await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+      await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
       // 옛 저장 형식(기준시점근거 옛 문구·의뢰일 점) 이관 확인용 작업 저장값
       await page.addInitScript(()=>{if(sessionStorage.getItem('seeded'))return;sessionStorage.setItem('seeded','1');
         localStorage.setItem('tojigeonmul-v0.2',JSON.stringify({ov:{ov_gijunBasis:'실지조사 완료일인',ov_orderDay:'2026.06.08',ov_kind:''}}));});
@@ -63,7 +63,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
 
     // ── 집합건물 단일 호수 ──
     {const ctx=await browser.newContext({viewport:{width:1440,height:900}});const page=await ctx.newPage();const errs=[];page.on('pageerror',e=>errs.push(e.message));page.on('dialog',d=>d.accept());
-      await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+      await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
       await page.addInitScript(()=>{localStorage.setItem('arap-user-name','wdw');(localStorage.setItem('arap-jiphap-mode','single'),sessionStorage.setItem('arap-jiphap-mode','single'));});
       await page.goto(base+'/s3r86w8a.html?last=1');   // 첫 화면은 빈 새 평가서 — 샘플 건은 ?last=1(첫 방문 = 샘플)
       const r=page.locator('#root');

@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({headless:true});const ctx=await browser.newContext({viewport:{width:1700,height:1000}});const page=await ctx.newPage();
   const errs=[];page.on('pageerror',e=>errs.push(e.message));page.on('dialog',d=>d.accept());
-  await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+  await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   await page.goto(base+'/토지건물.html?mode=land',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.renderLands&&window.calcGongsi&&window.applyForm);
   const setup=()=>page.evaluate(()=>{

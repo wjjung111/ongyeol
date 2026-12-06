@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   page.on('dialog',d=>{dialogs.push(d.message());d.accept();});
   await ctx.route('**/*',r=>{const u=r.request().url();
     if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});
-    if(u.startsWith(base))return r.continue();return r.abort();});
+    if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.commitCaseNo&&window.renderCaseBar);
   const keys=()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>/^tojigeonmul-(case|memo|bak):/.test(k)&&!/:_temp$/.test(k)).sort());

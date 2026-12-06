@@ -18,7 +18,7 @@ const outDir=process.env.TOJI_OUT||'';   // 지정하면 만든 서류를 저장
   const ctx=await browser.newContext();const page=await ctx.newPage();const errs=[];
   page.on('pageerror',e=>errs.push(e.message));page.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text());});
   page.on('dialog',d=>d.accept());
-  await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+  await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   await page.goto(base+'/토지건물.html?mode=land',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.renderLands&&window.calcGongsi&&window.ArapTojiDocuments&&window.ArapTojiOpinion);
 

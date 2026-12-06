@@ -28,7 +28,7 @@ const READ=()=>{const el=document.getElementById('gaReasonNote'),m=ArapTojiOpini
   try{
     const ctx=await browser.newContext({viewport:{width:1500,height:900}});const page=await ctx.newPage();const errs=[];
     page.on('pageerror',e=>errs.push(e.message));page.on('dialog',d=>d.accept());
-    await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+    await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
     await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.renderLands&&window.calcGongsi&&window.ArapTojiOpinion&&window.tradeReasonText);
     await page.evaluate(SETUP);await page.evaluate(()=>showTab('gongsi'));

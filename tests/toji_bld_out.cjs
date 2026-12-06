@@ -31,7 +31,7 @@ async function check(page,bytesArr){return page.evaluate(async bytes=>{
   try{
     const ctx=await browser.newContext({acceptDownloads:true,viewport:{width:1500,height:1000}}),page=await ctx.newPage(),errors=[];
     page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
-    await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+    await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
     await page.goto(base+'/토지건물.html?mode=bld&last=1',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.ArapTojiOpinion&&window.ArapTojiDocuments);
     const FL=[['1층','위험물저장및처리시설(주유소)','1034.4'],['1층','위험물저장및처리시설(주유소)','100.62'],['1층','위험물저장및처리시설(주유소)','179.03'],

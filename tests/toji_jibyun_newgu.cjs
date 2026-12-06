@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   page.on('pageerror',e=>errs.push(e.message));
   await ctx.route('**/*',r=>{const u=r.request().url();
     if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});
-    if(u.startsWith(base))return r.continue();return r.abort();});
+    if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.roneCumulative&&window.ARAP_JIBYUN_DATA);
   // ①-가 KAIS 화면과 대조 — 입력 고정. KAIS 값은 2026-10-19(최신 공표월 2026.08) 화면이라, 그날 arap_jibyun_data.js에 있던 월별 변동률을 그대로 박아 둔다.

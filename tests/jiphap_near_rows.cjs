@@ -10,7 +10,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
   try{
     const ctx=await browser.newContext({viewport:{width:2000,height:1000}}),page=await ctx.newPage(),errors=[];
     page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(60000);
-    await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+    await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
     await page.addInitScript(()=>{localStorage.setItem('arap-user-name','wdw');localStorage.setItem('arap-jiphap-mode','multi');sessionStorage.setItem('arap-jiphap-mode','multi');
       localStorage.setItem('v2:appraisal-case-list',JSON.stringify([{id:'T',label:'t'}]));
       localStorage.setItem('v2:case:T',JSON.stringify({ov:{caseNo:'T',jibun:'서울특별시 강동구 성내동 420-5',units:[{id:1,floor:'1',ho:'101',area:'40',mainUseJeonyu:'제2종근린생활시설'}],mainUseJeonyu:'제2종근린생활시설',nearKind:'근린생활시설 1층',nearAreaBase:'층',nearPriceLow:'6000000',nearPriceHigh:'11000000',nearRow2:true,nearKind2:'연립다세대주택',nearAreaBase2:'전유면적',nearPriceLow2:'4000000',nearPriceHigh2:'7000000',baseDate:'2026.09.17',writeDate:'2026.09.17'},cases:[],precs:[],propType:'주거용'}));});

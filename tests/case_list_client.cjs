@@ -8,7 +8,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
 const shot=(page,n)=>process.env.SHOT?page.screenshot({path:process.env.SHOT+'-'+n+'.png'}):null;
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL});
-  const route=ctx=>ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+  const route=ctx=>ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   try{
     // ── 집건: 단일 화면에서 열면 단일·여러 호수 건이 한 목록에, 각 건의 의뢰인이 보인다
     for(const mode of ['single','multi']){

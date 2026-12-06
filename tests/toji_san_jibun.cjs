@@ -20,7 +20,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
       return J({response:{status:'OK',result:{items:[{id:pnuOf(q),title:q,address:{parcel:'경기도 화성시 우정읍 '+q}}]}}});}
     if(u.includes('getLandCharacteristics')){const p=new URL(u).searchParams.get('pnu');const san=p.charAt(10)==='2';
       return J({landCharacteristicss:{field:[{stdrYear:'2026',pnu:p,mnnmSlno:san?'34-2':'664-73',ldCodeNm:'경기도 화성시 우정읍 화산리',lndcgrCodeNm:san?'임야':'도로',lndpclAr:'1000',pblntfPclnd:'50000'}]}});}
-    if(u.startsWith(base))return r.continue();return r.abort();});
+    if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.extract&&window.renderStds);
   await page.evaluate(()=>showTab('land'));

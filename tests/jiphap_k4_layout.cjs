@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
       const W=mode==='multi'?2400:2300;   // 메모장을 펼친 화면 기준 — 단일호수 2번 탭 2단은 본문 1550px 이상   // 여러호수 적용단가 표가 본건 면적·사례 지번/건물명/호/면적 열로 ~1300px(2026-11-10) — 2단 검사는 넓은 창에서
       const ctx=await browser.newContext({viewport:{width:W,height:900}}),page=await ctx.newPage(),errors=[];
       page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message);});page.setDefaultTimeout(60000);
-      await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+      await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
       await page.addInitScript(({mode})=>{
         localStorage.setItem('arap-user-name','wdw');(localStorage.setItem('arap-jiphap-mode',mode),sessionStorage.setItem('arap-jiphap-mode',mode));const pre=mode==='multi'?'v2:':'';
         const c=(id,sym,ho,price,sel)=>({id,symbol:sym,location:'서울특별시 중구 회현동2가',jibun:'87',aptName:'쌍용남산플라티넘 B-'+ho,dong:'',floor:'4',ho,exclusiveArea:88.5,price,unitPrice:Math.round(price/88.5),tradeDate:'2025.08.21',approvalDate:'2010.08.05',timeAdj:1.08473,timeAdjDetail:'x ≒ 1.08473',isShown:true,isSelected:sel});

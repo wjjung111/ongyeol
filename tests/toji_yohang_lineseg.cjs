@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL||undefined});
   const ctx=await browser.newContext();const page=await ctx.newPage();const errs=[];
   page.on('pageerror',e=>errs.push(e.message));
-  await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+  await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.renderLands&&window.ArapTojiDocuments);
   // 문단별 {글자, 글자 수(글자 아닌 개체는 8칸), 직속 lineseg textpos 최댓값(없으면 -1)}

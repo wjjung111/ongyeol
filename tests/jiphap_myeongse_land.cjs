@@ -22,7 +22,7 @@ const cell=(x,r)=>{const m=new RegExp('<c r="'+r+'"([^>]*?)(?:/>|>([\\s\\S]*?)</
   const ctx=await browser.newContext({acceptDownloads:true});const page=await ctx.newPage();const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   let answer=true;const msgs=[];page.on('dialog',d=>{msgs.push(d.message());answer&&d.type()==='confirm'?d.accept():(d.type()==='confirm'?d.dismiss():d.accept());});
-  await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+  await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   await page.addInitScript(()=>{localStorage.setItem('arap-user-name','wdw');(localStorage.setItem('arap-jiphap-mode','single'),sessionStorage.setItem('arap-jiphap-mode','single'));});
   await page.goto(base+'/s3r86w8a.html');await page.waitForFunction(()=>window.__dlMS);
   const ov={jibun:'서울특별시 강남구 삼성동 14-1 외 1필지',road:'서울특별시 강남구 학동로68길 30',dong:'101',floor:'16',ho:'1601',area:'152.983',

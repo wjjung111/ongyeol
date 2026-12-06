@@ -21,7 +21,7 @@ async function gh(route){const req=route.request(),u=new URL(req.url()),m=req.me
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL});
   try{
-  const route=ctx=>ctx.route('**/*',r=>{const u=r.request().url();if(u.startsWith('https://api.github.com/'))return gh(r);if(u.startsWith(base))return r.continue();return r.abort();});
+  const route=ctx=>ctx.route('**/*',r=>{const u=r.request().url();if(u.startsWith('https://api.github.com/'))return gh(r);if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   const ACC=fs.readFileSync(path.join(root,'arap_access.js'),'utf8').match(/ARAP_ACCESS_HASH="([0-9a-f]+)"/)[1];
   // ── PC: 접속코드 통과·이름·토큰이 있는 상태 + PC에서 만든 저장건
   const pc=await browser.newContext({viewport:{width:1300,height:900}});await route(pc);

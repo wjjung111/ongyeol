@@ -19,7 +19,7 @@ const RESULT={caseNo:'ON261111-2002',client:'이미화',baseDate:'2026.11.11',pu
       await ctx.route('**/*',r=>{const u=r.request().url();
         if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});
         if(u.startsWith('https://api.anthropic.com/'))return r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({content:[{type:'text',text:JSON.stringify(res)}]})});
-        if(u.startsWith(base))return r.continue();return r.abort();});
+        if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
       await page.addInitScript(({mode})=>{localStorage.setItem('arap-user-name','wdw');localStorage.setItem('arap-jiphap-mode',mode);sessionStorage.setItem('arap-jiphap-mode',mode);localStorage.setItem('v2:appraisal-api-key','sk-test');},{mode});
       await page.goto(base+'/s3r86w8a.html');
       const sel=mode==='single'?'#root':'#root-multi',sc=page.locator(sel);

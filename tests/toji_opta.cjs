@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   try{
     const ctx=await browser.newContext({viewport:{width:1500,height:1000}}),page=await ctx.newPage(),errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+    await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
     const setup=async()=>{
       await page.waitForFunction(()=>window.ArapTojiDocuments);
       await page.evaluate(()=>{

@@ -32,7 +32,7 @@ const mk=async()=>{const ctx=await browser.newContext({acceptDownloads:true}),pa
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await ctx.route('**/*',r=>{const u=r.request().url();
     if((u.includes('arap_access.js')||u.includes('arap_user.js'))||u.includes('arap_name.js'))return r.fulfill({body:'',contentType:'text/javascript'});
-    if(u.startsWith(base))return r.continue();return r.abort();});
+    if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   return {ctx,page,errors};};
 // 화면에 보이지 않는 칸이어도 값은 읽을 수 있다(청구서 카드가 접혀 있는 탭에 있음)
 const travelValue=(page,rootSel)=>page.waitForFunction(sel=>{

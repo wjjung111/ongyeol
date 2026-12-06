@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   page.on('pageerror',e=>errs.push(e.message));
   await ctx.route('**/*',r=>{const u=r.request().url();
     if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});
-    if(u.startsWith(base))return r.continue();return r.abort();});
+    if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.roneCumulative&&window.ARAP_JIBYUN_DATA);
   const MOCK=0.1;   // 파일 밖 달에 프록시가 돌려줄 화성시 주거지역 변동률(%) — 효행구 줄은 없음(신설 전)

@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     for(const [mode,tpl] of [['','토건'],['?mode=land','토지']]){
       const ctx=await browser.newContext();const page=await ctx.newPage();const errs=[];
       page.on('pageerror',e=>errs.push(e.message));page.on('dialog',d=>d.accept());
-      await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+      await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
       await page.goto(base+'/토지건물.html'+mode,{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>window.ArapTojiOpinion&&window.calcGongsi);
       for(const n of [1,2,3,4,5,6,7,8]){

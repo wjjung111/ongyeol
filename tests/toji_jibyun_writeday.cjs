@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   page.on('pageerror',e=>errs.push(e.message));
   await ctx.route('**/*',r=>{const u=r.request().url();
     if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});
-    if(u.startsWith(base))return r.continue();return r.abort();});
+    if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
   await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.roneCumulative&&window.ARAP_JIBYUN_DATA);
   // 자료 고정 — 2026.10월분까지 받아 둔 상태(공표일: 8월분 9/25, 9월분 10/28, 10월분 11/25)

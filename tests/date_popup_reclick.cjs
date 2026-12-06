@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     const ctx=await browser.newContext({viewport:{width:1400,height:900}});
     await ctx.route('**/*',r=>{const u=r.request().url();
       if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});
-      if(u.startsWith(base))return r.continue();return r.abort();});
+      if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
     await ctx.addInitScript(()=>{try{localStorage.setItem('arap-user-name','wdw');}catch(e){}});
     const pg=await ctx.newPage(),errors=[];pg.on('pageerror',e=>errors.push(e.message));
     await pg.goto(base+'/토지건물.html',{waitUntil:'load'});await pg.waitForSelector('#base_gijun');

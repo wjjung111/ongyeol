@@ -12,7 +12,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   try{
     const ctx=await browser.newContext({viewport:{width:1600,height:1400}}),page=await ctx.newPage(),errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();return r.abort();});
+    await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
     const open=async()=>{await page.waitForFunction(()=>window.ARAP_JIBYUN_DATA&&window.jbRegFold);
       await page.evaluate(()=>{['base_gongsi','base_gijun','jb_region','jb_use'].forEach((k,i)=>document.getElementById(k).value=['2026.01.01','2026.05.22','전북 군산시','녹지지역'][i]);showTab('gongsi');});
       await page.locator('#btnJb').click();await page.waitForFunction(()=>/완료/.test(document.getElementById('jbStatus').textContent));};
