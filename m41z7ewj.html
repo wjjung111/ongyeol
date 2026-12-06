@@ -66,6 +66,8 @@
   th{background:#f8fafc;color:var(--ink-2);font-weight:600;text-align:center;position:sticky;top:0}
   th[data-k],th[data-dk],th[data-nk]{cursor:pointer;user-select:none}
   th[data-k]:hover,th[data-dk]:hover,th[data-nk]:hover{color:var(--ink)}
+  th .flt{display:block;margin:4px auto 0;font:inherit;font-size:12px;font-weight:500;padding:2px 4px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:var(--ink);max-width:84px;cursor:pointer}
+  th .flt.on{border-color:#2563eb;background:#eff6ff;color:#1d4ed8;font-weight:700}
   th .ar{display:inline-block;width:1em;color:var(--accent);font-size:11px}
   td.n{text-align:right;font-variant-numeric:tabular-nums}
   td.c{text-align:center}
@@ -272,7 +274,7 @@
 <script src="arap_bldrgst.js"></script><!-- 주소 검색: 건축물대장 조회와 같은 모듈(ArapBldrgst.search, V-World 지번/도로명 → 필지 후보) -->
 <script src="arap_apt_nearby.js?v=20261113b"></script><!-- 주변 단지: 거리, 시군구 고르기, 세대수 -->
 <script src="arap_apt_sise.js?v=20261124a"></script>
-<script src="arap_tblcopy.js?v=20261126a"></script><!-- 거래표 줄 누르면 선택 → 아래 막대 「📋 복사」 = 제목 줄 붙여 스프레드시트 모양으로 --><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
+<script src="arap_tblcopy.js?v=20261206a"></script><!-- 거래표 줄 누르면 선택 → 아래 막대 「📋 복사」 = 제목 줄 붙여 스프레드시트 모양으로 --><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
 <script>
 (function(){
 'use strict';
@@ -283,6 +285,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num = (v, d) => v == null ? '' : Number(v).toLocaleString('ko-KR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 let mode = 'api', last = null, sortK = null, sortDir = 1;
+const FLT = {dong: '', floor: ''}; // 거래표 동, 층 드롭다운 거르기(2026-12-06) — 보기만, 집계는 체크로
 let selAreas = []; // 칩에서 고른 전용면적(누른 순서). 고른 면적 거래는 전부 '동일' 면적대로 집계
 let curParcel = null; // 고른 필지 {id: PNU, addr, q: 그때 주소칸 글자}. 주소칸을 고치면 버림
 
@@ -485,7 +488,7 @@ async function calc(aptPick, parcel, keepSort){
     res.idxBase = back.find(ym => { const v = idx(chain[0].cls, ym); return v != null && Math.abs(v - 100) < 1e-9; }) || null;
     res.subject = {dong: $('dong').value.trim(), ho: $('ho').value.trim(), floor: subjectFloor || null};
     carryFactors(last, res);
-    last = res; if (!keepSort) { sortK = null; sortDir = 1; }
+    last = res; if (!keepSort) { sortK = null; sortDir = 1; FLT.dong = FLT.floor = ''; }
     // 본건 단지 정보(사용승인일, 규모, 주차) — 계산 결과는 먼저 보여 주고 대장은 뒤에서 받아 채움
     let cxLoad = null;
     if (window.ArapBldrgst){
@@ -1223,11 +1226,32 @@ function shownRows(res, sameOn){
   const key = sameOn || (res.sameAreas || []).length ? '동일' : (/^(동일|유사)/.exec(res.bandUsed || '') || [])[0];
   return key ? res.rows.filter(r => r.band === key) : res.rows;
 }
+/* 동, 층 드롭다운(2026-12-06 사용자 요청 「79동만 쫙 보이게」): 제목 칸 아래 고르기. 보기만 거름 — 최저, 중간, 최고는 체크한 거래 그대로 */
+const fltKey = (r, k) => k === 'dong' ? dongTxt(r.dong) : (r.floor ?? '') === '' ? '' : String(r.floor);
+function paintFilters(base){
+  ['dong', 'floor'].forEach(k => {
+    const th = document.querySelector(`#mainTbl th[data-k="${k}"]`); if (!th) return;
+    let sel = th.querySelector('select.flt');
+    if (!sel){
+      sel = document.createElement('select'); sel.className = 'flt'; sel.setAttribute('aria-label', (k === 'dong' ? '동' : '층') + ' 고르기');
+      ['click', 'mousedown'].forEach(ev => sel.addEventListener(ev, e => e.stopPropagation())); // 제목 누르기(정렬)와 따로
+      sel.addEventListener('change', () => { FLT[k] = sel.value; render(); });
+      th.appendChild(sel);
+    }
+    const vals = [...new Set(base.map(r => fltKey(r, k)))].sort((a, b) => a === '' ? 1 : b === '' ? -1 : k === 'floor' ? (+a) - (+b) : a.replace(/\d+/g, x => x.padStart(6, '0')).localeCompare(b.replace(/\d+/g, x => x.padStart(6, '0')), 'ko'));
+    if (FLT[k] && !vals.includes(FLT[k])) FLT[k] = '';
+    sel.innerHTML = '<option value="">전체</option>' + vals.map(v => `<option value="${esc(v)}">${v === '' ? '(없음)' : esc(k === 'floor' ? v + '층' : v)}</option>`).join('');
+    sel.value = FLT[k]; sel.classList.toggle('on', !!FLT[k]);
+  });
+}
 function render(){
   $('result').classList.remove('hidden');
   sortRows(); paintHead(); showAreaPick();
   const tb = $('tbody'); tb.innerHTML = '';
-  const shown = shownRows(last); let hid = last.rows.length - shown.length;
+  const base = shownRows(last); let hid = last.rows.length - base.length;
+  paintFilters(base);
+  const shown = base.filter(r => (!FLT.dong || fltKey(r, 'dong') === FLT.dong) && (!FLT.floor || fltKey(r, 'floor') === FLT.floor));
+  const fhid = base.length - shown.length;
   shown.forEach(r => {
     const tr = document.createElement('tr');
     if (!r.include) tr.className = 'off';
@@ -1251,7 +1275,8 @@ function render(){
     });
     tb.appendChild(tr);
   });
-  $('bandInfo').textContent = hid ? `${shown.length}건 표시, ${(last.sameAreas || []).length ? '고른 면적' : '집계 면적대'} 밖 ${hid}건 숨김 (계산은 그대로)` : '';
+  const why = [hid ? `${(last.sameAreas || []).length ? '고른 면적' : '집계 면적대'} 밖 ${hid}건` : '', fhid ? `${[FLT.dong, FLT.floor && FLT.floor + '층'].filter(Boolean).join(' ')} 아닌 ${fhid}건` : ''].filter(Boolean);
+  $('bandInfo').textContent = why.length ? `${shown.length}건 표시, ${why.join(', ')} 숨김 (계산은 그대로)` : '';
   renderSummary();
   paintCx();
   paintFold();

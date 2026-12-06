@@ -18,7 +18,7 @@
     return +m[1] * 1e8 + (m[2] ? +m[2].replace(/,/g, '') * 1e4 : 0);
   }
   function headText(th) {
-    const c = th.cloneNode(true); c.querySelectorAll('.ar').forEach(e => e.remove());
+    const c = th.cloneNode(true); c.querySelectorAll('.ar, select').forEach(e => e.remove()); // 제목 칸 드롭다운(거르기)은 복사에서 뺌
     return c.textContent.replace(/\s+/g, ' ').trim();
   }
   function cellText(td) {
