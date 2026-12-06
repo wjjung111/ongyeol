@@ -71,7 +71,7 @@ async function screenTests(){
   const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.split('?')[0]);const f=path.join(root,n);
     if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}
-    res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
+    res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL});
   const PNU='1168011000100100000';

@@ -6,7 +6,7 @@ const fs=require('fs'),path=require('path'),http=require('http'),assert=require(
 const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.split('?')[0]);const f=path.join(root,n);
   if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}
-  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
+  res.setHeader('Content-Type',f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript');fs.createReadStream(f).pipe(res);});
 const PNU='1168011000100100000';
 const hub=arr=>({response:{header:{resultCode:'00'},body:{items:{item:arr},numOfRows:200,pageNo:1,totalCount:arr.length}}});
 const T=(d,gb)=>({regstrGbCdNm:'집합',regstrKindCdNm:'표제부',mainAtchGbCdNm:gb||'주건축물',platPlc:'서울특별시 강남구 대치동 10번지',bun:'0010',ji:'0000',bldNm:'테스트아파트',dongNm:d,totArea:'10000',grndFlrCnt:'25',ugrndFlrCnt:'2',hhldCnt:'100',hoCnt:'0',useAprDay:'20000101',mainPurpsCdNm:'공동주택'});

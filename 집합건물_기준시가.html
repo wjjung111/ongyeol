@@ -7,7 +7,7 @@
 <style>html.embed .ttop,html.embed .tsign{display:none!important}html.embed body{background:transparent;min-height:0}html.embed .phead{padding-top:16px}html.embed main{padding-bottom:28px!important}html.embed aside{position:static}</style></head>
 <body>
 <header class="ttop"><span class="tb-title"><span class="tb-ico">🏬</span>집합건물 기준시가</span></header>
-<div class="phead wrap"><h1>집합건물 기준시가 계산</h1><p>동·호를 고르면 전유·공용면적을 불러옵니다. 대지권은 등기부를 보고 직접 입력하세요.</p><div class="pills"><span>2025 · 2026 고시</span><span>복수감정 기준 구분</span></div></div>
+<div class="phead wrap"><h1>집합건물 기준시가 계산</h1><p>동·호를 고르면 전유·공용면적을 불러옵니다. 대지권은 등기부를 보고 직접 입력하세요.</p></div>
 <main class="wrap">
 <div class="workspace"><div class="inputs">
 <section><h2><b>01</b> 기준일과 평가 방식</h2>
@@ -17,7 +17,6 @@
 </section>
 <div id="manualPanel" hidden>
 <section><h2><b>02</b> 주소 → 동 → 호</h2><div class="search"><label>주소 (지번 또는 도로명)<input id="address" placeholder="예: 송도동 7-14 또는 연수구 갯벌로 72" autocomplete="off"></label><button id="search" type="button">주소 조회</button></div>
-<p class="hint">국토교통부 건축HUB·V-World 조회. API가 응답하지 않아도 아래 항목을 직접 입력해 계산할 수 있습니다.</p>
 <div id="candidatesPanel" hidden><label>조회된 주소<select id="candidates"><option value="">주소를 선택하세요</option></select></label></div>
 <div class="grid"><label>동<select id="dong"><option value="">주소를 먼저 조회하세요</option></select></label><label>호<select id="ho"><option value="">동을 선택하세요</option></select></label></div>
 <p id="status" class="status" role="status">주소 조회 없이 수동 입력도 가능합니다.</p>
