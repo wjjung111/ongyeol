@@ -20,7 +20,7 @@
   --a-ok:#047857; --a-ok-soft:#ecfdf5;
   --a-warn:#b45309; --a-warn-soft:#fffbeb; --a-warn-line:#f59e0b;
   --a-desk:#fffbeb; --a-desk-line:#fde68a; --a-desk-ink:#92400e;   /* 탁상가격 노랑 */
-  --a-dng:#dc2626; --a-dng-line:#fecaca;
+  --a-dng:#dc2626; --a-dng-line:#fecaca; --a-dng-soft:#fef2f2;
   --a-radius:6px;
 }
 
