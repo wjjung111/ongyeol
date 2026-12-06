@@ -2365,6 +2365,7 @@ var jbState={tbl:null,latestYm:0};
 // 작성일자가 오늘보다 앞이면(날짜를 당겨 쓰는 건) 그날까지 공표되지 않았던 달은 계산에 넣지 않는다 — 그 달들은 미공표로 보고
 // 「작성일 당시 마지막 공표월 변동률 × 경과일수/공표월 일수」로 연장 적용(jbFactor ③). 작성일이 비었거나 오늘 이후면 받아 둔 자료 전부.
 // 공표일: 아는 달은 아래 표(arap_jibyun_data.js에 그 달이 처음 들어온 날), 모르는 달은 다음 달 25일로 본다(부동산원 통상 익월 하순 공표).
+// 근거: 한국부동산원 통계공표일정 — 전국지가변동률조사 「월, 익월 25일경」 https://www.reb.or.kr/r-one/portal/compose/scheduleStatsPage.do (주말·공휴일이면 며칠 밀림)
 var JB_PUB_DAY={202608:20260925,202609:20261028,202610:20261125};
 function jbPubDay(ym){return JB_PUB_DAY[ym]||(ymAdd(ym,1)*100+25);}
 function jbAsOf(){
