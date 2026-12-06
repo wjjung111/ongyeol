@@ -14,20 +14,21 @@
 <style>
   :root{
     color-scheme: light;
-    --bg:var(--t-bg);
-    --surface:var(--t-surface);
-    --ink:var(--t-ink);
-    --ink-2:#334155;
-    --muted:#5b6678;
-    --faint:var(--t-faint);
-    --line:var(--t-line);
-    --line-strong:var(--t-line-strong);
-    --accent:var(--t-accent);
+    /* 2026-12-07 평가서 앱(집건·토건)과 같은 규칙 — 글씨 회색 3(--a-ink/--a-ink2/--a-faint)·테두리 2(--a-line/--a-line2)만 */
+    --bg:var(--a-bg);
+    --surface:var(--a-card);
+    --ink:var(--a-ink);
+    --ink-2:var(--a-ink);
+    --muted:var(--a-ink2);
+    --faint:var(--a-faint);
+    --line:var(--a-line);
+    --line-strong:var(--a-line2);
+    --accent:var(--a-acc);
     --accent-strong:var(--t-accent-strong);
     --accent-ink:var(--t-accent-ink);
-    --danger:#b42318;
-    --danger-bg:#fdf2f1;
-    --danger-line:#f1c9c4;
+    --danger:var(--a-dng);
+    --danger-bg:#fef2f2;
+    --danger-line:var(--a-dng-line);
   }
 
   *{box-sizing:border-box; margin:0; padding:0;}
@@ -40,41 +41,36 @@
   }
 
   /* ── Page ────────────────────────────────────────────── */
-  .page{max-width:1060px; margin:0 auto; padding:0 20px 20px;}
-  .page-head{margin:26px 0 18px;}
-  .page-head h1{font-size:21px; font-weight:700; color:var(--ink); letter-spacing:-.01em; text-wrap:balance;}
-  .lede{margin-top:7px; font-size:13.5px; color:var(--muted); line-height:1.6; max-width:62ch;}
+  .page{max-width:1280px; margin:0 auto; padding:0 20px 20px;}
+  .page-head{margin:18px 0 12px;}
+  .page-head h1{font-size:20px; font-weight:700; color:var(--ink); letter-spacing:-.01em;}
+  .lede{margin-top:4px; font-size:13px; color:var(--muted); line-height:1.5;}
 
   /* ── Workspace: input | result ───────────────────────── */
-  .workspace{display:grid; grid-template-columns:minmax(0,500px) 1fr; background:var(--surface); border:1px solid var(--line); border-radius:var(--t-radius); overflow:hidden;}
+  .workspace{display:grid; grid-template-columns:minmax(0,560px) 1fr; background:var(--surface); border:1px solid var(--line); border-radius:var(--a-radius); overflow:hidden;}
   .panel{padding:22px 24px;}
   .panel-input{border-right:1px solid var(--line);}
   .panel-head{font-size:11px; font-weight:700; letter-spacing:.09em; color:var(--faint); padding-bottom:11px; border-bottom:1px solid var(--line); margin-bottom:18px;}
 
-  /* segmented control */
-  .segmented{display:inline-flex; padding:3px; background:#eceef2; border:1px solid #e0e3e9; border-radius:5px; gap:2px;}
-  .seg{appearance:none; border:1px solid transparent; background:transparent; padding:6px 17px; font:inherit; font-size:13px; font-weight:600; color:var(--muted); border-radius:3px; cursor:pointer; line-height:1.2; transition:color .12s, background .12s, border-color .12s;}
-  .seg:hover{color:var(--ink-2);}
-  .seg.on{background:var(--surface); border-color:#d9dde4; color:var(--ink);}
-  /* 최상위 탭(집합건물 / 토지): 밑줄형. 그 아래 하위 탭(주거용 | 비주거용)은 들여쓴 작은 묶음 */
-  .tabs-top{display:flex; gap:4px; border-bottom:2px solid #e0e3e9;}
-  .tab{appearance:none; border:none; background:transparent; padding:9px 16px 8px; margin-bottom:-2px; font:inherit; font-size:15px; font-weight:700; color:var(--muted); border-bottom:2px solid transparent; cursor:pointer; line-height:1.2; transition:color .12s, border-color .12s;}
-  .tab:hover{color:var(--ink-2);}
-  .tab.on{color:var(--ink); border-bottom-color:var(--accent);}
-  .tab-sub{font-size:12px; font-weight:500; color:var(--muted);}
-  .tabs-sub{display:flex; align-items:center; margin-top:12px;}
+  /* 최상위 탭(집합건물 / 토지) = 평가서 앱 탭(arap_app.css .ux-tabs/.ux-tab: 회색 알약, 켜진 탭 남색). 켜짐 표시는 .on(스크립트 그대로)
+     그 아래 주거용 | 비주거용 = 켜짐·꺼짐 고르기(arap_tool.css .t-seg: 켜짐 남색 채움, 꺼짐 흰 바탕·회색 테두리) */
+  .tabs-top{margin-bottom:0;}
+  .ux-tab.on,.ux-tab.on:hover{background:var(--a-pri); color:#fff;}
+  .tab-sub{font-size:11px; font-weight:500; margin-left:3px; opacity:.8;}
+  .tabs-sub{display:flex; align-items:center; margin-top:10px;}
+  .seg{line-height:1.2;}
   .tabs-sub.off{display:none;}
   .seg-note{margin-top:10px; font-size:12px; color:var(--muted);}
 
   /* fields */
   .fields{margin-top:20px;}
   .field-pair{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
-  .field-pair + .field-pair{margin-top:14px;}
+  .field-pair ~ .field-pair{margin-top:14px;}   /* 사이에 지역 표(rt-wrap)가 숨어 있어도 간격 유지 */
   /* 비주거용: 유형 + ① 시도 + ② 상권 한 줄 */
   .field-pair.tri{grid-template-columns:118px 1fr 1.5fr; gap:8px;}
   .field-pair.tri label{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .field label{display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:6px; letter-spacing:.005em;}
-  select, input[type=text]{width:100%; height:40px; padding:0 11px; font:inherit; font-size:14px; color:var(--ink); background:var(--surface); border:1px solid var(--line-strong); border-radius:4px; transition:border-color .12s, box-shadow .12s;}
+  select, input[type=text]{width:100%; height:40px; padding:0 11px; font:inherit; font-size:14px; color:var(--ink); background:var(--surface); border:1px solid var(--line-strong); border-radius:var(--a-radius); transition:border-color .12s, box-shadow .12s;}
   select{cursor:pointer;}
   /* 토지 지역 표 목록(지역1~지역3, 줄 클릭 선택) */
   .rt-head{display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;}
@@ -82,26 +78,27 @@
   .rt-head label{font-size:12px; font-weight:600; color:var(--muted); margin:0;}
   .rt-head input[type=text]{height:32px; font-size:13px; max-width:190px;}
   .rt-sel{font-size:12.5px; color:var(--ink-2);} .rt-sel b{color:var(--accent-ink);}
-  .rt-box{max-height:300px; overflow-y:auto; border:1px solid var(--line-strong); border-radius:4px; background:var(--surface);}
+  .rt-box{max-height:300px; overflow-y:auto; border:1px solid var(--line-strong); border-radius:var(--a-radius); background:var(--surface);}
   table.rt{width:100%; border-collapse:collapse; font-size:12.5px;}
-  .rt th{position:sticky; top:0; background:var(--bg); text-align:left; font-weight:600; color:var(--muted); padding:5px 8px; border-bottom:1px solid var(--line-strong);}
+  .rt th{position:sticky; top:0; background:var(--a-hdr); text-align:left; font-weight:600; color:var(--muted); padding:5px 8px; border-bottom:1px solid var(--line-strong);}
   .rt td{padding:4px 8px; border-bottom:1px solid var(--line); color:var(--ink);}
   .rt tbody tr{cursor:pointer;} .rt tbody tr:hover{background:var(--bg);}
-  .rt tbody tr.on{background:var(--t-accent-soft); font-weight:700;} .rt td.agg{color:var(--muted);} .rt td.msg{color:var(--faint); cursor:default;} .rt-note{color:var(--muted);}
-  select:disabled{cursor:not-allowed; color:#9aa1ab; background:#eceef1; border-color:var(--line);}
-  input::placeholder{color:#b3b9c2;}
+  .rt tbody tr.on{background:var(--a-acc-soft); font-weight:700;} .rt td.agg{color:var(--muted);} .rt td.msg{color:var(--faint); cursor:default;} .rt-note{color:var(--muted);}
+  select:disabled{cursor:not-allowed; color:var(--faint); background:var(--bg); border-color:var(--line);}
+  input::placeholder{color:var(--faint);}
   input:focus, select:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(37,99,235,.14);}
-  .field-hint{margin-top:11px; font-size:11.5px; color:var(--faint); line-height:1.5;}
+  .field-hint{margin-top:8px; font-size:12px; color:var(--faint); line-height:1.5;}
 
   /* action */
   .actions{display:flex; justify-content:flex-end; margin-top:22px;}
-  .btn-primary{height:40px; padding:0 22px; font:inherit; font-size:14px; font-weight:600; color:#fff; background:var(--accent); border:1px solid var(--accent); border-radius:4px; cursor:pointer; transition:background .12s, border-color .12s;}
-  .btn-primary:hover{background:var(--accent-strong); border-color:var(--accent-strong);}
-  .btn-primary:disabled{background:var(--line-strong); border-color:var(--line-strong); cursor:default;}
+  /* 버튼: 주요 = 파랑 채움 / 보조 = 흰 바탕·회색 테두리 (arap_tool.css .t-btn / .t-btn.s 와 같은 값) */
+  .btn-primary{height:40px; padding:0 22px; font:inherit; font-size:14px; font-weight:600; color:#fff; background:var(--accent); border:1px solid var(--accent); border-radius:var(--a-radius); cursor:pointer; box-shadow:0 1px 2px rgba(15,23,42,.06); transition:filter .12s;}
+  .btn-primary:hover{filter:brightness(.95);}
+  .btn-primary:disabled{background:#e2e8f0; border-color:#e2e8f0; color:var(--faint); box-shadow:none; filter:none; cursor:not-allowed;}
 
   /* error */
   .status{display:none; margin-top:12px; font-size:12.5px; color:var(--muted); line-height:1.5;}
-  .err{display:none; margin-top:16px; padding:10px 12px; font-size:12.5px; font-weight:500; color:var(--danger); background:var(--danger-bg); border:1px solid var(--danger-line); border-left:3px solid var(--danger); border-radius:4px; line-height:1.5;}
+  .err{display:none; margin-top:16px; padding:10px 12px; font-size:12.5px; font-weight:500; color:var(--danger); background:var(--danger-bg); border:1px solid var(--danger-line); border-left:3px solid var(--danger); border-radius:var(--a-radius); line-height:1.5;}
 
   /* ── Result pane ─────────────────────────────────────── */
   #out{display:none;}
@@ -113,11 +110,11 @@
   .formula{margin-top:17px;}
   .formula-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:9px;}
   .formula-label{font-size:12px; font-weight:600; color:var(--muted);}
-  .formula-text{width:100%; min-height:170px; padding:12px 13px; font:inherit; font-size:13px; line-height:1.75; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:4px; resize:vertical; font-variant-numeric:tabular-nums; white-space:pre-wrap; word-break:break-word;}
+  .formula-text{width:100%; min-height:170px; padding:12px 13px; font:inherit; font-size:13px; line-height:1.75; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:var(--a-radius); resize:vertical; font-variant-numeric:tabular-nums; white-space:pre-wrap; word-break:break-word;}
   .formula-text:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(37,99,235,.14);}
 
-  .btn-ghost{height:30px; padding:0 13px; font:inherit; font-size:12.5px; font-weight:600; color:var(--ink-2); background:var(--surface); border:1px solid var(--line-strong); border-radius:4px; cursor:pointer; transition:background .12s, border-color .12s, color .12s;}
-  .btn-ghost:hover{background:var(--bg); border-color:#c4c9d1;}
+  .btn-ghost{height:30px; padding:0 13px; font:inherit; font-size:12.5px; font-weight:600; color:var(--ink); background:#fff; border:1px solid var(--line-strong); border-radius:var(--a-radius); cursor:pointer; transition:background .12s;}
+  .btn-ghost:hover{background:var(--bg);}
 
   .empty{display:block; padding:26px 2px 8px; font-size:13px; color:var(--faint); line-height:1.65; max-width:36ch;}
 
@@ -140,9 +137,9 @@
   }
   @media (max-width:400px){
     .field-pair{grid-template-columns:1fr;}
-    .segmented{display:flex;}
+    .tabs-sub .t-seg{display:flex;}
     .tabs-top .tab{flex:1; text-align:center;}
-    .tabs-sub .segmented{flex:1;}
+    .tabs-sub .t-seg{flex:1;}
     .seg{flex:1; text-align:center;}
   }
   @media (prefers-reduced-motion:reduce){
@@ -162,7 +159,7 @@
 <main class="page">
   <div class="page-head">
     <h1>시점수정 계산</h1>
-    <p class="lede">한국부동산원 매매가격지수·자본수익률·지가변동률을 기준으로 거래시점에서 기준시점까지의 시점수정치를 산정합니다.</p>
+    <p class="lede">한국부동산원 매매가격지수·자본수익률·지가변동률로 거래시점 → 기준시점 시점수정치를 산정합니다.</p>
   </div>
 
   <section class="workspace">
@@ -170,12 +167,12 @@
     <div class="panel panel-input">
       <div class="panel-head">입력</div>
 
-      <div class="tabs-top" role="tablist" aria-label="물건 구분">
-        <button id="tab-bld" class="tab on" type="button">집합건물</button>
-        <button id="tab-land" class="tab" type="button">토지 <span class="tab-sub">(지가변동률)</span></button>
+      <div class="tabs-top ux-tabs" role="tablist" aria-label="물건 구분">
+        <button id="tab-bld" class="tab ux-tab on" type="button">집합건물</button>
+        <button id="tab-land" class="tab ux-tab" type="button">토지<span class="tab-sub">(지가변동률)</span></button>
       </div>
       <div class="tabs-sub" id="sub-bld" role="group" aria-label="집합건물 용도 구분">
-        <div class="segmented">
+        <div class="segmented t-seg">
           <button id="tab-res" class="seg on" type="button">주거용</button>
           <button id="tab-nr" class="seg" type="button">비주거용</button>
         </div>
@@ -215,7 +212,7 @@
             <input type="text" id="baseDate" data-date placeholder="YYYY.MM.DD">
           </div>
         </div>
-        <p class="field-hint">날짜 형식 · YYYY.MM.DD (20260501 처럼 숫자만 쳐도 됩니다)</p>
+        <p class="field-hint">20260501처럼 숫자만 쳐도 됩니다</p>
       </div>
 
       <div class="actions">
@@ -245,7 +242,7 @@
         </div>
       </div>
 
-      <div class="empty" id="empty">유형·지역과 거래·기준시점을 입력한 뒤 [시점수정치 계산]을 누르면 결과가 표시됩니다.</div>
+      <div class="empty" id="empty">입력 후 [시점수정치 계산]을 누르세요.</div>
     </div>
   </section>
 
