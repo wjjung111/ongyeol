@@ -79,15 +79,15 @@
   const ROWSEL = 'table[data-rowsel], [data-rowsel] table';
   let anchor = null, pending = null, bar = null, toastT = 0;
   const css = `${ROWSEL.split(', ').map(s => s + ' tbody tr').join(',')}{cursor:pointer}
-${ROWSEL.split(', ').map(s => s + ' tbody tr:hover>td').join(',')}{background:#f1f5f9}
+${ROWSEL.split(', ').map(s => s + ' tbody tr:hover>td').join(',')}{background:var(--a-bg,#f5f6f8)}
 ${ROWSEL.split(', ').map(s => s + ' tbody tr.rsel>td').join(',')}{background:#dbeafe!important}
-${ROWSEL.split(', ').map(s => s + ' tbody tr.rsel>td:first-child').join(',')}{box-shadow:inset 3px 0 0 #2563eb}
+${ROWSEL.split(', ').map(s => s + ' tbody tr.rsel>td:first-child').join(',')}{box-shadow:inset 3px 0 0 var(--a-acc,#2563eb)}
 #arapRowBar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:8px;background:#0f172a;color:#fff;border-radius:12px;padding:8px 10px 8px 16px;box-shadow:0 8px 28px rgba(15,23,42,.35);font-size:14px;white-space:nowrap}
 #arapRowBar[hidden]{display:none}
 #arapRowBar .n{font-weight:700;margin-right:4px}
-#arapRowBar button{font:inherit;font-size:13px;border-radius:8px;padding:7px 12px;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#0f172a}
-#arapRowBar button.p{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:700}
-#arapRowBar .k{font-size:11px;color:#94a3b8;margin-left:2px}`;
+#arapRowBar button{font:inherit;font-size:13px;font-weight:600;border-radius:6px;padding:7px 12px;cursor:pointer;border:1px solid var(--a-line2,#cbd5e1);background:#fff;color:var(--a-ink,#1e293b)}
+#arapRowBar button.p{background:var(--a-acc,#2563eb);border-color:var(--a-acc,#2563eb);color:#fff}
+#arapRowBar .k{font-size:11px;color:var(--a-faint,#94a3b8);margin-left:2px}`;
   function ensureBar() {
     if (bar) return bar;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);

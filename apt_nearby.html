@@ -13,35 +13,39 @@
 <title>인근 신축 실거래</title>
 <link rel="stylesheet" href="arap_tool.css">
 <style>
-  :root{--bg:var(--t-bg);--surface:var(--t-surface);--ink:var(--t-ink);--ink-2:var(--t-ink-2);--faint:var(--t-faint);
-    --line:var(--t-line);--line-strong:var(--t-line-strong);--accent:var(--t-accent);--accent-soft:var(--t-accent-soft);
-    --danger:#b42318;--danger-bg:#fdf2f1;--warn:#9a6700;--warn-bg:#fff8e6;}
+  /* 2026-12-07 평가서 앱(집건·토건)과 같은 규칙 — 색은 arap_app.css --a-* 만(글씨 회색 3·테두리 2), 버튼 주요/보조/삭제 */
+  :root{--bg:var(--a-bg);--surface:var(--a-card);--ink:var(--a-ink);--ink-2:var(--a-ink2);--faint:var(--a-faint);
+    --line:var(--a-line);--line-strong:var(--a-line2);--accent:var(--a-acc);--accent-soft:var(--a-acc-soft);
+    --danger:var(--a-dng);--danger-bg:#fef2f2;--warn:var(--a-warn);--warn-bg:var(--a-warn-soft);}
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:var(--bg);color:var(--ink);font-family:var(--t-font);font-size:14px;line-height:1.45;display:flex;flex-direction:column}
-  .page{max-width:1240px;width:100%;margin:0 auto;padding:18px 16px 40px}
-  h1{font-size:19px;font-weight:700;margin-bottom:4px}
-  h2{font-size:14px;font-weight:700;margin-bottom:8px}
+  .page{max-width:1280px;width:100%;margin:0 auto;padding:18px 20px 40px}
+  h1{font-size:20px;font-weight:700;color:var(--ink);margin-bottom:4px}
+  h2{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:8px}
   h2 .hint{font-weight:400;margin-left:4px}
   .lede{color:var(--ink-2);font-size:13px;margin-bottom:12px}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--t-radius);padding:14px 16px;margin-bottom:12px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--a-radius);padding:14px 16px;margin-bottom:12px}
   .grid{display:grid;grid-template-columns:3fr .8fr .8fr .8fr .8fr .8fr 1.1fr auto;gap:8px;align-items:end}
   @media (max-width:900px){.grid{grid-template-columns:1fr 1fr}.grid .addr{grid-column:1/-1}}
   label{display:block;font-size:12px;color:var(--ink-2);margin-bottom:3px}
-  input,select{width:100%;border:1px solid var(--line-strong);border-radius:7px;padding:8px 10px;font:inherit;color:var(--ink);background:#fff}
-  input:focus,select:focus{outline:2px solid #bfdbfe;border-color:var(--accent)}
+  input,select{width:100%;border:1px solid var(--line-strong);border-radius:var(--a-radius);padding:8px 10px;font:inherit;color:var(--ink);background:#fff}
+  input::placeholder{color:var(--faint)}
+  input:focus,select:focus{outline:2px solid var(--a-acc-line);border-color:var(--accent)}
   input[type=checkbox]{width:auto}
-  button{border:1px solid var(--line-strong);background:#fff;border-radius:7px;padding:8px 14px;font:inherit;cursor:pointer;color:var(--ink)}
-  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;padding:9px 22px}
-  button.primary:hover{background:var(--t-accent-strong)}
+  /* 버튼: 기본 = 보조(흰 바탕·회색 테두리), .primary = 주요(파랑 채움) — arap_tool.css .t-btn과 같은 값 */
+  button{border:1px solid var(--line-strong);background:#fff;border-radius:var(--a-radius);padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
+  button:hover{background:var(--bg)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;padding:9px 22px;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+  button.primary:hover{background:var(--accent);filter:brightness(.95)}
   button:disabled{opacity:.55;cursor:default}
   .row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
   .row label{margin:0;font-size:13px;color:var(--ink)}
   .hint{font-size:12px;color:var(--ink-2)}
-  .msg{padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:13px}
-  .msg.err{background:var(--danger-bg);color:var(--danger);border:1px solid #f1c9c4}
-  .msg.warn{background:var(--warn-bg);color:var(--warn);border:1px solid #f0dca8}
+  .msg{padding:10px 12px;border-radius:var(--a-radius);margin-bottom:12px;font-size:13px}
+  .msg.err{background:var(--danger-bg);color:var(--danger);border:1px solid var(--a-dng-line)}
+  .msg.warn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--a-desk-line)}
   .big{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
-  .big .b{background:var(--surface);border:1px solid var(--line);border-radius:var(--t-radius);padding:14px 16px}
+  .big .b{background:var(--surface);border:1px solid var(--line);border-radius:var(--a-radius);padding:14px 16px}
   .big .b.mid{border:2px solid var(--accent);background:var(--accent-soft)}
   .big .k{font-size:13px;color:var(--ink-2)}
   .big .v{font-size:26px;font-weight:800;letter-spacing:-.5px;margin-top:2px}
@@ -49,20 +53,20 @@
   .tbl{overflow:auto}
   table{width:100%;border-collapse:collapse;font-size:13px}
   th,td{border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
-  th{background:#f8fafc;color:var(--ink-2);font-weight:600;text-align:center}
+  th{background:var(--a-hdr);color:var(--ink-2);font-weight:600;text-align:center}
   td.n{text-align:right;font-variant-numeric:tabular-nums}
   td.c{text-align:center}
   tr.off>td{color:var(--faint)}
   tr.cx{cursor:pointer}
-  tr.cx:hover>td{background:#f8fafc}
-  tr.tr>td{background:#f8fafc;font-size:12px;padding:4px 8px}
+  tr.cx:hover>td{background:var(--bg)}
+  tr.tr>td{background:var(--bg);font-size:12px;padding:4px 8px}
   tr.tr.x>td{color:var(--faint);text-decoration:line-through}
-  .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#eef0f3;color:var(--ink-2);margin-left:4px}
+  .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:var(--a-hdr);color:var(--ink-2);margin-left:4px}
   .tag.big3{background:var(--accent-soft);color:var(--t-accent-ink)}
   .tag.small{background:var(--warn-bg);color:var(--warn)}
   .tag.bad{background:var(--danger-bg);color:var(--danger)}
-  .tag.own{background:var(--t-bar);color:#fff;margin-left:0}
-  #ownBox{border:2px solid var(--t-bar)}
+  .tag.own{background:var(--a-pri);color:#fff;margin-left:0}
+  #ownBox{border:2px solid var(--a-pri)}
   #ownBox b{font-size:16px}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .ipj{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
@@ -74,14 +78,14 @@
   th[data-sk]:hover{color:var(--ink)}
   th .ar{display:inline-block;width:1em;color:var(--accent);font-size:11px}
   tr.cx.sel>td{background:var(--accent-soft)}
-  /* 지도 핀 — m41z7ewj.html 주변 유사 단지와 같은 모양 */
-  #nMap{position:relative;height:520px;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;background:#eef1f5}
+  /* 지도 핀 — m41z7ewj.html 주변 유사 단지와 같은 모양(핀 색은 거래가 뜻 — 그대로) */
+  #nMap{position:relative;height:520px;border:1px solid var(--line-strong);border-radius:var(--a-radius);overflow:hidden;background:var(--bg)}
   @media (max-width:900px){#nMap{height:380px}}
   .npin{position:relative;width:0;height:0;cursor:pointer}
   .npin .dot{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
   .npin .lab{position:absolute;left:13px;top:-17px;background:#fff;border:1.5px solid;border-radius:5px;padding:2px 8px 3px;white-space:nowrap;font-size:12px;line-height:1.3;box-shadow:0 1px 3px rgba(0,0,0,.2)}
-  .npin .lab b{display:block;font-weight:800;color:#0f172a}
-  .npin .lab span{font-weight:500;color:#334155}
+  .npin .lab b{display:block;font-weight:800;color:var(--ink)}
+  .npin .lab span{font-weight:500;color:var(--ink)}
   .npin.off .lab{opacity:.65}
   .npin.subj{cursor:default}
   .npin.subj .dot{width:auto;height:auto;border:0;box-shadow:none;background:none!important;left:-13px;top:-17px;font-size:26px;line-height:1;color:#0f172a;text-shadow:0 0 3px #fff,0 0 3px #fff}
@@ -138,15 +142,15 @@
     <div class="big" id="big"></div>
 
     <div class="card">
-      <h2>지도<span class="hint">★ 본건, 점선 = 조회 반경. 핀 색 = 단지 중위 거래가(낮음 연파랑 → 높음 진남색), 회색 = 집계에서 뺀 단지. 핀을 누르면 아래 단지 목록에서 거래 내역이 열려요</span></h2>
+      <h2>지도<span class="hint">★ 본건 · 점선 = 조회 반경 · 핀 색 = 단지 중위 거래가(연파랑 낮음 → 진남색 높음), 회색 = 뺀 단지 · 핀을 누르면 거래 내역</span></h2>
       <div id="nMap"></div>
     </div>
 
     <div class="two">
       <div class="card"><h2>단지 규모별</h2><div class="tbl"><table id="byScale"></table></div>
-        <div class="hint" style="margin-top:6px">대단지 300세대 이상, 중규모 100~299세대, 소규모 100세대 미만. 본건 규모와 같은 줄을 보세요.</div></div>
+        <div class="hint" style="margin-top:6px">대단지 300세대 이상, 중규모 100~299세대, 소규모 100세대 미만</div></div>
       <div class="card"><h2>층 구간별</h2><div class="tbl"><table id="byFloor"></table></div>
-        <div class="hint" style="margin-top:6px">단지가 섞인 값이고 기간 내 시세 변동은 보정하지 않았어요.</div></div>
+        <div class="hint" style="margin-top:6px">단지가 섞인 값, 기간 내 시세 변동 보정 없음</div></div>
     </div>
 
     <div class="card">
@@ -160,12 +164,12 @@
     </div>
 
     <div class="card">
-      <h2>단지 목록<span class="hint">거리순. 제목을 누르면 정렬(다시 누르면 반대로). 체크를 풀면 집계에서 빠짐. 줄을 누르면 거래 내역</span></h2>
+      <h2>단지 목록<span class="hint">거리순 · 제목을 누르면 정렬 · 체크를 풀면 집계 제외 · 줄을 누르면 거래 내역</span></h2>
       <div class="tbl"><table id="list"></table></div>
     </div>
 
     <div class="card">
-      <h2>실거래 목록<span class="hint">위 최저, 중위, 최고의 근거 거래(건수가 짝수면 중위 = 가운데 두 건 평균). 처음엔 거래가 낮은 순. 제목을 누르면 정렬. 체크를 풀면 그 거래만 집계에서 빠짐</span></h2>
+      <h2>실거래 목록<span class="hint">최저·중위·최고의 근거 거래(짝수면 중위 = 가운데 두 건 평균) · 제목을 누르면 정렬 · 체크를 풀면 집계 제외</span></h2>
       <div class="row" style="margin-bottom:8px">
         <label><input type="checkbox" id="showOff"> 집계에서 빠진 거래도 보기 (직거래, 해제, 뺀 단지)</label>
         <span class="hint" id="trCnt"></span>
@@ -433,7 +437,7 @@ function render(){
 
   const own = N.stat(R.complexes.filter(c => c.own).flatMap(c => c.trades.filter(tradeOk).map(t => t.price)));
   $('ownBox').classList.toggle('hidden', !own.n);
-  if (own.n) { const x = ipjOf(own.mid); $('ownBox').innerHTML = `<span class="tag own">본건 단지</span> 같은 단지 거래 ${own.n}건: 최저 <b>${eok(own.min)}억</b> / 중위 <b>${eok(own.mid)}억</b> / 최고 <b>${eok(own.max)}억</b>${x != null ? ' (입주권 환산 중위 ' + eok(x) + '억)' : ''}<div class="hint" style="margin-top:4px">본건 단지 거래가 있으면 이 값이 우선이고, 아래 주변 단지 집계는 참고용입니다.</div>`; }
+  if (own.n) { const x = ipjOf(own.mid); $('ownBox').innerHTML = `<span class="tag own">본건 단지</span> 같은 단지 거래 ${own.n}건: 최저 <b>${eok(own.min)}억</b> / 중위 <b>${eok(own.mid)}억</b> / 최고 <b>${eok(own.max)}억</b>${x != null ? ' (입주권 환산 중위 ' + eok(x) + '억)' : ''}<div class="hint" style="margin-top:4px">본건 단지 거래가 우선, 아래 주변 단지 집계는 참고</div>`; }
 
   const GH = [['i', '구분'], ['nc', '단지 수'], ['n', '건수'], ['min', '최저'], ['mid', '중위'], ['max', '최고']];
   const grpRows = (id, names, fn) => sortBy(id, names.map((nm, i) => { const l = u.filter(x => fn(x) === nm), s = st(l); return s.n ? {i, nm, nc: nCx(l), n: s.n, min: s.min, mid: s.mid, max: s.max} : null; }).filter(Boolean))
