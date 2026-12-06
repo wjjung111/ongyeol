@@ -25,13 +25,17 @@ function dongAddr(){
 }
 // 「2) 거래사례의 선정 및 그 이유」 앞부분 — 도시지역은 기준시점부터 3년, 도시지역 밖(관리·농림·자연환경보전)은 5년 이내 사례(2026-12-02 사용자 요청).
 // 본건 필지 용도지역으로 정한다. 비었거나 모르면 종전처럼 도시지역 3년.
-function tradeScopeText(zones){
+function tradeScopeText(zones,tradeDate,baseDate){
   if(!zones){var ps=typeof landParcels==='function'?landParcels():(typeof LANDS!=='undefined'?LANDS:[]);zones=ps.map(function(L){return String((L&&L['용도지역'])||'');});}
   var z=zones.join(' '),urban=/주거|상업|공업|녹지/.test(z),k=[];
   if(/관리/.test(z))k.push('관리지역');if(/농림/.test(z))k.push('농림지역');if(/자연환경/.test(z))k.push('자연환경보전지역');
-  if(!k.length)return '도시지역 내 토지로서 기준시점으로부터 3년 이내의';
+  // 선정한 거래사례가 그 기간을 넘겼으면(실무기준 [610-1.5.3.1] 특별한 사유) 「… N년 이내의 적정한 거래사례가 없어 N년을 초과한」(2026-12-06 사용자 요청).
+  function dn(s){var m=String(s==null?'':s).match(/(\d{4})\s*[.\-\/]?\s*(\d{1,2})\s*[.\-\/]?\s*(\d{1,2})/);return m?(+m[1])*10000+(+m[2])*100+(+m[3]):null;}
+  function scope(head,n){var t=dn(tradeDate),b=dn(baseDate),s=head+' 기준시점으로부터 '+n+'년 이내의';
+    return t!=null&&b!=null&&t<b-n*10000?s+' 적정한 거래사례가 없어 '+n+'년을 초과한':s;}
+  if(!k.length)return scope('도시지역 내 토지로서',3);
   var name=urban?'도시지역 외 토지를 포함하는 토지로서':k.length===1?k[0]+' 내 토지로서':'도시지역 외 토지로서';
-  return name+' 기준시점으로부터 5년 이내의';
+  return scope(name,5);
 }
 function factors(prefix,values){
   var m={};['가로','접근','환경','획지','행정','기타'].forEach(function(k,i){m[prefix+'_'+k]=fixed(num(values[i]),2);});return m;
@@ -335,7 +339,7 @@ function opinionData(){
     '그밖_시점설명':(tm?timeMetaLabel(tm):'')+') : '+fixed(etc.time,5),
     // 「2) 거래사례의 선정 및 그 이유」 문장 — '#2'만 적으면 무엇의 2번인지 안 보여서
     // 아래 표 머리(거래사례#1·#2·#3)와 같은 말로 '거래사례#2'로 내보낸다(2026-09-22 요청).
-    '거래_선정범위':tradeScopeText(),
+    '거래_선정범위':tradeScopeText(null,selected.date,val('base_gijun')),
     '거래_채택기호':TRADES[GA.idx]?'거래사례#'+tNo(GA.idx):'','거래_시점설명':timeMetaLabel(selected.timeMeta)||'('+docDot(selected.date)+'~'+docDot(val('base_gijun'))+')',
     '거래_시점률':gt.time==null?'':fixed((gt.time-1)*100,3)+'%','거래_시점':fixed(gt.time,5),
     '공시_시산가액':money(gs.total),'거래_시산가액':money(ga.total),'토지감정평가액':money(window.LAND_FINAL),
