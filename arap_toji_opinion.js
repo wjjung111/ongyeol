@@ -182,6 +182,26 @@ function markAgedCol(table,n){
 }
 // 거래사례 표 아래 한 줄 메모 문단 — 양식의 '[출처 : …]' 줄을 복제해 글자모양을 빌리고,
 // 문단모양은 본문 줄(왼쪽부터 시작하는 산문)에서 가져온다.
+function bldNoteText(){var s=window.BLD_STATE;return text(s&&s._note).trim();}
+// 건물 「2) 보정단가」 문단(부대설비 보정단가 문장) 아래에 화면에서 적은 보완 문구를 줄마다 한 문단으로 붙인다.
+// 그 문단을 복제해 글자 모양·문단 모양을 그대로 쓴다. 문단을 못 찾으면(양식이 바뀜) 아무것도 하지 않는다.
+function insertBldNote(doc,note){
+  if(!note)return;
+  var at=children(doc.documentElement,'p').find(function(p){return !descendants(p,'tbl').length&&p.textContent.indexOf('부대설비 보정단가')>=0;});
+  if(!at)return;
+  var src=at;
+  note.split(/\r?\n/).forEach(function(line){
+    line=line.trim();if(!line)return;
+    var p=src.cloneNode(true);
+    children(p,'run').slice(1).forEach(function(r){r.remove();});
+    var run=children(p,'run')[0];if(!run)return;
+    var ts=descendants(run,'t');
+    if(ts.length)ts.forEach(function(t,i){t.textContent=i?'':line;});
+    else{var t=doc.createElementNS(HP,'hp:t');t.textContent=line;run.appendChild(t);}
+    p.setAttribute('pageBreak','0');p.setAttribute('columnBreak','0');
+    clearLines(p);at.parentNode.insertBefore(p,at.nextSibling);at=p;
+  });
+}
 function makeNoteP(doc,note){
   var ps=children(doc.documentElement,'p');
   var src=ps.find(function(p){return p.textContent.indexOf('[출처 :')>=0;});
@@ -299,7 +319,7 @@ function bldOnlyData(br){
   };
   return {global:m,detail:m,parcels:[],subject:[],landGroup:false,landOnly:false,bldOnly:true,bldRoad:bldRoad(),standards:[],
     buildings:buildingMaps(br.rows||[]),appraisals:[],floors:(br.rows||[]).filter(function(r){return !r.out;}).map(floorMap),newCosts:newCostMaps(),trades:[],
-    tradeNote:'',observed:!!br.observed,
+    tradeNote:'',observed:!!br.observed,bldNote:bldNoteText(),
     etcItems:Array.isArray(window.ETC_ITEMS)?window.ETC_ITEMS.map(function(s){return {text:text(s).trim(),user:typeof etcIsUser==='function'&&etcIsUser(s)};}).filter(function(x){return x.text;}):null};
 }
 function newCostMaps(){
@@ -513,6 +533,8 @@ function opinionData(){
     tradeNote:text(val('g_tradeNote')).trim(),
     // 건물 관찰감가 체크 — 켜면 산출개요에 관찰감가 문장 + 잔가율 표에 실제·유효경과연수 두 열
     observed:!!br.observed,
+    // 건물 재조달원가 보완 문구 — 「2) 보정단가」 문단 아래에 줄마다 한 문단
+    bldNote:bldNoteText(),
     // 그 밖의 사항(6항) — 첫 탭 목록. 화면이 없으면(null) 양식 문단을 그대로 둔다. 빈 항목은 뺀다.
     // user = 양식 기본 문구가 아닌 것(끼워 넣었거나 고친 것) → 한글에서 빨간 글씨로 나가 검토하기 쉽게
     etcItems:Array.isArray(window.ETC_ITEMS)?window.ETC_ITEMS.map(function(s){return {text:text(s).trim(),user:typeof etcIsUser==='function'&&etcIsUser(s)};}).filter(function(x){return x.text;}):null};
@@ -985,6 +1007,7 @@ function opinionXml(xml,data){
   }
   var tables=descendants(doc,'tbl');
   tables.filter(function(t){return hasToken(t,'그밖개별_가로');}).forEach(function(t){factorCols(t,data.etcDaegu,0);});   // 그 밖의 요인 개별요인 표 — 비교표준지 지대의 조건만
+  insertBldNote(doc,data.bldNote);
   // 산출개요의 관찰감가 문장 — 체크 안 했으면 문단째 뺀다
   if(!data.observed)children(doc.documentElement,'p').forEach(function(p){
     if(!descendants(p,'tbl').length&&p.textContent.indexOf('관찰감가법을 병용')>=0)p.remove();});
