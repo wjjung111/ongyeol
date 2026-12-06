@@ -211,7 +211,7 @@ const KAKAO=`window.kakao={maps:{load:function(cb){cb();},LatLng:function(y,x){t
     // 7-0) 동 칸(국토부 aptDong, 층 왼쪽): 신고된 거래만 「10동」, 나머지 빈칸
     const dongs=await page.$$eval('#tbody tr',rs=>rs.map(r=>r.children[2].textContent.trim()));
     assert.ok(dongs.includes('10동'),dongs.join('|'));assert.ok(dongs.includes(''),'동 없는 거래는 빈칸');
-    assert.equal(await page.textContent('#mainTbl th[data-k=dong]').then(t=>t.replace(/[▲▼]/g,'').trim()),'동');
+    assert.equal(await page.$eval('#mainTbl th[data-k=dong]',th=>{const c=th.cloneNode(true);c.querySelectorAll('.ar,select').forEach(e=>e.remove());return c.textContent.trim();}),'동'); // 제목 아래 드롭다운(2026-12-06)은 빼고
     // 7-2) 줄 선택(2판): 줄 누르면 선택, Shift+누르기 범위 → 아래 막대 「📋 복사」 = 제목 줄 + 고른 줄
     await page.evaluate(()=>{window.__clip={};const o=DataTransfer.prototype.setData;DataTransfer.prototype.setData=function(k,v){window.__clip[k]=v;return o.call(this,k,v);};});
     assert.ok(await page.isHidden('#arapRowBar').catch(()=>true),'고르기 전엔 막대 없음');
