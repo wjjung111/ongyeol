@@ -59,7 +59,21 @@ h1{font:400 clamp(28px,4.4vw,44px)/1.05 "Black Han Sans",sans-serif;margin:0}
 .guess input{flex:1;width:100%;border:0;background:transparent;color:var(--ink);font:400 clamp(34px,5vw,46px)/1.2 "Black Han Sans",sans-serif;outline:none;padding:4px 0}
 .guess span{font:400 28px "Black Han Sans",sans-serif}
 .guess:focus-within{outline:3px solid color-mix(in srgb,var(--seal) 55%,transparent);outline-offset:2px}
-.nudge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.nudge{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.slide{margin:12px 0 2px}
+.slide input{width:100%;height:44px;margin:0;accent-color:var(--seal);cursor:pointer}
+.rlab{display:flex;justify-content:space-between;font-size:14px;color:var(--sub);font-weight:600}
+.rlab b{color:var(--ink)}
+.nav{display:flex;align-items:center;gap:8px}
+.nav .btn{min-height:38px;font-size:14px;padding:0 12px}
+.nav span{flex:1;text-align:center;font-size:14px;color:var(--sub);font-weight:600}
+.nav .btn:disabled{opacity:.35;cursor:default}
+.unit{color:var(--sub);font-weight:600;font-size:15px;margin-top:2px}
+.unit b{color:var(--ink)}
+.review{background:var(--panel);border-radius:10px;padding:6px 10px;font-size:14px;color:var(--sub);font-weight:600}
+#tb tr{cursor:pointer}
+#tb tr:hover td{background:var(--panel)}
+.dots i.k{cursor:pointer}
 .btn{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 16px "IBM Plex Sans KR",sans-serif;cursor:pointer;padding:0 12px}
 .btn:hover{border-color:var(--sub)}
 .btn:focus-visible,.chips button:focus-visible,.chips select:focus-visible{outline:3px solid var(--seal);outline-offset:2px}
@@ -96,7 +110,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .empty{padding:28px;border:1px dashed var(--line);border-radius:18px;text-align:center;color:var(--sub)}
 [hidden]{display:none!important}
 @media(max-width:800px){.card{grid-template-columns:minmax(0,1fr)}.left{border-right:0;border-bottom:1px solid var(--line)}#mapBox{height:280px}.right{padding:18px 16px 20px}.about{padding:14px 16px 16px}}
-@media(max-width:600px){.wrap{padding-top:14px}.ctl{grid-template-columns:minmax(0,1fr)}.chips button{min-height:38px;padding:0 11px;font-size:13px}.src{font-size:13px}.spec dd{font-size:15px}table{font-size:13px}th,td{padding:6px 5px}.stamp{width:92px;height:92px}.nudge .btn{font-size:15px;padding:0 4px}.name{font-size:28px}}
+@media(max-width:600px){.wrap{padding-top:14px}.ctl{grid-template-columns:minmax(0,1fr)}.chips button{min-height:38px;padding:0 11px;font-size:13px}.src{font-size:13px}.spec dd{font-size:15px}table{font-size:13px}th,td{padding:6px 5px}.stamp{width:92px;height:92px}.nudge{grid-template-columns:repeat(3,minmax(0,1fr))}.nudge .btn{font-size:15px;padding:0 4px}.name{font-size:28px}}
 </style>
 </head>
 <body>
@@ -134,15 +148,19 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       </div>
     </div>
     <div class="right">
+      <div class="nav"><button class="btn" id="prev">◀ 이전 문제</button><span id="navl"></span><button class="btn" id="fwd">다음 ▶</button></div>
+      <div class="review" id="rev" hidden></div>
       <div>
         <p class="qhead" id="qh"></p>
         <p class="qsub" id="qs"></p>
       </div>
       <div id="askBox">
-        <label class="guess" for="g"><input id="g" inputmode="decimal" autocomplete="off" placeholder="예: 28.5"><span>억</span></label>
+        <label class="guess" for="g"><input id="g" inputmode="decimal" autocomplete="off" placeholder="억 단위"><span>억</span></label>
+        <div class="slide"><input type="range" id="rg" step="1" aria-label="가격 슬라이더(억)"></div>
+        <div class="rlab"><span>최소 <b id="rmin"></b></span><span>최대 <b id="rmax"></b></span></div>
         <p class="err" id="er"></p>
         <div class="nudge">
-          <button class="btn" data-d="-1">−1억</button><button class="btn" data-d="-0.1">−0.1</button><button class="btn" data-d="0.1">+0.1</button><button class="btn" data-d="1">+1억</button>
+          <button class="btn" data-d="-10">−10억</button><button class="btn" data-d="-5">−5억</button><button class="btn" data-d="-1">−1억</button><button class="btn" data-d="1">+1억</button><button class="btn" data-d="5">+5억</button><button class="btn" data-d="10">+10억</button>
         </div>
         <p class="hint" id="hintTxt" hidden style="margin-top:10px"></p>
         <div class="row" style="margin-top:10px">
@@ -156,6 +174,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
           <div>
             <div class="lab">기간 평균 실거래가</div>
             <div class="real" id="real"></div>
+            <div class="unit" id="unit"></div>
             <div class="mine" id="mine"></div>
             <div class="pts" id="pts"></div>
           </div>
@@ -175,6 +194,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <div class="mine" id="best"></div>
     </div>
     <div class="scroll"><table><thead><tr><th>단지</th><th>평형</th><th>거래</th><th>내 감정</th><th>평균</th><th>오차</th><th>점수</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <p class="lab" style="margin:0">줄을 누르면 그 문제를 다시 볼 수 있어요.</p>
     <div class="row"><button class="btn go" id="again">한 판 더</button><button class="btn" id="copy">결과 복사</button></div>
   </section>
 
@@ -209,9 +229,16 @@ function pick(mode,ps,pe){
 function newGame(mode,per){
   per=per||(S?{ps:S.ps,pe:S.pe,pk:S.pk}:setPreset(6));
   const o=pick(mode,per.ps,per.pe);
-  S={mode,...per,order:o||[],i:0,ans:[],hint:false,phase:o?'ask':'none'};render();
+  S={mode,...per,order:o||[],i:0,ans:[],rng:[],cv:null,view:null,hint:false,phase:o?'ask':'none'};render();
 }
-const cur=()=>S.order[S.i];
+const vi=()=>S.view==null?S.i:S.view;
+const cur=()=>S.order[vi()];
+const reviewing=()=>S.view!=null&&(S.view!==S.i||S.phase==='end');
+function rngOf(i){
+  if(!S.rng)S.rng=[];
+  if(!S.rng[i]){const q=S.order[i],av=avg(trades(q.ci,q.k))/10000;let lo=Math.max(1,Math.floor(av*(.5+Math.random()*.35))),hi=Math.ceil(av*(1.15+Math.random()*.55));if(hi-lo<4)hi=lo+4;S.rng[i]={lo,hi}}
+  return S.rng[i];
+}
 function trades(ci,k){return D.cx[ci].t[k].x.filter(z=>{const m=mi(z[0]);return m>=S.ps&&m<=S.pe})}
 const avg=a=>a.reduce((s,z)=>s+z[1],0)/a.length;
 function grade(e){return e<=.03?'적정':e<=.07?'근접':e<=.15?'보정 필요':'재감정'}
@@ -223,16 +250,17 @@ const MAPV=window.ArapMap?ArapMap.create({box:'mapBox',status:'mapStatus',baseSe
 let shown=-1;
 function showMap(ci){
   if(!MAPV||ci===shown)return;shown=ci;
-  const C=D.cx[ci];C._o=C._o||{};
-  const it={o:C._o,kind:'본건',label:C.n,color:'#d42a20',loc:`서울특별시 ${C.g} ${C.d} ${C.jb}`,region:'',pick:true,poly:true};
-  MAPV.open([it]).then(()=>{const z=MAPV.zoom();if(z)MAPV.zoomTo(Math.max(15,Math.min(16,z-1)))});
+  const C=D.cx[ci],loc=`서울특별시 ${C.g} ${C.d} ${C.jb}`;
+  C._o=C._o||(C.xy?{_xy:{x:C.xy[0],y:C.xy[1],q:ArapMap.query(loc,''),addr:loc}}:{});
+  const it={o:C._o,kind:'본건',label:C.n,color:'#d42a20',loc,region:'',pick:true,poly:true};
+  MAPV.open([it]).then(()=>{const z=MAPV.zoom();if(z)MAPV.zoomTo(Math.max(15.5,Math.min(16.75,z-.25)))});
 }
 $('mapBaseSel').addEventListener('change',()=>MAPV&&MAPV.setBase());
 const csv=$('csv');
 function drawChart(){
-  if(!S||S.phase!=='res')return;
+  if(!S||!S.order.length||!S.ans[vi()]||(S.phase==='ask'&&!reviewing()))return;
   const W=csv.clientWidth,H=csv.clientHeight;if(!W||!H)return;
-  const q=cur(),x=trades(q.ci,q.k),a=S.ans[S.i],av=avg(x);
+  const q=cur(),x=trades(q.ci,q.k),a=S.ans[vi()],av=avg(x);
   const ps=[...x.map(z=>z[1]),a.g,av],lo=Math.min(...ps)*.96,hi=Math.max(...ps)*1.04;
   const L=46,R=W<520?70:96,T=14,B=26,X=d=>{const m=mi(d)+(d%100-1)/31;return L+(m-S.ps)/(S.pe-S.ps+1)*(W-L-R)},Y=p=>T+(hi-p)/(hi-lo)*(H-T-B);
   const step=[.5,1,2,5,10,20,50].map(v=>v*10000).find(v=>(hi-lo)/v<=4)||100000;
@@ -249,7 +277,7 @@ function drawChart(){
 const ro2=new ResizeObserver(drawChart);ro2.observe(csv);
 
 function dots(){
-  $('dots').innerHTML=Array.from({length:N},(_,k)=>{const a=S.ans[k];let c='';if(a)c=a.e<=.07?'g':a.e<=.15?'c':'b';else if(k===S.i&&S.phase!=='end')c='d';return `<i class="${c}"></i>`}).join('');
+  $('dots').innerHTML=Array.from({length:N},(_,k)=>{const a=S.ans[k];let c='';if(a)c=(a.e<=.07?'g':a.e<=.15?'c':'b')+' k';else if(k===S.i&&S.phase!=='end')c='d';return `<i class="${c}" data-k="${k}"${a?' title="'+(k+1)+'번 문제 다시 보기"':''}></i>`}).join('');
   $('sc').textContent=total();
 }
 function controls(){
@@ -261,10 +289,15 @@ function render(){
   controls();dots();
   $('none').hidden=S.phase!=='none';
   if(S.phase==='none'){$('play').hidden=true;$('end').hidden=true;return}
-  if(S.phase==='end'){showEnd();return}
+  if(S.phase==='end'&&S.view==null){showEnd();return}
   $('play').hidden=false;$('end').hidden=true;
   const q=cur(),C=D.cx[q.ci],I=C.i,T=C.t[q.k],x=trades(q.ci,q.k);
-  $('loc').textContent=`${C.g} ${C.d} ${C.jb} · ${S.i+1}번째 단지`;
+  $('loc').textContent=`${C.g} ${C.d} ${C.jb} · ${vi()+1}번째 단지`;
+  const top=S.phase==='end'?N-1:S.i;
+  $('prev').disabled=vi()<=0;$('fwd').disabled=vi()>=top;
+  $('navl').textContent=`${vi()+1} / ${N}`;
+  $('rev').hidden=!reviewing();
+  if(reviewing())$('rev').textContent=S.phase==='end'?'지난 문제를 보는 중이에요.':`지난 문제를 보는 중이에요. 지금은 ${S.i+1}번 문제예요.`;
   $('nm').textContent=C.n;
   const dash='—';
   const sp=[['사용승인일',I.apr||(I.by?`${I.by}년 <small>(실거래 신고)</small>`:dash)],['세대수',I.hh?`${num(I.hh)}세대`:dash],['동수',I.dong?`${I.dong}개 동`:dash],['최고층',I.maxf?`${I.maxf}층`:dash],['용적률',I.vl?`${I.vl}%`:dash],['주차',I.pk&&I.hh?`${num(I.pk)}대 <small>(세대당 ${(I.pk/I.hh).toFixed(2)})</small>`:dash],['대지면적',I.plat?`${num(I.plat)}㎡`:dash],['연면적',I.tot?`${num(I.tot)}㎡`:dash]];
@@ -273,10 +306,14 @@ function render(){
   const ar=T.lo===T.hi?`${T.lo}㎡`:`${T.lo}~${T.hi}㎡`;
   $('qh').textContent=`전용 ${q.k}㎡대, ${mlab(S.ps)}~${mlab(S.pe)} 평균은?`;
   $('qs').innerHTML=`전용 ${esc(ar)} (약 ${(q.k/3.3058).toFixed(1)}평) · 이 기간 거래 <b>${x.length}건</b>`;
-  const asking=S.phase==='ask';
+  const asking=S.phase==='ask'&&!reviewing();
   $('askBox').hidden=!asking;$('resBox').hidden=asking;
   if(asking){
     $('er').textContent='';
+    const R=rngOf(S.i);
+    if(S.cv==null)S.cv=R.lo;
+    $('rg').min=R.lo;$('rg').max=R.hi;$('rg').value=S.cv;$('g').value=S.cv;
+    $('rmin').textContent=R.lo+'억';$('rmax').textContent=R.hi+'억';
     const h=hintOf(q);
     $('hintBtn').hidden=!h||S.hint;$('hintTxt').hidden=!S.hint;
     if(S.hint&&h)$('hintTxt').textContent=`같은 단지 전용 ${h.k}㎡대, 같은 기간 ${h.n}건 평균 → ${eok(h.v)}`;
@@ -289,27 +326,29 @@ function hintOf(q){
   return best;
 }
 function showRes(){
-  const q=cur(),a=S.ans[S.i],x=trades(q.ci,q.k),av=avg(x),gt=grade(a.e);
+  const q=cur(),a=S.ans[vi()],x=trades(q.ci,q.k),av=avg(x),gt=grade(a.e),T=D.cx[q.ci].t[q.k],ar=(T.lo+T.hi)/2;
   const sz=gt.length>3?19:gt.length>2?24:30;
   $('stamp').innerHTML=`<circle cx="60" cy="60" r="54" stroke-width="5"/><circle cx="60" cy="60" r="46" stroke-width="2"/><text x="60" y="${60+sz*.36}" font-size="${sz}">${gt}</text><text x="60" y="30" font-size="11">온결 감정</text><text x="60" y="100" font-size="13">${Math.round(a.e*1000)/10}%</text>`;
   $('real').textContent=eok(av);
+  $('unit').innerHTML=`<span class="nw">전용 3.3㎡(평)당 <b>${eok(av/ar*3.3058)}</b></span> · <span class="nw">㎡당 <b>${num(Math.round(av/ar))}만원</b></span>`;
   $('mine').innerHTML=`<span class="nw">내 감정 <b>${eok(a.g)}</b></span> · <span class="nw">오차 <b>${a.g>=av?'+':'−'}${(a.e*100).toFixed(1)}%</b></span>`;
   $('pts').textContent=`+${a.pts}점${a.h?' (힌트 사용)':''}`;
   const ps=x.map(z=>z[1]).sort((m,n)=>m-n),md=ps.length%2?ps[(ps.length-1)/2]:(ps[ps.length/2-1]+ps[ps.length/2])/2;
   const lastT=x[x.length-1];
   $('stats').innerHTML=`<div><span class="lab">최저 ~ 최고</span><b>${dec(ps[0])} ~ ${dec(ps[ps.length-1])}억</b></div><div><span class="lab">중위값</span><b>${eok(md)}</b></div><div><span class="lab">마지막 거래</span><b>${eok(lastT[1])}</b><span class="lab">${String(lastT[0]).replace(/(\d\d)(\d\d)(\d\d)/,'$1.$2.$3')} · ${lastT[2]}층</span></div>`;
-  $('next').textContent=S.i===N-1?'결과 보기':'다음 단지';
+  $('next').textContent=reviewing()?(S.phase==='end'?'최종 결과로':'지금 문제로'):(S.i===N-1?'결과 보기':'다음 단지');
 }
 function submit(){
   let v=parseFloat(String($('g').value).replace(/[^\d.]/g,''));
   if(!v){$('er').textContent='억 단위 숫자를 넣어 주세요. 예: 28.5';$('g').focus();return}
   if(v>=1000)v=v/10000;
   const q=cur(),av=avg(trades(q.ci,q.k)),g=Math.round(v*10000),e=Math.abs(g-av)/av;
-  S.ans[S.i]={g,e,h:S.hint,pts:ptsOf(e,S.hint),av};S.phase='res';render();$('next').focus({preventScroll:true});
+  S.view=null;S.ans[S.i]={g,e,h:S.hint,pts:ptsOf(e,S.hint),av};S.phase='res';render();$('next').focus({preventScroll:true});
 }
 function next(){
+  if(reviewing()){S.view=null;render();return}
   if(S.i===N-1){S.phase='end';render();return}
-  S.i++;S.hint=false;S.phase='ask';$('g').value='';render();
+  S.i++;S.hint=false;S.cv=null;S.phase='ask';render();
   $('play').scrollIntoView({block:'nearest'});$('g').focus({preventScroll:true});
 }
 const TT=[[850,'대장 감정평가사'],[700,'베테랑 평가사'],[550,'수습 평가사'],[400,'임장 좀 다닌 사람'],[0,'부동산 카페 눈팅러']];
@@ -319,7 +358,7 @@ function showEnd(){
   $('tot').textContent=t;$('ttl').textContent=tt;
   let best=t;try{best=Math.max(+localStorage.getItem('aptgame2-best')||0,t);localStorage.setItem('aptgame2-best',best)}catch(e){}
   $('best').textContent=`${mlab(S.ps)}~${mlab(S.pe)} 기준 · 내 최고 기록 ${best}점`;
-  $('tb').innerHTML=S.order.map((q,k)=>{const a=S.ans[k];return `<tr><td>${esc(D.cx[q.ci].n)}</td><td class="n">${q.k}㎡</td><td class="n">${q.n}건</td><td class="n">${dec(a.g)}억</td><td class="n">${dec(a.av)}억</td><td class="n">${(a.e*100).toFixed(1)}%</td><td class="n">${a.pts}</td></tr>`}).join('');
+  $('tb').innerHTML=S.order.map((q,k)=>{const a=S.ans[k];return `<tr data-k="${k}"><td>${esc(D.cx[q.ci].n)}</td><td class="n">${q.k}㎡</td><td class="n">${q.n}건</td><td class="n">${dec(a.g)}억</td><td class="n">${dec(a.av)}억</td><td class="n">${(a.e*100).toFixed(1)}%</td><td class="n">${a.pts}</td></tr>`}).join('');
 }
 // 기간 선택지
 const opts=[];for(let m=LAST;m>=FIRST;m--)opts.push(`<option value="${m}">${mlab(m)}</option>`);
@@ -333,8 +372,15 @@ $('next').addEventListener('click',next);
 $('again').addEventListener('click',()=>newGame(S.mode));
 $('hintBtn').addEventListener('click',()=>{S.hint=true;render()});
 $('g').addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&S.phase==='res'&&document.activeElement!==$('next')){e.preventDefault();next()}});
-for(const b of document.querySelectorAll('.nudge .btn'))b.addEventListener('click',()=>{const v=parseFloat($('g').value)||0;$('g').value=Math.max(0,Math.round((v+parseFloat(b.dataset.d))*10)/10)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(S.phase==='res'||reviewing())&&document.activeElement!==$('next')){e.preventDefault();next()}});
+for(const b of document.querySelectorAll('.nudge .btn'))b.addEventListener('click',()=>{const R=rngOf(S.i),v=parseFloat($('g').value)||0;S.cv=Math.min(R.hi,Math.max(R.lo,Math.round((v+parseFloat(b.dataset.d))*10)/10));$('g').value=S.cv;$('rg').value=S.cv});
+$('rg').addEventListener('input',()=>{S.cv=+$('rg').value;$('g').value=S.cv;$('er').textContent=''});
+$('g').addEventListener('input',()=>{const v=parseFloat($('g').value);if(v){S.cv=v;$('rg').value=v}});
+const goView=k=>{if(k==null||!S.ans[k]&&k!==S.i)return;S.view=(k===S.i&&S.phase!=='end')?null:k;render();$('play').scrollIntoView({block:'nearest'})};
+$('prev').addEventListener('click',()=>goView(vi()-1));
+$('fwd').addEventListener('click',()=>goView(vi()+1));
+$('dots').addEventListener('click',e=>{const d=e.target.closest('i[data-k]');if(d&&(S.ans[+d.dataset.k]||+d.dataset.k===S.i))goView(+d.dataset.k)});
+$('tb').addEventListener('click',e=>{const r=e.target.closest('tr[data-k]');if(r){S.view=+r.dataset.k;render();window.scrollTo(0,0)}});
 $('copy').addEventListener('click',async()=>{
   const t=total(),tt=TT.find(x=>t>=x[0])[1];
   const line=S.ans.map(a=>a.e<=.03?'◎':a.e<=.07?'○':a.e<=.15?'△':'×').join('');
