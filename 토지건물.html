@@ -248,6 +248,17 @@
   .undo{color:#2563eb;cursor:pointer;font-weight:700;margin-left:2px;}
   .undo:hover{text-decoration:underline;}
   /* 고정 계산값(수정 불가) — 직접 고칠 수 있는 회색 칸(calc-c)보다 한 단계 진하게 */
+  /* 지대별 개별요인 비교항목 참고표(별표 1~6) — 개별요인비교 카드 아래 접은 상자 */
+  .fstd{margin-top:10px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;font-size:12px;}
+  .fstd>summary{cursor:pointer;padding:7px 10px;font-weight:600;color:#1a2744;}
+  #facStdBox{padding:0 10px 10px;}
+  .fstd-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;}
+  .fstd-t{width:100%;border-collapse:collapse;background:#fff;}
+  .fstd-t th,.fstd-t td{border:1px solid #cbd5e1;padding:4px 6px;text-align:left;vertical-align:middle;line-height:1.45;word-break:keep-all;}
+  .fstd-t thead th{background:#eef2f7;text-align:center;}
+  .fstd-t .fstd-c{background:#f1f5f9;text-align:center;white-space:nowrap;width:76px;}
+  .fstd-t .fstd-i{width:34%;}
+  .fstd-src{margin-top:6px;}
   /* 토지 개별요인 비교치: 1 초과 = 우세(파랑), 1 미만 = 열세(빨강). 1이거나 비었으면 원래 색 */
   input.fac-up,.calc-c.fac-up,.calc-c.fac-up input{color:#2563eb;}
   input.fac-dn,.calc-c.fac-dn,.calc-c.fac-dn input{color:#dc2626;}
@@ -803,6 +814,8 @@
             <div class="fac-cap" id="tblGaebyeolCap" style="display:none"></div>
             <div class="tw"><table id="tblGaebyeol"></table></div>
             <div id="tblGaebyeolMore"></div>
+            <!-- 지대별 개별요인 비교항목 참고표(표준지공시지가 조사·평가 기준 별표 1~6, arap_fac_std.js) — 접어 두고 펼치면 지금 지대 표 -->
+            <details id="facStdWrap" class="fstd" ontoggle="if(this.open)renderFacStd()"><summary>📋 지대별 개별요인 비교항목표 (조건·항목·세항목)</summary><div id="facStdBox"></div></details>
             <!-- 비교의견은 필지 행마다 아래 줄에 따로 쓴다(LANDS[i].gop). 이 숨은 칸은 그 기능 전 저장건의 공통 의견 — 필지 의견이 없으면 이 값을 보여 준다 -->
             <input type="hidden" id="g_opinion" value="본건은 비교표준지와 제반 개별요인에서 대등함.">
           </div>
@@ -1925,9 +1938,14 @@ function renderEtcStd(){
 // 표준지가 둘 이상이면 「지대」 자리에 표준지마다 고르는 칸을 띄운다. 안 고른 표준지는 기본 지대(g_daegu). 의견서 비교항목 표는 지대마다 하나씩.
 var DAEGU_LIST=['상업지대','주택지대','공업지대','농경지대','임야지대'];
 function stdDaegu(j){var d=(STDS[j]||{}).daegu;return DAEGU_LIST.indexOf(d)>=0?d:(cgVal('g_daegu')||'상업지대');}
+// 개별요인 비교항목 참고표 — 펼쳐 있을 때만 그림. 표준지가 둘 이상이면 첫 표준지 지대(단추로 바꿔 볼 수 있음)
+function renderFacStd(){var w=document.getElementById('facStdWrap'),g=document.getElementById('g_daegu');
+  if(!w||!w.open||!window.ArapFacStd)return;
+  var d=stdMulti()?stdDaegu(stdAct()[0]):(g&&g.value);ArapFacStd.render(document.getElementById('facStdBox'),d);}
 function renderDaeguStd(){
   var box=document.getElementById('daeguStd'),g=document.getElementById('g_daegu');if(!box||!g)return;
   var multi=stdMulti();g.style.display=multi?'none':'';box.style.display=multi?'inline-flex':'none';
+  try{renderFacStd();}catch(e){console.error('fac std',e);}
   if(!multi){box.innerHTML='';return;}
   box.innerHTML=stdAct().map(function(j){var cur=stdDaegu(j);
     return '<label class="hint" style="display:inline-flex;align-items:center;gap:3px">표준지 '+String.fromCharCode(65+j)
@@ -6738,6 +6756,7 @@ function mapCheckKinds(on){mapKindBoxes().forEach(function(b){b.checked=!!on;});
 <script src="arap_building_cost.js"></script>
 <script src="arap_toji_documents.js"></script>
 <script src="arap_mapshot.js"></script><!-- 위치도 화면 캡처 → 6. 위치도 한글(광역·상세) -->
-<script src="arap_toji_upload.js"></script><!-- 공부서류·접수 캡처 업로드 → 자동 인식 -->
+<script src="arap_toji_upload.js"></script>
+<script src="arap_fac_std.js"></script><!-- 지대별 개별요인 비교항목 참고표(별표 1~6) --><!-- 공부서류·접수 캡처 업로드 → 자동 인식 -->
 </body>
 </html>
