@@ -1,4 +1,4 @@
-// 아파트시점수정.html — 거래표 「가치형성요인」 칸 + 「요인 반영가격」(= 기준시점 거래가격 x 요인) (2026-11-26)
+// m41z7ewj.html — 거래표 「가치형성요인」 칸 + 「요인 반영가격」(= 기준시점 거래가격 x 요인) (2026-11-26)
 // 네트워크 없이: 브이월드, 프록시 /rtms /rone /bld를 가짜로 바꿔 화면만 본다. 본건 압구정동 369-1, 160.28㎡
 // PLAYWRIGHT_MODULE=/path/to/playwright node tests/apt_sise_factor.cjs
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -32,7 +32,7 @@ const empty={response:{header:{resultCode:'00'},body:{items:'',totalCount:0,page
       if(u.pathname==='/bld')return J(r,empty);
       return r.abort();
     });
-    await page.goto(base+'/아파트시점수정.html');
+    await page.goto(base+'/m41z7ewj.html');
     const fill=async(id,v)=>{await page.fill('#'+id,'');if(v)await page.type('#'+id,v);};
     const idle=()=>page.waitForFunction(()=>document.getElementById('go').textContent==='계산',null,{timeout:20000});
     const won=v=>page.evaluate(v=>ArapAptSise.fmtWon(v),v);

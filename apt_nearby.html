@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  인근 유사 신축 아파트 실거래 (단독 화면, test.html과 아파트시점수정.html에서만 링크)
+  인근 유사 신축 아파트 실거래 (단독 화면, test.html에서만 링크)
   본건 주소(신축, 재건축, 재개발, 입주권) → 좌표 반경 안 유사 면적, 준공 N년 이내 단지의 실거래(국토부, 프록시 /rtms)
   → 단지별 거리, 세대수(건축물대장, 프록시 /bld) → 전체, 규모별, 층별 최저/중위/최고 + 입주권 환산 + 엑셀.
   계산 규칙은 arap_apt_nearby.js 머리말.
@@ -74,7 +74,7 @@
   th[data-sk]:hover{color:var(--ink)}
   th .ar{display:inline-block;width:1em;color:var(--accent);font-size:11px}
   tr.cx.sel>td{background:var(--accent-soft)}
-  /* 지도 핀 — 아파트시점수정.html 주변 유사 단지와 같은 모양 */
+  /* 지도 핀 — m41z7ewj.html 주변 유사 단지와 같은 모양 */
   #nMap{position:relative;height:520px;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;background:#eef1f5}
   @media (max-width:900px){#nMap{height:380px}}
   .npin{position:relative;width:0;height:0;cursor:pointer}
@@ -102,7 +102,7 @@
 
 <main class="page">
   <h1>인근 유사 신축 실거래</h1>
-  <div class="lede">신축, 재건축, 재개발, 입주권 평가 때 준공 후 가치의 근거 사례 찾기. <a href="아파트시점수정.html" style="color:var(--accent)">아파트 실거래 시점수정 →</a></div>
+  <div class="lede">신축, 재건축, 재개발, 입주권 평가 때 준공 후 가치의 근거 사례 찾기.</div>
 
   <div class="card">
     <div class="grid">
@@ -253,7 +253,7 @@ async function reverseSgg(x, y){
   } catch (e) { return null; }
 }
 
-/* 국토부 실거래 - 프록시 /rtms (아파트시점수정.html rtmsMonth와 같음) */
+/* 국토부 실거래 - 프록시 /rtms (m41z7ewj.html rtmsMonth와 같음) */
 const rtmsCache = {};
 async function rtmsMonth(lawd, ym, svc){ // svc: 없음(매매) | 'silv'(분양권, 입주권 전매, 프록시 5판)
   const key = lawd + '|' + ym + '|' + (svc || '');
@@ -394,7 +394,7 @@ const nCx = list => new Set(list.map(x => x.c.id)).size;
 const ipjOf = v => N.ipj(v, $('kwon').value, $('bun').value, $('paid').value);
 const scopeText = () => { const P = R.params; return `${R.subject.addr} 반경 ${P.radiusKm}km, 전용 ${P.area}±${P.tol}㎡, ${P.minYear}년 이후 준공, ${P.from} ~ ${P.date} 계약`; };
 
-/* 표 머리 클릭 정렬 (아파트시점수정.html과 같은 방식): 처음 누르면 오름, 다시 누르면 내림.
+/* 표 머리 클릭 정렬 (m41z7ewj.html과 같은 방식): 처음 누르면 오름, 다시 누르면 내림.
    원값 비교(금액, 날짜), 빈 값은 항상 맨 아래, 같으면 원래 순서. 구분, 기준 칸은 원래 순서(대단지→소규모, 저층→고층).
    표마다 따로 기억, 새로 조회해도 유지. 엑셀 단지, 거래목록 시트도 화면 단지 순서. */
 const SORT = {trades: {k: 'price', dir: 1}};
@@ -468,7 +468,7 @@ function render(){
 }
 
 /* 지도: 카카오맵(arap_map.js와 같은 키, 등록 도메인에서만). 못 불러오면 안내만 하고 표는 그대로.
-   아파트시점수정.html 「주변 유사 단지」 지도와 같은 모양(핀 + 이름표). 핀 색 = 단지 중위 거래가 */
+   m41z7ewj.html 「주변 유사 단지」 지도와 같은 모양(핀 + 이름표). 핀 색 = 단지 중위 거래가 */
 const KAKAO_KEY = 'e87432a91ba0c8c347a82ea98805c1b5';
 let kakaoP = null, kmap = null, kobjs = [];
 function loadKakao(){

@@ -1,4 +1,4 @@
-// 아파트시점수정.html — 주변 유사 단지(지도 + 핀 누르면 그 단지 시점수정 + 목록) + 본건 거래표 접기 (2026-11-23)
+// m41z7ewj.html — 주변 유사 단지(지도 + 핀 누르면 그 단지 시점수정 + 목록) + 본건 거래표 접기 (2026-11-23)
 // 네트워크 없이: 브이월드(주소 검색, 좌표→주소), 프록시 /rtms /rone /bld, 카카오맵 SDK를 가짜로 바꿔 화면만 본다.
 // 본건 압구정동 369-1 (127.0300, 37.5300). 반경 1km:
 //   한양1차 413 서쪽 400m(강남구) / 신현대 494 동쪽 620m(강남구) / 신반포2차 잠원동 72 서쪽 900m(서초구 — 서초구 지수)
@@ -78,7 +78,7 @@ const KAKAO=`window.kakao={maps:{load:function(cb){cb();},LatLng:function(y,x){t
         return J(r,bodyOf([]));}
       return r.abort();
     });
-    await page.goto(base+'/아파트시점수정.html');
+    await page.goto(base+'/m41z7ewj.html');
     const fill=async(id,v)=>{await page.fill('#'+id,'');if(v)await page.type('#'+id,v);};
     const copySel=(sel,from,to,fc=1,tc=4)=>page.evaluate(([sel,from,to,fc,tc])=>{
       const rs=document.querySelectorAll(sel+' tbody tr'),r=document.createRange();
