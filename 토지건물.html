@@ -248,6 +248,12 @@
   .undo{color:#2563eb;cursor:pointer;font-weight:700;margin-left:2px;}
   .undo:hover{text-decoration:underline;}
   /* 고정 계산값(수정 불가) — 직접 고칠 수 있는 회색 칸(calc-c)보다 한 단계 진하게 */
+  /* 개별요인 비교의견 글상자 — 높이 끌어 조절(오른쪽 아래), 🔒 크기 고정 */
+  .opta-w{display:flex;gap:4px;align-items:flex-start;}
+  textarea.opta{flex:1;width:100%;box-sizing:border-box;min-height:30px;resize:vertical;font:inherit;font-size:12px;line-height:1.45;padding:4px 6px;text-align:left;border:1px solid #e2e5ea;border-radius:4px;background:#fff;}
+  textarea.opta.locked{resize:none;}
+  .opta-lk{flex:0 0 auto;border:1px solid #cbd5e1;background:#fff;border-radius:4px;cursor:pointer;font-size:11px;padding:2px 4px;line-height:1.2;}
+  .opta-lk.on{border-color:#2563eb;background:#eff6ff;}
   /* 지대별 개별요인 비교항목 참고표(별표 1~6) — 개별요인비교 카드 아래 접은 상자 */
   .fstd{margin-top:10px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;font-size:12px;}
   .fstd>summary{cursor:pointer;padding:7px 10px;font-weight:600;color:#1a2744;}
@@ -869,7 +875,7 @@
                 <td class="jud-c"><input class="ef fac" id="e_f5" value="1.00" oninput="calcGongsi()"></td>
                 <td class="jud-c"><input class="ef fac" id="e_f6" value="1.00" oninput="calcGongsi()"></td>
                 <td class="calc-c fixed fac" id="efSum" title="자동 계산(여섯 조건의 곱) — 이 칸은 고칠 수 없고, 위 조건 칸을 고치면 따라 바뀝니다">1.000</td></tr>
-              <tr><th class="rowh">의견</th><td colspan="6" id="e_opTd" style="text-align:left"><input id="e_opinion" value="" placeholder="표준지는 평가사례와 비교하여 …" style="text-align:left"></td></tr>
+              <tr><th class="rowh">의견</th><td colspan="6" id="e_opTd" style="text-align:left"><div class="opta-w"><textarea class="opta" data-ok="eop" rows="2" id="e_opinion" placeholder="표준지는 평가사례와 비교하여 …"></textarea><button type="button" class="opta-lk" data-ok="eop" onclick="optaLock(this)"></button></div></td></tr>
             </table></div>
 
             <div class="tw" style="margin-top:8px"><table>
@@ -3404,7 +3410,7 @@ async function tradeLookup(cols){
   }
   // 조회하는 동안 표 안 칸에 있던 커서(붙여넣기 칸·입력 칸)는 다시 그린 뒤 같은 칸으로 돌려놓는다
   var ae=document.activeElement,tb=document.getElementById('tblTrade'),fsel=null,fpos=null;
-  if(ae&&tb&&tb.contains(ae)){fsel=ae.classList.contains('kp')?'.kp[data-i="'+ae.getAttribute('data-i')+'"]':(ae.getAttribute('oninput')?'input[oninput="'+ae.getAttribute('oninput').replace(/"/g,'\\"')+'"]':null);
+  if(ae&&tb&&tb.contains(ae)){fsel=ae.classList.contains('kp')?'.kp[data-i="'+ae.getAttribute('data-i')+'"]':(ae.getAttribute('oninput')?ae.tagName.toLowerCase()+'[oninput="'+ae.getAttribute('oninput').replace(/"/g,'\\"')+'"]':null);
     try{fpos=[ae.selectionStart,ae.selectionEnd];}catch(e){}}
   renderTrade();saveForm();if(typeof MAPV!=='undefined'&&MAPV)mapRestyle();
   if(fsel){var fe=tb.querySelector(fsel);if(fe){fe.focus();try{if(fpos&&fpos[0]!=null)fe.setSelectionRange(fpos[0],fpos[1]);}catch(e){}}}
@@ -3951,7 +3957,7 @@ function renderEtcBlocks(){
         +'<div class="tw"><table><tr>'+facSlots(bd).map(function(k){return '<th>'+(k===4?'행정적':facName(k,bd))+'<br>조건</th>';}).join('')+'<th>계</th></tr><tr>'
         +facSlots(bd).map(function(k){return inp(n,'e_f'+(k+1),'1.00','fac');}).join('')
         +'<td class="calc-c fixed fac ebt" data-b="'+n+'" data-t="efSum" title="자동 계산(여섯 조건의 곱)">1.000</td></tr>'
-        +'<tr><th class="rowh">의견</th><td colspan="'+facSlots(bd).length+'" style="text-align:left"><input class="eb" data-b="'+n+'" data-f="e_opinion" placeholder="표준지는 '+(b.type==='t'?'거래사례':'평가사례')+'와 비교하여 …" style="text-align:left" oninput="etcBlkInput(this)"></td></tr></table></div>'
+        +'<tr><th class="rowh">의견</th><td colspan="'+facSlots(bd).length+'" style="text-align:left">'+optaHtml('eop','class="eb" data-b="'+n+'" data-f="e_opinion" placeholder="표준지는 '+(b.type==='t'?'거래사례':'평가사례')+'와 비교하여 …" oninput="etcBlkInput(this)"','')+'</td></tr></table></div>'
         +'<div class="tw" style="margin-top:8px"><table><tr><th>산출 비교치</th><th>결정 보정치</th><th>적용 대상토지</th></tr>'
         +'<tr><td class="calc-c ebt" data-b="'+n+'" data-t="ratio2">-</td><td class="calc-c"><input class="eb" data-b="'+n+'" data-f="dec" placeholder="-" oninput="etcBlkInput(this)"></td><td>'+b.rows.map(rowNo).join(', ')+'</td></tr></table></div></div>';
     }).join('');
@@ -4034,16 +4040,44 @@ function pickEtc(type,idx){
 
 // ================= 공시지가기준법 계산 (필지별) =================
 // 표준지별 그밖의요인 결정치를 STDS[j].etcDecide에 보관 — 표준지가 1개면 지금과 동일하게 동작
+// ── 개별요인 비교의견 글상자(2026-12-06) — 공시지가기준법(gop)·거래사례비교법(gaop)·그 밖의 요인(eop) 세 종류.
+// 오른쪽 아래 모서리를 끌어 높이 조절 → 같은 종류 칸 모두 그 높이(이 브라우저에 기억). 🔓/🔒 = 크기 고정(끌기 막음, 다시 누르면 풀림).
+// 의견서엔 한 문단으로 나가므로 Enter·붙여넣은 줄바꿈은 띄어쓰기로(화면에선 칸 폭에 맞춰 자동 줄바꿈).
+var OPTA_KEY='tojigeonmul-opta-size',OPTA_DRAG=null;   // 끄는 중인 칸은 다시 그리기(optaApply)가 높이를 덮지 않게
+function optaGet(){try{return JSON.parse(localStorage.getItem(OPTA_KEY)||'{}')||{};}catch(e){return {};}}
+function optaSet(o){try{localStorage.setItem(OPTA_KEY,JSON.stringify(o));}catch(e){console.warn('opta save',e);}}
+function optaHtml(kind,attrs,val){
+  return '<div class="opta-w"><textarea class="opta" data-ok="'+kind+'" rows="2" '+attrs+'>'+String(val==null?'':val).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</textarea>'
+    +'<button type="button" class="opta-lk" data-ok="'+kind+'" onclick="optaLock(this)"></button></div>';}
+function optaApply(root){var o=optaGet();
+  (root||document).querySelectorAll('textarea.opta').forEach(function(t){var c=o[t.dataset.ok]||{};
+    if(c.h&&t!==OPTA_DRAG)t.style.height=c.h+'px';
+    t.classList.toggle('locked',!!c.lock);});
+  (root||document).querySelectorAll('.opta-lk').forEach(function(b){var c=o[b.dataset.ok]||{};
+    b.textContent=c.lock?'🔒':'🔓';b.classList.toggle('on',!!c.lock);b.setAttribute('aria-pressed',c.lock?'true':'false');
+    b.title=c.lock?'크기 고정됨 — 누르면 풀려서 모서리를 끌어 높이를 바꿀 수 있음':'크기 고정 — 지금 높이로 이 종류 칸 모두 고정(끌어도 안 바뀜)';});}
+function optaLock(btn){var k=btn.dataset.ok,o=optaGet(),c=o[k]||{},t=btn.parentNode.querySelector('textarea.opta');
+  c.lock=!c.lock;if(c.lock&&t)c.h=Math.round(t.getBoundingClientRect().height);o[k]=c;optaSet(o);optaApply();}
+(function(){var drag=null;
+  document.addEventListener('mousedown',function(e){var t=e.target;if(t&&t.matches&&t.matches('textarea.opta:not(.locked)')){drag={t:t,h:t.offsetHeight};OPTA_DRAG=t;}});
+  document.addEventListener('mouseup',function(){if(!drag)return;var t=drag.t,h=t.offsetHeight,old=drag.h;drag=null;OPTA_DRAG=null;
+    if(Math.abs(h-old)<2)return;var o=optaGet(),c=o[t.dataset.ok]||{};if(c.lock)return;c.h=Math.round(t.getBoundingClientRect().height);o[t.dataset.ok]=c;optaSet(o);optaApply();});
+  document.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing&&e.target&&e.target.matches&&e.target.matches('textarea.opta'))e.preventDefault();},true);
+  document.addEventListener('input',function(e){var t=e.target;if(t&&t.matches&&t.matches('textarea.opta')&&/[\r\n]/.test(t.value)){var p=t.selectionStart;t.value=t.value.replace(/\r?\n/g,' ');try{t.setSelectionRange(p,p);}catch(err){}}},true);
+  // 표를 다시 그려 새로 생긴 칸에도 저장된 높이·고정을 입힘
+  var pend=false;new MutationObserver(function(){if(pend)return;pend=true;requestAnimationFrame(function(){pend=false;optaApply();});}).observe(document.documentElement,{childList:true,subtree:true});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){optaApply();});else optaApply();
+})();
 // 본건-표준지 개별요인 비교의견 — 필지마다 한 줄(묶기면 LANDS[0] 하나). 의견서 개별요인 표의 필지별 「의견」 행으로 나간다.
 // 아직 안 적은 필지(gop 없음)는 예전 공통 의견(g_opinion)을 보여 준다.
 function landGop(L){L=L||{};if(L.gop!=null)return L.gop;var g=document.getElementById('g_opinion');return g?g.value:'';}
 function gopRow(i,span){
-  return '<tr><td colspan="'+(span||8)+'" style="text-align:left"><input value="'+esc(landGop(rowObj(i)))+'" placeholder="본건은 비교표준지와 비교하여 …" aria-label="'+rowNo(i)+'번 필지 비교의견" style="text-align:left" oninput="'+rowRef(i)+'.gop=this.value;saveForm();"></td></tr>';
+  return '<tr><td colspan="'+(span||8)+'" style="text-align:left">'+optaHtml('gop','placeholder="본건은 비교표준지와 비교하여 …" aria-label="'+rowNo(i)+'번 필지 비교의견" oninput="'+rowRef(i)+'.gop=this.value;saveForm();"',landGop(rowObj(i)))+'</td></tr>';
 }
 // 본건-거래사례 개별요인 비교의견 — 공시지가기준법과 같은 방식(LANDS[i].gaop, 없으면 예전 공통 의견 ga_opinion)
 function landGaop(L){L=L||{};if(L.gaop!=null)return L.gaop;var g=document.getElementById('ga_opinion');return g?g.value:'';}
 function gaopRow(i,span){
-  return '<tr><td colspan="'+(span||8)+'" style="text-align:left"><input value="'+esc(landGaop(rowObj(i)))+'" placeholder="본건은 거래사례와 비교하여 …" aria-label="'+rowNo(i)+'번 필지 거래사례 비교의견" style="text-align:left" oninput="'+rowRef(i)+'.gaop=this.value;saveForm();"></td></tr>';
+  return '<tr><td colspan="'+(span||8)+'" style="text-align:left">'+optaHtml('gaop','placeholder="본건은 거래사례와 비교하여 …" aria-label="'+rowNo(i)+'번 필지 거래사례 비교의견" oninput="'+rowRef(i)+'.gaop=this.value;saveForm();"',landGaop(rowObj(i)))+'</td></tr>';
 }
 // 개별요인비교 표·시산가액 표(2026-11-29) 「비교표준지」 칸 — 표준지가 둘 이상이면 여기서도 고른다(대상물건 개요 「적용 표준지」와 같은 값)
 function stdPickCell(i,group){
