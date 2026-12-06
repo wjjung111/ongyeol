@@ -9,7 +9,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
   const browser=await chromium.launch({headless:true});
   try{
     const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
+    const logs=[];await page.route('**/*',r=>{const u=r.request().url();if(u.startsWith(base))return r.continue();if(/script\.google\.com/.test(u)){logs.push(Object.fromEntries(new URL(u).searchParams));return r.fulfill({contentType:'application/json',body:'{"ok":true}'});}if(/ipwho\.is/.test(u))return r.fulfill({contentType:'application/json',body:'{"success":true,"ip":"1.2.3.4","country":"South Korea"}'});return r.abort();});
     const COMMON='b512d3c5b704463be22b9038d5c78fe3b0bf8d545f1be7af4d798e64d50eeb6b';
     // 공통 코드로 다른 화면을 통과한 브라우저라도 이 화면은 다시 물음
     await page.addInitScript(h=>{if(!sessionStorage.getItem('i')){sessionStorage.setItem('i','1');localStorage.setItem('arap-access-ok',h);}},COMMON);
@@ -22,7 +22,13 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
     if(commonCode){await tryCode(commonCode);assert.equal(await gate(),1,'공통 코드로는 안 열림');}
     const own=await page.evaluate(async()=>{const h=window.ARAP_ACCESS_OWN.hash;for(let i=0;i<10000;i++){const c=String(i).padStart(4,'0');if(await arapSha256(c)===h)return c;}return null;});
     assert.ok(own,'전용 코드(4자리) 해시');
+    assert.equal(await page.locator('#arap-name-gate').count(),0,'코드 전엔 이름 창 안 뜸(코드 창을 덮지 않게)');
     await tryCode(own);assert.equal(await gate(),0,'전용 코드 통과');
+    // 코드 다음 이름 → 접속 기록(아파트 시점수정) 전송
+    await page.waitForSelector('#arap-name-input');await page.fill('#arap-name-input','홍길동');await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>!document.getElementById('arap-name-gate'));
+    for(let i=0;i<50&&!logs.length;i++)await page.waitForTimeout(100);
+    assert.equal(logs[0]&&logs[0].page,'아파트 시점수정');assert.equal(logs[0].action,'접속');assert.equal(logs[0].user,'홍길동');assert.equal(logs[0].ip,'1.2.3.4');
     assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('arap-locked')),false);
     await page.reload();assert.equal(await gate(),0,'이 기기에선 다시 안 물음');
     // 공통 잠금 화면(허브)은 원래 코드 그대로: 통과 기록이 공통 해시면 열림

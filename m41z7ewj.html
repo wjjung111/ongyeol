@@ -156,7 +156,10 @@
 </head>
 <body>
 <script>window.ARAP_ACCESS_OWN={hash:"8a67189c846429231c649d3964b4b1a77e0ddff017325ea8597eb51ad9b3040c",key:"arap-access-aptsise"};</script><!-- 이 화면 전용 접속코드(2026-12-06, 공통 코드와 다름). 바꾸려면 새 코드의 SHA-256 -->
-<script src="arap_access.js?v=20261206a"></script>
+<script src="arap_access.js?v=20261206b"></script>
+<script src="arap_block.js"></script><!-- 관리자 지정 사용자 차단(이름·IP 해시) -->
+<script>window.ARAP_NAME_ICON='🏢';window.ARAP_NAME_SUB='아파트 실거래 시점수정';</script><script src="arap_name.js?v=20261206b"></script><!-- 이름 최초 1회(시점수정 등과 같은 저장키라 이미 적은 기기는 안 물음) -->
+<script>window.ARAP_VISIT_PAGE='아파트 시점수정';</script><script src="arap_visit.js"></script><!-- 접속·계산 기록 → 관리자 수신함 「아파트 시점수정」(2026-12-06) -->
 <header class="ttop">
   <a class="tb-home" href="test.html" title="개발 허브로">🏠</a>
   <span class="tb-title"><span class="tb-ico">🏢</span>아파트 실거래 시점수정</span>
@@ -501,6 +504,7 @@ async function calc(aptPick, parcel, keepSort){
     if (warns.length) showMsg(warns.join(' / ') + (unitNote ? ' / ' + unitNote.text : ''), 'warn');
     else if (unitNote) showMsg(unitNote.text, unitNote.kind);
     render();
+    try { const sm = A.summarize(res.rows); window.arapVisitLog && window.arapVisitLog('계산', `${$('address').value.trim()} ${[$('dong').value.trim() && $('dong').value.trim() + '동', $('ho').value.trim() && $('ho').value.trim() + '호'].filter(Boolean).join(' ')} ${area ? area + '㎡' : '면적 미정'} · 사례 ${sm.n}건 · 중간 ${A.fmtWon(sm.mid) || '-'}`); } catch (e) { console.error('visit log', e); }
     // 본건 거래가 없으면 주변 단지를 바로 찾기 시작(누를 버튼이 그것뿐). 본건 준공연도(대장 사용승인)를 받은 뒤에
     if (noTrades && area) Promise.resolve(cxLoad).catch(() => {}).then(() => { if (last === res && ctx && !NEAR && !nearBusy) findNearby(); });
     histRecord(histInput);

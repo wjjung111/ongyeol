@@ -78,7 +78,7 @@ const KAKAO=`window.kakao={maps:{load:function(cb){cb();},LatLng:function(y,x){t
         return J(r,bodyOf([]));}
       return r.abort();
     });
-    await page.addInitScript(()=>localStorage.setItem('arap-access-aptsise','8a67189c846429231c649d3964b4b1a77e0ddff017325ea8597eb51ad9b3040c')); // 접속코드 통과
+    await page.addInitScript(()=>{localStorage.setItem('arap-access-aptsise','8a67189c846429231c649d3964b4b1a77e0ddff017325ea8597eb51ad9b3040c');localStorage.setItem('arap-user-name','테스트');}); // 접속코드·이름 통과
     await page.goto(base+'/m41z7ewj.html');
     const fill=async(id,v)=>{await page.fill('#'+id,'');if(v)await page.type('#'+id,v);};
     const copySel=(sel,from,to,fc=1,tc=4)=>page.evaluate(([sel,from,to,fc,tc])=>{
