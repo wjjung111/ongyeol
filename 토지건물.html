@@ -1038,6 +1038,7 @@
       <div class="card">
         <h2>건물표준단가 선택 · 2025년</h2>
         <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0">
+          <select class="box" id="bc_source" aria-label="단가 자료" title="협회 = 건축물 재조달원가 자료집 / 부동산원 = 건물신축단가표" style="width:auto;flex:none"><option value="kapa">협회 (2025.1)</option><option value="reb">부동산원 (2025.7)</option></select>
           <select class="box" id="bc_category" aria-label="단가 대분류" style="width:auto"><option value="">대분류 선택</option></select>
           <select class="box" id="bc_usage" aria-label="단가 용도" style="width:auto"><option value="">용도 선택</option></select>
         </div>
@@ -1050,7 +1051,7 @@
         <h3>의견서에 포함할 단가표 <span class="hint" id="bc_count"></span></h3>
         <div class="tw"><table><thead><tr><th>분류기호</th><th>용도</th><th>구조</th><th>급수</th><th>표준단가(원/㎡)</th><th>내용연수</th><th></th></tr></thead><tbody id="bc_selected"></tbody></table></div>
         <div class="row" style="margin-top:10px"><button class="btn" type="button" id="bc_download">📄 3. 의견서(산출근거) 다운로드</button></div>
-        <div class="hint">출처: <a href="https://member.kapanet.or.kr/standard/contents/ebook/objects/20260317/" target="_blank" rel="noopener">2025년도 적용 건축물 재조달원가 자료집</a></div>
+        <div class="hint" id="bc_foot">출처: <a href="https://member.kapanet.or.kr/standard/contents/ebook/objects/20260317/" target="_blank" rel="noopener">2025년도 적용 건축물 재조달원가 자료집</a></div>
       </div>
       <div>
       <div class="res"><span>건물가액</span><span class="n" id="resBld">-</span></div>
@@ -6795,6 +6796,7 @@ function mapCheckKinds(on){mapKindBoxes().forEach(function(b){b.checked=!!on;});
 <script src="arap_tbl_border.js"></script><!-- 한글 표 테두리 통일(겉 0.4mm·본문 회색 #A6A6A6) -->
 <script src="arap_toji_opinion.js"></script>
 <script src="arap_building_cost_data.js"></script>
+<script src="arap_building_cost_reb_data.js"></script><!-- 한국부동산원 건물신축단가표(2025.7) -->
 <script src="arap_gijunsiga.js"></script>
 <script src="arap_building_cost.js"></script>
 <script src="arap_toji_documents.js"></script>
