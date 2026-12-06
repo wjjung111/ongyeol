@@ -13,6 +13,10 @@
   // 한/영 키를 안 바꾸고 영어 자판으로 친 경우도 통과 (같은 코드를 영어 상태로 친 값의 해시)
   var ARAP_ACCESS_HASH_ALT="895bb56f94b695c394a6bec71e84f75715d562a8a2ebeaee0764525330c268c6";
   var KEY="arap-access-ok";
+  // 화면별 따로 코드(2026-12-06 아파트시점수정): 이 파일 앞에 window.ARAP_ACCESS_OWN={hash:'코드 해시', key:'저장키'}
+  //  → 그 화면은 공통 코드 대신 이 코드만 받고, 통과 기록도 따로(다른 화면을 연 브라우저라도 다시 물음)
+  var OWN=window.ARAP_ACCESS_OWN;
+  if(OWN&&OWN.hash&&OWN.key){ARAP_ACCESS_HASH=ARAP_ACCESS_HASH_ALT=OWN.hash;KEY=OWN.key;}
 
   // ── 순수 JS SHA-256 (crypto.subtle이 없는 환경·file:// 열기에서도 동작) ──
   function sha256(str){
