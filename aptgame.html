@@ -226,7 +226,7 @@ function showMap(ci){
   const C=D.cx[ci],loc=`서울특별시 ${C.g} ${C.d} ${C.jb}`;
   C._o=C._o||(C.xy?{_xy:{x:C.xy[0],y:C.xy[1],q:ArapMap.query(loc,''),addr:loc}}:{});
   const it={o:C._o,kind:'본건',label:C.n,color:'#d42a20',loc,region:'',pick:true,poly:true};
-  MAPV.open([it]).then(()=>{const z=MAPV.zoom();if(z)MAPV.zoomTo(Math.max(15,Math.min(16,z-1)))});
+  MAPV.open([it]).then(()=>{const z=MAPV.zoom();if(z)MAPV.zoomTo(Math.max(15.5,Math.min(16.75,z-.25)))});
 }
 $('mapBaseSel').addEventListener('change',()=>MAPV&&MAPV.setBase());
 const csv=$('csv');
