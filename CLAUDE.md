@@ -73,7 +73,7 @@
 | `arap_tblcopy.js` | 표 줄 선택(`data-rowsel`: 호버·클릭·Shift 범위 → 아래 막대 「📋 복사」) + 드래그 복사(`data-copy`) → 제목 줄 + 행을 스프레드시트 모양(금액 원 숫자). 아파트시점수정 |
 | `arap_mapshot.js` | 위치도 화면 캡처(크롬 화면 공유 「이 탭」, 빨간 틀 = 한글 그림 칸 비율) → `템플릿/토건 위치도 템플릿.hwpx`(광역·상세 두 쪽)·`템플릿/집건 위치도 템플릿.hwpx`(한 쪽) 소재지·그림 채움. 토건 위치도 탭 「광역/상세위치도 확정」, 집건 ③ 위치도 「📸 위치도 확정」 |
 | `arap_tbl_border.js` | 한글 표 테두리 통일(겉 0.4mm·본문 #A6A6A6·본문 줄 사이 0.12mm, 사용자 서식 2026-11-23) — 출력 직전 온결 양식 표만. 토건 의견서·표지·괄감 |
-| `arap_building_cost.js` + `_data.js` / `_reb_data.js` | 건물 재조달원가 표준단가 — 협회 자료집(2025.1) / 부동산원 건물신축단가표(2025.7, 생성기 `tools/make_building_cost_reb.py`) 골라 쓰기(`bc_source`). 토지건물 |
+| `arap_building_cost.js` + `_data.js` / `_reb_data.js` | 건물 재조달원가 표준단가 — 협회 자료집(2025.1) / 부동산원 건물신축단가표(2025.7, 생성기 `tools/make_building_cost_reb.py`) 골라 쓰기(버튼 둘 `bc_source`). 토지건물 |
 | `arap_index_data.js` / `arap_jibyun_data.js` | 매매가격지수·자본수익률 / 지가변동률 — **자동생성, 직접 수정 금지** |
 
 ### 그 밖

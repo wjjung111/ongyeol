@@ -60,7 +60,7 @@ el('op_costRows').addEventListener('input',refresh);
 function setSource(k){
   if(!SOURCES[k])k='kapa';
   cur=k;rows=SOURCES[k].rows;source=SOURCES[k].source;
-  var sel=el('bc_source');if(sel)sel.value=k;
+  Array.prototype.forEach.call(document.querySelectorAll('#bc_source [data-src]'),function(b){var on=b.getAttribute('data-src')===k;b.className=on?'btn':'btn gh';b.setAttribute('aria-pressed',on?'true':'false');});
   options('bc_category',unique(rows.map(function(r){return r.category;})).map(function(s){return {value:s,label:s};}),'대분류 선택');
   options('bc_usage',[],'용도 선택');options('bc_case',[],'구조·급수별 사례 선택');el('bc_detail').textContent='';
   var f=el('bc_foot');
@@ -69,9 +69,10 @@ function setSource(k){
     else f.appendChild(document.createTextNode(SOURCES[k].foot));}
   if(!rows.length)message('단가 자료를 불러오지 못했습니다. 새로고침해 주세요.');
 }
-if(el('bc_source'))el('bc_source').onchange=function(){
-  setSource(this.value);try{localStorage.setItem(KEY,cur);}catch(e){}
-  message('단가 자료를 「'+this.options[this.selectedIndex].text+'」(으)로 바꿨습니다. 이미 담은 단가표는 그대로입니다.');
+if(el('bc_source'))el('bc_source').onclick=function(e){
+  var b=e.target.closest('[data-src]');if(!b||b.getAttribute('data-src')===cur)return;
+  setSource(b.getAttribute('data-src'));try{localStorage.setItem(KEY,cur);}catch(e2){}
+  message('단가 자료를 「'+b.textContent+'」(으)로 바꿨습니다. 이미 담은 단가표는 그대로입니다.');
 };
 setSource(cur);
 window.ArapBuildingCost={refresh:refresh,toTsv:line,setSource:setSource,source:function(){return cur;}};refresh();

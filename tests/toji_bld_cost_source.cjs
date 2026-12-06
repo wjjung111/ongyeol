@@ -18,11 +18,12 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     await page.evaluate(()=>showTab('bld'));
     const cats=()=>page.$$eval('#bc_category option',o=>o.map(x=>x.value).filter(Boolean));
     // 처음은 협회 자료(예전과 같음)
-    assert.equal(await page.inputValue('#bc_source'),'kapa');
+    const src=()=>page.$eval('#bc_source [aria-pressed="true"]',b=>b.getAttribute('data-src'));
+    assert.equal(await src(),'kapa');assert.equal(await page.$$eval('#bc_source button',b=>b.filter(x=>x.offsetWidth).length),2,'버튼 둘이 한 번에 보인다');
     assert.ok((await cats()).includes('공업용'),'협회 대분류');
     assert.equal(await page.evaluate(()=>ARAP_BUILDING_COSTS_REB.records.length),430,'부동산원 자료 건수');
     // 부동산원으로 바꾸면 분류가 바뀐다
-    await page.selectOption('#bc_source','reb');
+    await page.click('#bc_source [data-src="reb"]');
     const c=await cats();
     assert.ok(c.includes('근린생활시설')&&c.includes('창고시설')&&!c.includes('공업용'),'부동산원 대분류: '+c.join(','));
     assert.match(await page.textContent('#bc_foot'),/한국부동산원, 2025년 7월 기준/);
@@ -37,11 +38,11 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     assert.equal(await page.$$eval('#bc_selected tr',t=>t.length),1);
     // 고른 자료는 새로 고쳐도 그대로
     await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.ArapBuildingCost);
-    assert.equal(await page.inputValue('#bc_source'),'reb');
+    assert.equal(await src(),'reb');
     assert.ok((await cats()).includes('창고시설'));
     // 협회로 돌아가 하나 더 담으면 출처가 둘 다
     await page.evaluate(()=>showTab('bld'));
-    await page.selectOption('#bc_source','kapa');
+    await page.click('#bc_source [data-src="kapa"]');
     assert.ok((await cats()).includes('공업용'));
     await page.selectOption('#bc_category','단독주택');await page.selectOption('#bc_usage','일반주택');await page.selectOption('#bc_case',{index:1});
     assert.match(await page.textContent('#bc_detail'),/원본 \d+쪽$/);
