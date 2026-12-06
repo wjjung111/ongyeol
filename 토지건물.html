@@ -2475,14 +2475,17 @@ async function jbFindTable(baseYm){
   }
   throw new Error('용도지역별 지가변동률 표를 확정하지 못했습니다. [검토한 표: '+(diag.join(', ')||cands.slice(0,3).map(function(c){return c.STATBL_NM;}).join(', '))+']');
 }
-async function jbMonthRows(tblId,ym){
+// 한 달 표 받기. 받는 중인 약속을 그대로 기억해 둔다 — 같은 달을 동시에 두 군데서 청해도(표준지·사례 시점수정이 함께 돌 때) 통신은 한 번.
+function jbMonthRows(tblId,ym){
   var k=tblId+'|'+ym;if(jbMonthCache[k])return jbMonthCache[k];
-  var all=[],pg=1;
-  while(pg<=10){
-    var j=await callApi(PROXY_BASE+'/rone?STATBL_ID='+tblId+'&DTACYCLE_CD=MM&WRTTIME_IDTFR_ID='+ym+'&pSize=1000&pIndex='+pg);
-    var rs=roneRows(j,'SttsApiTblData');if(!rs||!rs.length)break;all=all.concat(rs);if(rs.length<1000)break;pg++;
-  }
-  jbMonthCache[k]=all;return all;
+  return jbMonthCache[k]=(async function(){
+    var all=[],pg=1;
+    while(pg<=10){
+      var j=await callApi(PROXY_BASE+'/rone?STATBL_ID='+tblId+'&DTACYCLE_CD=MM&WRTTIME_IDTFR_ID='+ym+'&pSize=1000&pIndex='+pg);
+      var rs=roneRows(j,'SttsApiTblData');if(!rs||!rs.length)break;all=all.concat(rs);if(rs.length<1000)break;pg++;
+    }
+    return all;
+  })().catch(function(e){delete jbMonthCache[k];throw e;});
 }
 var JB_FIELDS=[['GRP','GRP_FULLNM','GRP_NM'],['CLS','CLS_FULLNM','CLS_NM'],['ITM','ITM_FULLNM','ITM_NM']];
 function jbVal(r,f){return String(r[f[2]]||r[f[1]]||'').trim();}
@@ -2568,11 +2571,18 @@ async function roneCumulative(reg,use,g,e,progressCb){
     }
   }
   if(fr){var first=Math.min.apply(null,Object.keys(fr).map(Number));if(first>+(F.months||[0])[0])parentFill(first);}
+  // 파일 밖 옛 달은 한 달씩 차례로 받으면 오래 걸린다(2021.03 사례 = 32개월, 2026-12-06 사용자 「왜 이리 오래 걸리니」) → 여섯 달씩 함께 받는다.
+  var need=[],got={};
+  for(var nm=ymS;nm<=ymE&&nm<=capYm;nm=ymAdd(nm,1))if(!(nm in rates))need.push(nm);
+  if(need.length){
+    if(!jbState.tbl)jbState.tbl=await jbFindTable(ymE);
+    var qi=0,tblId=jbState.tbl.id;
+    var worker=async function(){while(qi<need.length){var wm=need[qi++];got[wm]=await jbMonthRows(tblId,wm);if(progressCb)progressCb(wm);}};
+    await Promise.all([0,1,2,3,4,5].map(function(){return worker();}));
+  }
   for(var ym=ymS;ym<=ymE&&ym<=capYm;ym=ymAdd(ym,1)){
     if(ym in rates)continue;                      // 파일에 있는 달은 통신 없음
-    if(!jbState.tbl)jbState.tbl=await jbFindTable(ymE);
-    if(progressCb)progressCb(ym);
-    var rows=await jbMonthRows(jbState.tbl.id,ym);
+    var rows=got[ym]||[];
     if(!jbState.useF&&rows.length)jbDetect(rows);   // 파일로 준비된 경우 표 구조 판별이 아직 안 돼 있음
     var hit=rows.find(function(r){var d=jbSplit(r);return d.reg===reg&&d.use===use;});
     if(hit&&hit.DTA_VAL!=null&&hit.DTA_VAL!=='')rates[ym]=parseFloat(hit.DTA_VAL);
