@@ -1038,7 +1038,10 @@
       <div class="card">
         <h2>건물표준단가 선택 · 2025년</h2>
         <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0">
-          <select class="box" id="bc_source" aria-label="단가 자료" title="협회 = 건축물 재조달원가 자료집 / 부동산원 = 건물신축단가표" style="width:auto;flex:none"><option value="kapa">협회 (2025.1)</option><option value="reb">부동산원 (2025.7)</option></select>
+          <div id="bc_source" role="group" aria-label="단가 자료" style="display:flex;gap:6px;flex-basis:100%">
+            <button type="button" class="btn" data-src="kapa" aria-pressed="true" title="건축물 재조달원가 자료집(한국감정평가사협회)">협회 (2025.1)</button>
+            <button type="button" class="btn gh" data-src="reb" aria-pressed="false" title="건물신축단가표(한국부동산원)">부동산원 (2025.7)</button>
+          </div>
           <select class="box" id="bc_category" aria-label="단가 대분류" style="width:auto"><option value="">대분류 선택</option></select>
           <select class="box" id="bc_usage" aria-label="단가 용도" style="width:auto"><option value="">용도 선택</option></select>
         </div>
