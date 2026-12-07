@@ -32,6 +32,7 @@
        region : 시·군·구가 없을 때 앞에 붙일 지역(본건 시군구) — 없으면 ''
        pick   : true면 굵게 강조 + 필지 안쪽을 옅게 칠한다(안 주면 테두리만)
        lines  : (선택) 말풍선 줄 목록 — 주면 이름표가 「label(굵게) + 줄마다 한 줄」 말풍선이 된다
+       num    : (선택) true면 이름표를 핀 색으로 채운 동그라미 + 흰 글씨(번호 「1」「2」…)로 그린다
        labelHidden : (선택) true면 이름표·화살표를 그리지 않는다(필지·점은 그대로)
        onCloseLabel : (선택) 말풍선 오른쪽 위 ✕를 누를 때 부를 함수(it) — 숨김 저장은 호출한 쪽이
        leaderLabel : (선택) 점 핀(필지 도형 없음)도 필지처럼 이름표를 끌어 옮기고 이름표 → 점 화살표를 긋는다
@@ -68,6 +69,8 @@ var CSS=[
 // z-index로 이름표를 화살표 위에 올린다 — 안 그러면 선이 글자를 가로지른다
 '.mkr.par .lab{transform:translate(-50%,-50%);border:1.5px solid currentColor;background:#fff;padding:calc(2px * var(--ls,1)) calc(7px * var(--ls,1));font-size:calc(12px * var(--ls,1));z-index:2;}',
 '.mkr.par.pick .lab{background:#0f172a;color:#fff;border-color:#0f172a;}',
+// 번호 동그라미(it.num, 2026-12-07 위치도 본건 여러 곳 ①②③④) — 핀 색으로 채운 원 + 흰 숫자(부동산 지도처럼)
+'.mkr .lab.num,.mkr.par .lab.num,.mkr.par.pick .lab.num{color:#fff;border:2px solid #fff;border-radius:999px;min-width:calc(24px * var(--ls,1));height:calc(24px * var(--ls,1));line-height:calc(20px * var(--ls,1));padding:0 calc(5px * var(--ls,1));text-align:center;font-size:calc(13px * var(--ls,1));font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.45);box-sizing:border-box;}',
 // 말풍선(lines가 있는 이름표) — 첫 줄 굵게, 다음 줄부터 내용. ✕는 그 말풍선만 끈다
 '.mkr .lab.bub{white-space:nowrap;text-align:left;line-height:1.35;padding:calc(3px * var(--ls,1)) calc(9px * var(--ls,1)) calc(4px * var(--ls,1)) calc(8px * var(--ls,1));font-weight:600;color:#0f172a;}',
 '.mkr .lab.bub{border:1.5px solid;}',
@@ -606,8 +609,8 @@ function create(opt){
   }
   // 이름표 속 — lines가 있으면 말풍선. ✕(data-lx)는 지도 상자에 건 위임 처리기가 받는다(끌기·설명창보다 먼저)
   var lxReg={},lxN=0;
-  function labClass(it){return 'lab'+(it.lines?' bub':'');}
-  function labBorder(it){var sc=it.xy&&+it.xy.labScale;return (it.lines?'border-color:'+it.color+';':'')+(sc&&sc!==1?'--ls:'+sc+';':'');}   // 말풍선 테두리 = 사례 색, --ls = 사용자가 정한 크기 배율
+  function labClass(it){return 'lab'+(it.lines?' bub':'')+(it.num?' num':'');}
+  function labBorder(it){var sc=it.xy&&+it.xy.labScale;return (it.lines?'border-color:'+it.color+';':'')+(it.num?'background:'+it.color+';':'')+(sc&&sc!==1?'--ls:'+sc+';':'');}   // 말풍선 테두리 = 사례 색, --ls = 사용자가 정한 크기 배율
   function labInner(it){
     if(!it.lines)return esc(it.label);
     var x='';
