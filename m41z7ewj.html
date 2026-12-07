@@ -1437,7 +1437,9 @@ $('histToggle').onclick = () => $('histPanel').classList.toggle('open');
 paintHist();
 try {
   const l = JSON.parse(localStorage.getItem('arap-apt-sise-last') || 'null');
-  if (l){ ['address', 'dong', 'ho', 'floor', 'area'].forEach(k => $(k).value = l[k] || ''); setLookYears(yearsOf(l)); $('floor').dataset.auto = '1'; $('area').dataset.auto = l.areaAuto ? '1' : ''; /* 불러온 층은 자동값(호수를 새로 치면 바뀜) */ if (l.mode === 'paste') document.querySelector('[data-mode=paste]').click(); }
+  /* 새로고침하면 소재지·동·호·층·면적은 빈칸으로 시작(2026-12-07 사용자 요청) — 조회 기간·붙여넣기 모드만 이어받음. 지난 건은 「조회 기록」에서 다시 열기 */
+  if (l){ setLookYears(yearsOf(l)); if (l.mode === 'paste') document.querySelector('[data-mode=paste]').click(); }
+  ['address', 'dong', 'ho', 'floor', 'area'].forEach(k => { $(k).value = ''; $(k).dataset.auto = ''; });   /* 브라우저가 옛 값을 되살려도 비움 */
 } catch (e) {}
 })();
 </script>

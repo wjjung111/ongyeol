@@ -108,6 +108,13 @@ table.rows tr.res td{background:var(--surface2)}
 .qdong details{margin-top:8px}
 .qdong details summary{cursor:pointer;font-size:12px;color:var(--ink2)}
 .qcopy{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+/* 건물 개요(대장 표제부 요약) — 결과 표 위에 늘 보임 (2026-12-07) */
+.binfo{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px;border:1px solid var(--line);border-radius:var(--a-radius);background:var(--surface2);padding:10px 14px;margin:0 0 10px}
+.binfo .it{min-width:0}
+.binfo .k{font-size:11px;color:var(--ink3);font-weight:700}
+.binfo .v{font-size:13px;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.binfo .v small{font-weight:400;color:var(--ink2)}
+.binfo .v.warn{color:var(--warn)}
 main[hidden]{display:none!important}
 @media (max-width:600px){.quick{padding:16px 16px 0}.qrow .f.date{width:100%}}
 
@@ -604,10 +611,11 @@ function renderQuick(res){
   const yw=yearWarn(); if(yw) hb.html=`<p class="hint" id="qYearWarn" style="color:var(--warn);font-weight:700;margin:0 0 10px">⚠ ${yw}</p>`+hb.html;
   if(!multi){
     const q=quickParts(res,rows,basis,curDongF());
-    if(!q){ box.innerHTML=hb.html; Q_TSV=""; return; }
-    if(q.err){ box.innerHTML=hb.html+q.err; Q_TSV=""; return; }
+    const bi=IMP?bldInfo(IMP.titles[CUR_DONG],$("builtYear").value):"";
+    if(!q){ box.innerHTML=hb.html+bi; Q_TSV=""; return; }
+    if(q.err){ box.innerHTML=hb.html+bi+q.err; Q_TSV=""; return; }
     Q_TSV=[tsvLine(Q_HEAD),...q.tsv.map(tsvLine),...hTsv].join("\n");
-    box.innerHTML=hb.html+q.sum+q.table+`<div class="qcopy"><button type="button" class="btn" data-qcopy>📋 표 복사</button><span class="hint" id="qCopyMsg">엑셀에 Ctrl+V</span></div>`+q.hint+q.basis;
+    box.innerHTML=hb.html+bi+q.sum+q.table+`<div class="qcopy"><button type="button" class="btn" data-qcopy>📋 표 복사</button><span class="hint" id="qCopyMsg">엑셀에 Ctrl+V</span></div>`+q.hint+q.basis;
     return;
   }
   // 여러 동: 동마다 따로 계산해 전부 보여 줌. 고른 동(상세 수정 중)은 지금 화면 입력값, 나머지는 각 동에 저장해 둔 값
@@ -623,6 +631,7 @@ function renderQuick(res){
     const cur=x.i===CUR_DONG;
     h+=`<div class="qdong${cur?" cur":""}"><div class="qhead"><b>${escH(dongName(x.t))}</b> <span class="hint">${escH(purp(x.t))} · ${fmt(+x.t.totArea||0)}㎡</span>${x.q&&!x.q.err?` <span class="amt">${fmt(x.q.tot)}원</span>`:""}
       <span class="sp">${cur?`<span class="chip">상세 수정 중</span>`:`<button type="button" class="btn" data-qedit="${x.i}" style="padding:3px 9px;font-size:12px">이 동 상세 수정</button>`}</span></div>`;
+    h+=bldInfo(x.t,cur?$("builtYear").value:x.st&&x.st.f&&x.st.f.builtYear);
     if(!x.q) h+=`<p class="hint">층별 면적이 없습니다.</p>`;
     else if(x.q.err) h+=x.q.err;
     else h+=x.q.sum+x.q.table+`<details><summary>산출근거 보기</summary>${x.q.basis}</details>`;
@@ -684,7 +693,7 @@ function renderRef(){
 function save(){ try{ localStorage.setItem("ongyeol-gijunsiga-v1", JSON.stringify({mode, rows, basis, f:collectFields()})); }catch(e){} }
 function collectFields(){ const o={}; ["evalDate","qAddr","noticeYear","siteName","structure","lifeGroup","builtYear","remodelYear","topFloor","landPrice","landArea","roof","intel","housePrice","housePlot","apprVal","similarVal","deposit","rentYear"].forEach(k=>o[k]=$(k).value); return o; }
 function applyFields(o){ Object.entries(o||{}).forEach(([k,v])=>{ if($(k)) $(k).value=v; }); }
-function load(){ try{ const s=JSON.parse(localStorage.getItem("ongyeol-gijunsiga-v1")||"null"); if(s){ mode=s.mode||"sj"; rows=s.rows||[]; basis=s.basis||{}; applyFields(s.f); return true; } }catch(e){} return false; }
+function loadMode(){ try{ const s=JSON.parse(localStorage.getItem("ongyeol-gijunsiga-v1")||"null"); if(s&&s.mode){ mode=s.mode; return true; } }catch(e){} return false; }
 const PRESETS = {
   1:{f:{evalDate:"2025-12-15",noticeYear:"2025",siteName:"서울 강남구 신사동 581-6 (근생, 1984)",structure:"4",builtYear:"1984",remodelYear:"",topFloor:"4",landPrice:"43440000",landArea:"74",roof:"1",intel:"0"},
      rows:[newRow({floor:"지하1층",use:41,area:54.12,ftype:"b1"}),newRow({floor:"1층",use:41,area:54.12,ftype:"shop1"}),newRow({floor:"2층",use:41,area:54.12,ftype:"shop2"}),newRow({floor:"3층",use:41,area:54.12}),newRow({floor:"4층",use:41,area:54.12})]},
@@ -720,7 +729,10 @@ $("copyBtn").addEventListener("click",async()=>{
 
 buildSelects();
 // 평가기준일은 열 때마다 오늘(한국시간) — 저장된 지난 날짜(예: 지난주 계산)를 되살리지 않는다(2026-11-23 사용자 요청). 다른 날이면 칸에서 고침
-if(!load()){ rows=[newRow()]; } else { document.querySelectorAll(".mode button").forEach(x=>{x.classList.toggle("on",x.dataset.mode===mode);x.setAttribute("aria-selected",x.dataset.mode===mode);}); }
+// 새로고침하면 소재지·지난 건물 결과는 비우고 빈 화면으로 시작(2026-12-07 사용자 요청) — 세목(상속·증여/양도)만 이어받음. 지난 주소는 소재지 칸 목록(최근 주소)에서 다시 고름
+rows=[newRow()];
+["qAddr","apiQuery","aAddr","siteName"].forEach(k=>{ if($(k)) $(k).value=""; });   // 브라우저가 옛 값을 되살려도 비움
+if(loadMode()){ document.querySelectorAll(".mode button").forEach(x=>{x.classList.toggle("on",x.dataset.mode===mode);x.setAttribute("aria-selected",x.dataset.mode===mode);}); }
 $("evalDate").value=todayKST(); syncYear(); renderRows(); renderRef();
 $("qDate").value=$("evalDate").value;
 
@@ -875,6 +887,36 @@ function flrsOf(t){ if(!IMP) return []; const all=IMP.floors; if(IMP.titles.leng
   if(pk&&all.length&&all.every(f=>tx(f.mgmBldrgstPk))) return all.filter(f=>tx(f.mgmBldrgstPk)===pk);
   return all.filter(f=>tx(f.dongNm)===tx(t.dongNm)); }
 function sortTitles(a){ return a.slice().sort((x,y)=>(/부속/.test(tx(x.mainAtchGbCdNm))?1:0)-(/부속/.test(tx(y.mainAtchGbCdNm))?1:0)||tx(x.dongNm).localeCompare(tx(y.dongNm),"ko",{numeric:true})); }
+// 건물 개요: 대장 표제부에서 사용승인일·주구조·지붕·주용도·층수·면적을 결과 표 위에 늘 보여 줌(2026-12-07 사용자 요청). 추가 조회 없음
+function bldInfo(t,by){
+  if(!t) return "";
+  const d8=v=>{ v=tx(v); return /^\d{8}$/.test(v)?v.slice(0,4)+"."+v.slice(4,6)+"."+v.slice(6):v; };
+  const n=(v,u)=>tx(v)===""||!(+v)?"":(+v).toLocaleString("ko-KR",{maximumFractionDigits:2})+(u||"");
+  const both=(a,b)=>{ const x=[tx(a),tx(b)].filter((v,i,arr)=>v&&arr.indexOf(v)===i); return x.length>1?`${x[0]} (${x[1]})`:(x[0]||""); };
+  const apr=tx(t.useAprDay), ed=$("evalDate").value||"";
+  let age="";
+  if(/^\d{8}$/.test(apr)&&/^\d{4}-\d{2}-\d{2}$/.test(ed)){
+    let m=(+ed.slice(0,4)-+apr.slice(0,4))*12+(+ed.slice(5,7)-+apr.slice(4,6)); if(+ed.slice(8,10)<+apr.slice(6,8)) m--;
+    age=m<0?"평가기준일 뒤 사용승인":`경과 ${Math.floor(m/12)}년${m%12?` ${m%12}개월`:""}`;
+  }
+  by=+by||0; const aprY=+apr.slice(0,4);
+  const fl=[+t.grndFlrCnt?`지상 ${+t.grndFlrCnt}층`:"",+t.ugrndFlrCnt?`지하 ${+t.ugrndFlrCnt}층`:""].filter(Boolean).join(" / ");
+  const it=[
+    ["사용승인일",apr?`${d8(apr)}${age?` <small>(${age})</small>`:""}`:"",age==="평가기준일 뒤 사용승인"],
+    ["주구조",escH(both(t.strctCdNm,t.etcStrct))],
+    ["지붕",escH(both(t.roofCdNm,t.etcRoof))],
+    ["주용도",escH(both(t.mainPurpsCdNm,t.etcPurps))],
+    ["층수",fl],
+    ["연면적",n(t.totArea,"㎡")],
+    ["건축면적",n(t.archArea,"㎡")],
+    ["대지면적",n(t.platArea,"㎡")],
+    ["건폐율 · 용적률",[n(t.bcRat,"%"),n(t.vlRat,"%")].filter(Boolean).join(" · ")],
+    ["대장 종류",escH([tx(t.regstrKindCdNm),tx(t.mainAtchGbCdNm)].filter(Boolean).join(" · "))]
+  ];
+  // 상세 입력에서 신축연도를 대장과 다르게 고쳤으면 알려 줌(리모델링·증축 등 의도적일 수 있어 막지 않음)
+  if(aprY&&by&&by!==aprY) it.splice(1,0,["계산에 쓴 신축연도",`${by}년 <small>(대장 ${aprY}년과 다름)</small>`,true]);
+  return `<div class="binfo" data-binfo>${it.map(x=>`<div class="it"><div class="k">${x[0]}</div><div class="v${x[2]?" warn":""}">${x[1]||"-"}</div></div>`).join("")}</div>`;
+}
 const dongName=t=>tx(t.dongNm)||tx(t.bldNm)||(/부속/.test(tx(t.mainAtchGbCdNm))?"부속건축물":"(동 이름 없음)");
 function fillDongSel(){
   const ts=IMP.titles, row=$("qDongRow");

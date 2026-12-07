@@ -188,7 +188,10 @@ const KAKAO=`window.kakao={maps:{load:function(cb){cb();},LatLng:function(y,x){t
     await page.click('#foldTbl');
     assert.ok(await page.isHidden('#mainTbl'));
     assert.match(await page.textContent('#foldTbl'),/펴기 \(\d+건\)/);
-    await page.reload();await page.click('#go');await idle();
+    await page.reload();   // 새로고침하면 소재지 빈칸(2026-12-07) → 다시 넣고 계산
+    assert.equal(await page.inputValue('#address'),'');
+    await fill('address','서울 강남구 압구정동 369-1');await fill('dong','10');await fill('ho','204');await fill('area','160.28');await fill('wdate','20261120');
+    await page.click('#go');await idle();
     assert.ok(await page.isHidden('#mainTbl'),'접은 상태 기억');
     await page.click('#foldTbl');assert.ok(await page.isVisible('#mainTbl'));
 
