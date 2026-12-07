@@ -112,16 +112,14 @@ const RONE={SttsApiTblData:[{head:[]},{row:[{CLS_ID:530038,DTA_VAL:100,CLS_FULLN
     assert.match(await page.textContent('#cinfo'),/주차160대/);
     assert.equal(await page.inputValue('#area'),'131.48');
 
-    // 5) 새로고침해도 자동값 표시가 이어짐: 면적 비우고 계산 → F5 → 호 바꾸면 비워짐
+    // 5) 면적 비우고 계산 → 자동값 → F5 하면 소재지·동·호·면적 모두 빈칸(2026-12-07 사용자 요청)
     await fill('area','');await run();
     assert.equal(await page.inputValue('#area'),'160.28');
     await page.reload();
-    assert.equal(await page.inputValue('#area'),'160.28');
-    await fill('ho','205');
-    assert.equal(await page.inputValue('#area'),'');
+    for(const k of ['address','dong','ho','floor','area']) assert.equal(await page.inputValue('#'+k),'',k+' 새로고침하면 빈칸');
 
     // 6) 단지명만(지번 없음) → 단지 후보에서 현대2차 → 주소 필지 없음 → 실거래 「현대2차(10,11동)」 거래 필지(369-1)에서 찾음
-    await fill('address','강남구 압구정동 현대');await fill('ho','204');await fill('area','');
+    await fill('address','강남구 압구정동 현대');await fill('dong','10');await fill('ho','204');await fill('area','');
     n=bldCalls.length;await run();
     assert.equal(bldCalls.length,n,'단지 고르기 전엔 대장 안 부름');
     await page.click('#pick button:has-text("현대2차")');

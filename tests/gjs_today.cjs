@@ -1,5 +1,5 @@
 // 기준시가.html 평가기준일 = 열 때마다 오늘(한국시간)
-// ① 저장된 지난 날짜(2026-11-16)를 되살리지 않음 ② 오전 9시 전(UTC로는 전날)에도 한국 날짜 ③ 고시연도도 그 날짜로
+// ① 저장된 지난 날짜(2026-11-16)·소재지를 되살리지 않음 ② 오전 9시 전(UTC로는 전날)에도 한국 날짜 ③ 고시연도도 그 날짜로
 // PLAYWRIGHT_MODULE=/path/to/playwright node tests/gjs_today.cjs
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
       assert.equal(await pg.inputValue('#qDate'),kst,'간편 계산 날짜 = 오늘('+utc+')');
       assert.equal(await pg.inputValue('#evalDate'),kst);
       assert.equal(await pg.inputValue('#noticeYear'),'2026','고시연도도 오늘 날짜로');
-      assert.equal(await pg.inputValue('#qAddr'),'경기도 양주시 은현면 선암리 230-3','소재지는 저장값 그대로');
+      assert.equal(await pg.inputValue('#qAddr'),'','소재지는 새로 열면 빈칸(2026-12-07 사용자 요청)');
       // 공동주택가격 탭도 같은 날짜
       await pg.click('.ptabs button[data-pane="apt"]');
       assert.equal(await pg.inputValue('#aDate'),kst);
