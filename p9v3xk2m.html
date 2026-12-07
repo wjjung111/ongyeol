@@ -101,6 +101,10 @@
   .relrow{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px;font-size:12px;}
   .relrow .rlab{font-weight:700;color:#334155;}
   .relrow .rmsg{color:#64748b;}
+  .relrow .rno{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;margin-right:3px;box-sizing:border-box;}
+  .relrow .rnum{display:inline-flex;border:1px solid #cbd5e1;border-radius:5px;overflow:hidden;}
+  .relrow .rnum button{border:0;background:#fff;color:#334155;padding:3px 8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;}
+  .relrow .rnum button.on{background:#1a2744;color:#fff;}
   .relrow .rmsg.err{color:#b45309;font-weight:600;}
   .relrow .box{width:120px;padding:3px 7px;font-size:12px;}
   .addloc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;}
@@ -315,6 +319,7 @@ function restore(){
       if(o.kaisMode)DATA.kaisMode=o.kaisMode;
       if(o.rel&&Array.isArray(o.rel.list))DATA.rel=o.rel;
       if(o.labCols)DATA.labCols=o.labCols;   // 말풍선에 넣을 칸
+      if(o.baseNum)DATA.baseNum=true;   // 본건 여러 곳 번호 모드
       if(o.baseInfo)DATA.baseInfo=o.baseInfo;   // 본건 토지 표
       KLIST.forEach(function(k){DATA[k].forEach(function(r){delete r._busy;});});   // 조회 중에 닫혔으면 표시만 남는다
       if(o._xy)DATA._xy=o._xy;}   // 본건 좌표도 되살린다(안 그러면 열 때마다 다시 조회)
@@ -504,7 +509,8 @@ function setMapNote(msg){var el=document.getElementById('pickMsg');if(el)el.text
 function pickRows(){
   var out=[],baseLoc=String((document.getElementById('baseLoc')||{}).value||'').trim();
   var nRel=relOn().length;
-  if(baseLoc)out.push({kind:'base',i:-1,label:'본건',color:'#dc2626',loc:baseLoc,more:nRel?(' 외 '+nRel+'필지'):'',show:DATA.baseShow!==false});
+  if(baseLoc){var nNum=baseNumOn()?baseNumOf((relCur().list.filter(function(p){return p.src==='직접';}).slice(-1)[0])):0;
+    out.push({kind:'base',i:-1,label:nNum?'본건 1~'+nNum:'본건',color:'#dc2626',loc:baseLoc,more:nNum?'':(nRel?(' 외 '+nRel+'필지'):''),show:DATA.baseShow!==false});}
   KLIST.forEach(function(kind){
     var K=KINDS[kind];
     DATA[kind].forEach(function(r,i){
@@ -855,11 +861,22 @@ function mapItems(){
   var region=ArapMap.sggOfAddr(baseLoc),out=[];
   if(baseLoc&&DATA.baseShow!==false){
     // 관련지번이 있으면 본건 필지 전부를 한 묶음으로 — 테두리는 필지마다, 이름표 「본건」은 하나만(화살촉은 묶음 경계)
-    var rel=relOn(),grp=rel.length?'subject':'';
+    var rel=relOn();
+    if(baseNumOn()){
+      // 번호 모드(엑셀 주소 여러 개 붙여넣기, 2026-12-07): 첫 주소 = 1, 직접 넣은 주소 = 2·3·4… 각자 빨간 번호 동그라미.
+      // 대장에서 받은 일단지 관련지번은 1번과 한 묶음(이름표 「1」 하나)
+      var auto=rel.filter(function(p){return p.src!=='직접';}),g1=auto.length?'subject':'';
+      out.push({o:DATA,kind:'본건',label:'1',num:true,labelGroup:g1,boundaryLeader:!!g1,color:'#dc2626',loc:baseLoc,region:'',pick:true,poly:true});
+      auto.forEach(function(p){out.push({o:p,kind:'본건',label:'1',num:true,labelGroup:g1,boundaryLeader:true,color:'#dc2626',loc:p.loc,region:'',info:'관련지번 '+p.jibun,pick:true,poly:true});});
+      rel.forEach(function(p){if(p.src!=='직접')return;
+        out.push({o:p,kind:'본건',label:String(baseNumOf(p)),num:true,color:'#dc2626',loc:p.loc,region:region,info:'본건 '+baseNumOf(p)+' '+p.jibun,pick:true,poly:true});});
+    } else {
+    var grp=rel.length?'subject':'';
     out.push({o:DATA,kind:'본건',label:'본건',labelGroup:grp,boundaryLeader:!!grp,color:'#dc2626',loc:baseLoc,region:'',pick:true,poly:true});
     rel.forEach(function(p){
       out.push({o:p,kind:'본건',label:'본건',labelGroup:grp,boundaryLeader:true,color:'#dc2626',loc:p.loc,region:'',info:'관련지번 '+p.jibun,pick:true,poly:true});
     });
+    }
   }
   DATA.land.forEach(function(r,i){
     if(r.show===false||!hasV(r.loc))return;
@@ -897,6 +914,10 @@ var relSeq=0;
 function baseVal(){return String((document.getElementById('baseLoc')||{}).value||'').trim();}
 function relCur(){var b=baseVal();return (b&&DATA.rel&&DATA.rel.base===b)?DATA.rel:null;}
 function relOn(){var r=relCur();return r?r.list.filter(function(p){return p.show!==false&&hasV(p.loc);}):[];}
+// 본건 번호 모드 — 직접 넣은(붙여넣은) 주소가 있고 「번호」를 골랐을 때. 번호 = 1(본건 칸) + 직접 넣은 주소 순서(꺼 둔 것도 번호는 유지)
+function baseNumOn(){var r=relCur();return !!(DATA.baseNum&&r&&r.list.some(function(p){return p.src==='직접';}));}
+function baseNumOf(p){var r=relCur();if(!r)return 0;var n=1;for(var i=0;i<r.list.length;i++){var q=r.list[i];if(q.src!=='직접')continue;n++;if(q===p)return n;}return 0;}
+function setBaseNum(on){DATA.baseNum=!!on;saveAll();renderRel();renderPick();redraw(false);}
 function pad4(n){return ('0000'+(parseInt(n,10)||0)).slice(-4);}
 // 대장 번·지(0017·0021) → '17-21', 산이면 '산17-21'
 function atchJibun(gb,bun,ji){
@@ -983,6 +1004,7 @@ function pasteBase(e){
     var pre=addrPrefix(l),rest=pre?l.slice(l.indexOf(pre)+pre.length).trim():l;
     var dong=(pre&&pre!==bp)?pre.split(/\s+/).pop()+' ':'';
     return {jibun:dong+rest,loc:l,show:true,src:'직접'};})};
+  DATA.baseNum=list.length>1;   // 여러 주소를 붙이면 1·2·3… 번호로(떨어진 필지 여러 곳). 붙은 일단지면 「하나로 묶기」
   saveAll();baseChanged();
 }
 function relToggle(k,on){var r=relCur();if(!r||!r.list[k])return;r.list[k].show=!!on;saveAll();renderRel();renderPick();redraw(false);}
@@ -1008,12 +1030,17 @@ function renderRel(){
   var el=document.getElementById('relRow');if(!el)return;
   var b=baseVal(),r=relCur();
   if(!b){el.innerHTML='';renderBase();return;}
-  var h='<span class="rlab">관련지번</span>';
+  var hasManual=!!(r&&r.list.some(function(p){return p.src==='직접';})),numOn=baseNumOn();
+  var h='';
+  if(hasManual)h+='<span class="t-seg rnum" title="지도 이름표 — 번호: 주소마다 빨간 번호 동그라미(떨어진 여러 곳) / 하나로 묶기: 「본건」 이름표 하나(붙은 일단지)">'+
+    '<button type="button" class="'+(numOn?'on':'')+'" onclick="setBaseNum(true)">① 번호</button>'+
+    '<button type="button" class="'+(numOn?'':'on')+'" onclick="setBaseNum(false)">하나로 묶기</button></span>';
+  h+='<span class="rlab">'+(numOn?'<b class="rno">1</b> '+esc(dongJibun(b))+' ·':'관련지번')+'</span>';
   (r?r.list:[]).forEach(function(p,k){
     var id='rl'+k;
     h+='<span class="chip'+(p.show===false?' off':'')+'" title="'+esc(p.loc)+(p.src==='직접'?' (직접 넣음)':' (건축물대장)')+'">'+
       '<input type="checkbox" id="'+id+'" '+(p.show===false?'':'checked')+' onchange="relToggle('+k+',this.checked)">'+
-      '<label for="'+id+'"><i class="dotc" style="background:#dc2626"></i>'+esc(p.jibun)+'</label>'+
+      '<label for="'+id+'">'+(numOn&&p.src==='직접'?'<b class="rno">'+baseNumOf(p)+'</b>':'<i class="dotc" style="background:#dc2626"></i>')+esc(p.jibun)+'</label>'+
       (p.src==='직접'?'<span class="x" title="이 지번을 뺍니다" onclick="relDel('+k+')">✕</span>':'<span style="width:4px"></span>')+'</span>';
   });
   var m=r&&REL_MSG[r.msg];
@@ -1030,7 +1057,8 @@ var BASE_COLS=[['지목','jimok',''],['면적(㎡)','area','num'],['용도지역
 var baseTried={},baseBusy={};
 function baseParcels(){
   var b=baseVal();if(!b)return [];
-  return [{loc:b,name:'본건 '+dongJibun(b)}].concat(relOn().map(function(p){return {loc:p.loc,name:p.jibun};}));
+  var nm=baseNumOn();
+  return [{loc:b,name:(nm?'1. ':'본건 ')+dongJibun(b)}].concat(relOn().map(function(p){return {loc:p.loc,name:(nm&&p.src==='직접'?baseNumOf(p)+'. ':'')+p.jibun};}));
 }
 function baseInfoOf(loc){if(!DATA.baseInfo)DATA.baseInfo={};return DATA.baseInfo[loc]||(DATA.baseInfo[loc]={});}
 function renderBase(){
