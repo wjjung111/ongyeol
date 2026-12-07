@@ -56,6 +56,16 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   console.log('의견서',doc);
   assert.deepEqual(doc,['가:2017.04.24','나:2024.10.10']);
 
+  // 동별 소계 — 건물평가 표에 가·나 소계 줄, 층 표 합계 옆에 동별 면적
+  const sub=await page.evaluate(()=>({rows:[...document.querySelectorAll('#tblBldCalc tr.subrow')].map(tr=>[...tr.children].map(td=>td.textContent.trim()).filter(Boolean).join('|')),
+    st:BLD_SUBTOTALS.map(x=>x.dong+':'+Math.round(x.size*100)/100+':'+x.total),tot:BLD_RESULT.total,n:BLD_RESULT.rows.length,dong:document.getElementById('bldSumDong').textContent}));
+  console.log('소계',sub);
+  assert.equal(sub.rows.length,2);assert.match(sub.rows[0],/^가 소계\|1,646\.52\|/);assert.match(sub.rows[1],/^나 소계\|1,766\.17\|/);
+  assert.equal(BigInt(Math.round(sub.st.reduce((a,x)=>a+ +x.split(':')[2],0))),BigInt(Math.round(sub.tot)));assert.equal(sub.n,6);   // 소계 합 = 건물가액, 서류용 줄 수는 그대로
+  assert.equal(sub.dong,'(가 1,646.52 · 나 1,766.17)');
+  await page.evaluate(()=>showTab('bld'));
+  await page.locator('#tblBldCalc').screenshot({path:(process.env.SHOT||'x.png').replace(/\.png$/,'_calc.png')}).catch(()=>{});await page.evaluate(()=>showTab('daesang')).catch(()=>{});
+
   // 기준시가 카드 — 신축연도가 다른 동은 따로 계산해 합침
   const gjs=await page.evaluate(()=>document.getElementById('gjsBox').textContent);
   assert.match(gjs,/2017년 신축/);assert.match(gjs,/2024년 신축/);assert.match(gjs,/3,412\.69/);

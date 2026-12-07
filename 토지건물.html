@@ -191,6 +191,8 @@
   tr.sumrow td{border-top:3px double #1a2744;background:#dde5f0;color:#0f2547;font-weight:700;padding:7px 6px;}
   tr.sumrow td.sum-label{text-align:right;font-size:12px;letter-spacing:.5px;}
   tr.sumrow td.sum-amt{font-size:15px;font-weight:800;background:#c9d8ee;}
+  tr.subrow td{background:#eef2f8;color:#0f2547;font-weight:700;border-top:1px solid #cbd5e1;border-bottom:2px solid #cbd5e1;}
+  tr.subrow td.sum-label{text-align:right;font-size:12px;}
   .calc-c{background:#eef2f7;font-weight:700;color:#0f2547;}
   .jud-c{background:#fff9e6;}
   .calc-c input{color:#0f2547;font-weight:700;}
@@ -776,7 +778,7 @@
           <div class="row" style="margin-top:8px">
             <button class="btn gh sm" id="btnAddBld">+ 층 추가</button>
             <button class="btn gh sm" onclick="copyBldExcel()">📋 엑셀 복사</button>
-            <span class="hint">연면적 합계: <b id="bldSum">0</b> ㎡</span>
+            <span class="hint">연면적 합계: <b id="bldSum">0</b> ㎡ <span id="bldSumDong"></span></span>
             <span class="hint" id="bldSajWrap" style="display:none">사정면적 합계: <b id="bldSajSum">0</b> ㎡</span>
             <button class="btn gh sm" id="btnAprCol" onclick="bldAprToggle()" title="증축 동처럼 동마다 사용승인일이 다르면 층 줄마다 날짜를 적습니다">동별 사용승인일</button>
             <span class="hint" id="bldCopyMsg" style="margin-left:auto"></span>
@@ -2160,12 +2162,15 @@ function applyBldSajMode(){
   var sel=document.getElementById('bldSajMode');if(sel)sel.value=SAJ_MODE.bld;
   document.querySelectorAll('#bldBody td[data-k="bld.사정면적"] input').forEach(function(i){i.placeholder=show?'자동':'연면적';});
 }
-function sumBld(){var s=0,j=0,anySaj=false,out=0;
+function sumBld(){var s=0,j=0,anySaj=false,out=0,byD=[];
   document.querySelectorAll('#bldBody tr').forEach(function(tr){
     var g=bldCell(tr,'연면적'),o=bldCell(tr,'사정면적');
     var a=num(g&&g.value),sa=num(o&&o.value);
+    if(a){var dc=bldCell(tr,'동'),dn=String(dc&&dc.value||'').trim(),e=byD.filter(function(x){return x.d===dn;})[0];if(!e){e={d:dn,a:0};byD.push(e);}e.a+=a;}
     if(a)s+=a;if(bldEv(tr)==='평가외'){out+=a||sa;anySaj=true;return;}if(sa)anySaj=true;j+=sa||a;});
   document.getElementById('bldSum').textContent=fmtArea(s);
+  // 동이 둘 이상이면 합계 옆에 동별 면적(가 1,646.52 · 나 1,766.17)
+  var bd=document.getElementById('bldSumDong');if(bd)bd.textContent=byD.length>1?'('+byD.map(function(x){return (x.d||'동 없음')+' '+fmtArea(roundArea(x.a));}).join(' · ')+')':'';
   var w=document.getElementById('bldSajWrap');
   if(w){w.style.display=anySaj?'':'none';document.getElementById('bldSajSum').textContent=fmtArea(roundArea(j))+(out?' (평가외 '+fmtArea(roundArea(out))+')':'');}
   return s;}
@@ -4772,10 +4777,19 @@ function renderBldCalc(){
   var h='<tr>'+(multiDong?'<th>동</th>':'')+'<th>해당층</th><th title="사정면적이 있으면 사정면적, 없으면 연면적">면적(㎡)</th><th>이용상황</th><th>구조</th><th style="width:46px" title="같은 글자끼리 묶으면 재조달원가·내용연수를 같이 씁니다 — 한 칸만 고치면 그 묶음 전체가 바뀝니다">묶음</th><th>재조달원가<br>(원/㎡)</th><th>내용연수</th>'+(obs?'<th>실제<br>경과연수</th><th title="현상·관리상태를 보고 정한 경과연수 — 비우면 실제 경과연수">유효<br>경과연수</th>':'<th>경과연수</th>')+'<th>잔가율</th><th>적용단가<br>(원/㎡)</th><th>금액(원)</th></tr>';
   var total=0,areaSum=0,gongbuSum=0,docRows=[];
   var outSum=0;
+  // 동별 소계(2026-12-08 사용자: 가·나 사이에 가동 합계만 보고 싶다) — 동이 둘 이상이면 같은 동이 이어진 묶음 끝마다 면적·금액 소계 줄. 화면 전용(서류·BLD_RESULT엔 안 들어감)
+  var dongNames=[];rows.forEach(function(r){var d=String(r['동']||'').trim();if(dongNames.indexOf(d)<0)dongNames.push(d);});
+  var subOn=dongNames.length>1,run=null,subs=[];
+  var subFlush=function(){if(!subOn||!run||!run.n){run=null;return;}
+    subs.push({dong:run.d,size:run.size,total:run.amt});
+    h+='<tr class="subrow"><td colspan="2" class="sum-label">'+esc(run.d||'동 없음')+' 소계</td><td>'+(run.size?fmtArea(roundArea(run.size)):'-')+'</td>'
+      +'<td colspan="'+(8+(obs?1:0))+'"></td><td class="calc-c">'+(run.amt?won(run.amt):'-')+'</td></tr>';run=null;};
+  var subAdd=function(r,size,amt){var d=String(r['동']||'').trim();if(run&&run.d!==d)subFlush();
+    if(!run)run={d:d,n:0,size:0,amt:0};run.n++;run.size+=size||0;run.amt+=amt||0;};
   rows.forEach(function(r,i){
     elapsed=elapsedOf(r);
     // 평가외 층(2026-12-01) — 면적만, 단가·금액 없이 「감정평가 외」. 건물가액·사정면적 합계에서 빼고 공부면적엔 넣는다
-    if(bldIsOut(r)){var og=num(r['연면적'])||num(r['사정면적']);gongbuSum+=og;outSum+=og;
+    if(bldIsOut(r)){var og=num(r['연면적'])||num(r['사정면적']);gongbuSum+=og;outSum+=og;subAdd(r,0,0);
       docRows.push({data:r,out:true,outSize:og,reCost:0,life:'',elapsed:elapsed,eff:null,remaining:0,ratio:0,apply:0,size:0,gongbu:og,total:0});
       h+='<tr class="land-out">'+(multiDong?('<td>'+(r['동']||'')+'</td>'):'')+'<td>'+(r['층별']||'')+'</td>'+areaCell(og,og)+'<td>'+(r['용도']||'')+'</td><td>'+(r['구조']||'')+'</td>'
         +'<td colspan="'+(6+(obs?1:0))+'" class="out-c" title="대상물건 탭 건물 표 「평가」 칸에서 일반으로 바꾸면 평가합니다">감정평가 외</td><td class="out-c" style="white-space:nowrap">감정평가 외</td></tr>';
@@ -4792,7 +4806,7 @@ function renderBldCalc(){
     var ratio=lf>0?Math.max(0,(lf-ec))/lf:0;
     var size=bldArea(r),gongbu=num(r['연면적']);   // 사정면적이 있으면 그 면적으로 평가
     var applyUnit=bldRoundApply(num(reCost)*ratio),amt=applyUnit*size;
-    total+=amt;areaSum+=size||0;gongbuSum+=gongbu||0;
+    total+=amt;areaSum+=size||0;gongbuSum+=gongbu||0;subAdd(r,size,amt);
     docRows.push({data:r,reCost:num(reCost),life:lf,elapsed:elapsed,eff:obs?age:null,remaining:Math.max(0,lf-ec),ratio:ratio,apply:applyUnit,size:size,gongbu:gongbu,total:amt});
     h+='<tr>'+(multiDong?('<td>'+(r['동']||'')+'</td>'):'')+
        '<td>'+(r['층별']||'')+'</td>'+areaCell(size,gongbu)+'<td>'+(r['용도']||'')+'</td><td>'+(r['구조']||'')+'</td>'+
@@ -4804,6 +4818,7 @@ function renderBldCalc(){
        '<td class="calc-c">'+(ec&&lf?Math.round(ratio*100)/100+' ('+Math.round(lf-ec)+'/'+lf+')':'-')+'</td>'+
        '<td class="calc-c">'+(applyUnit?won(applyUnit):'-')+'</td><td class="calc-c">'+(amt?won(amt):'-')+'</td></tr>';
   });
+  subFlush();window.BLD_SUBTOTALS=subs;
   h+='<tr class="sumrow"><td colspan="'+((multiDong?11:10)+(obs?1:0))+'" class="sum-label">건물가액 합계</td><td class="sum-amt">'+(total?won(total):'-')+'</td></tr>';
   setTableHtml('tblBldCalc',h);   // 재조달원가·내용연수 칸 입력 중 커서 유지
   window.BLD_RESULT={total:total,size:areaSum,gongbuSize:gongbuSum,outSize:outSum,rows:docRows,observed:obs};
