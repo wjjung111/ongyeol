@@ -348,6 +348,10 @@ async function go(){
       if(/(로|길)\s*\d+/.test(q))return [];throw e;}),q);   // 지번 검색에 없으면 도로명으로 한 번 더
     if(!cands.length&&/(로|길)\s*\d+/.test(q)){busy(false);document.getElementById('qRoad').value=q;return goRoad();}
     if(!cands.length)throw new Error('주소는 찾았지만 필지 번호(PNU)를 받지 못했습니다: '+q);
+    // 지번을 정확히 쓴 조회(「이촌동 404」)면 404-1·404-2 같은 비슷한 후보는 빼고 바로 조회 — 정확히 같은 필지가 있을 때만
+    var jm=q.replace(/번지/g,'').match(/((?:산\s*)?\d+(?:-\d+)?)\s*$/);
+    if(jm&&cands.length>1){var jw=jm[1].replace(/\s/g,''),ex=cands.filter(function(c){var b=Number(c.id.slice(11,15)),j=Number(c.id.slice(15,19));return (c.id.charAt(10)==='2'?'산':'')+b+(j?'-'+j:'')===jw;});
+      if(ex.length)cands=ex;}
     await offerPick(cands,function(c){return lookup(c.id,c.addr);},
       '같은 지번이 '+cands.length+'곳에 있습니다 — 아래에서 고르세요. (시·구까지 쓰면 바로 조회됩니다)');
   }catch(e){
@@ -415,6 +419,7 @@ async function lookup(pnu,addr,opt){
       callApi(bldUrl('getBrRecapTitleInfo')).catch(function(){return null;})  // 총괄표제부(여러 동 단지)
     ]);
     STATE.titles=items(res[0]);
+    STATE.titles.forEach(function(t){t._pnu=pnu;});
     // 동 순서: 주건축물 먼저, 101동·102동… 숫자 순 (API는 순서가 뒤죽박죽으로 올 때가 있음)
     STATE.titles.sort(function(a,b){var ma=/부속/.test(txt(a.mainAtchGbCdNm))?1:0,mb=/부속/.test(txt(b.mainAtchGbCdNm))?1:0;if(ma!==mb)return ma-mb;
       return (hoNum(a.dongNm)-hoNum(b.dongNm))||txt(a.dongNm).localeCompare(txt(b.dongNm));});
@@ -422,16 +427,35 @@ async function lookup(pnu,addr,opt){
     var rc=res[4]?(function(){try{return items(res[4]);}catch(e){return[];}})():[];
     STATE.recap=(rc.length&&rc[0].flrNo==null)?rc[0]:null;
     STATE.flrs=items(res[1]);
+    STATE.flrs.forEach(function(f){f._pnu=pnu;});
     STATE.jijigu=res[2]?items(res[2]):[];
     // 구판 프록시는 모르는 op를 층별개요로 바꿔 돌려준다 → 층 행(flrNo)이 오면 구판으로 보고 재배포 안내
     var at=res[3]?items(res[3]):[];
     STATE.atchOld=!!(PROXY_BASE&&at.length&&at[0].atchBun==null&&at[0].flrNo!=null);
     STATE.atch=STATE.atchOld?[]:at;
+    // 여러 필지 단지 — 동 표제부가 관련지번 필지에 따로 등록된 경우(이촌동 404 한가람: 201~203동만 404, 213동 등은 409)
+    // 관련지번 필지의 표제부·층별개요도 받아 한 단지로 합친다 (2026-12-07 사용자 요청)
+    var addedN=0;
+    if(STATE.recap&&STATE.atch.length){
+      setStatus('여러 필지 단지 — 관련지번 필지에 등록된 동도 불러오는 중…');
+      var more=await atchComplexTitles(pnu,STATE.recap,STATE.atch,STATE.titles).catch(function(e){console.error('관련지번 동',e);return{titles:[],flrs:[]};});
+      addedN=more.titles.length;
+      STATE.titles=STATE.titles.concat(more.titles);STATE.flrs=STATE.flrs.concat(more.flrs);
+      STATE.titles.sort(function(a,b){var ma=/부속/.test(txt(a.mainAtchGbCdNm))?1:0,mb=/부속/.test(txt(b.mainAtchGbCdNm))?1:0;if(ma!==mb)return ma-mb;
+        return (hoNum(a.dongNm)-hoNum(b.dongNm))||txt(a.dongNm).localeCompare(txt(b.dongNm));});
+    }
 
+    // 총괄표제부 없는 필지에 동 대장만 있으면 → 단지의 부속지번일 수 있다: 대표지번을 찾아 단지 전체로 다시 조회 (2026-12-07)
+    if(!STATE.recap&&STATE.titles.length&&!opt.via){
+      var mh=STATE.atch.length?await findMainByOwnAtch(pnu,STATE.atch,STATE.titles).catch(function(e){console.error('대표지번 찾기',e);return null;}):null;
+      if(!mh&&!STATE.atch.length&&!STATE.atchOld&&isJiphap()&&STATE.titles.some(function(t){return Number(t.bylotCnt)>0;}))
+        mh=await findMainByAtch(pnu).catch(function(e){console.error('대표지번 찾기',e);return null;});
+      if(mh)return lookup(mh.pnu,mh.addr||addr,{via:addr,viaPnu:pnu});
+    }
     // 이 지번에 대장이 없으면 → 다른 건물의 관련지번(부속지번)인지 주변 필지 대장에서 찾아 대표지번으로 다시 조회
     if(!STATE.titles.length&&!STATE.flrs.length&&!opt.via){
       var hit=await findMainByAtch(pnu).catch(function(e){console.error('관련지번 찾기',e);return null;});
-      if(hit)return lookup(hit.pnu,hit.addr,{via:addr});
+      if(hit)return lookup(hit.pnu,hit.addr,{via:addr,viaPnu:pnu});
     }
     if(!STATE.titles.length&&!STATE.flrs.length)
       // 무엇으로 조회했는지 보여준다 — V-World가 다른 동네·다른 지번으로 잡았는지, 단지 대표지번이 아닌지 사용자가 바로 판단할 수 있게
@@ -449,15 +473,66 @@ async function lookup(pnu,addr,opt){
     renderDong();
     renderRecap();
     setupHoPanel();
+    // 부속지번으로 들어왔으면 그 필지에 등록된 동을 먼저 보여 준다
+    if(opt.viaPnu){var vi=STATE.titles.findIndex(function(t){return t._pnu===opt.viaPnu&&!/부속/.test(txt(t.mainAtchGbCdNm));});
+      if(vi>0){sel.value=String(vi);renderDong();var hds=document.getElementById('hoDongSel'),vd=txt(STATE.titles[vi].dongNm);
+        if(document.getElementById('hoPanel').style.display!=='none'&&hds.value!==vd){hds.value=vd;loadHoList();}}}
     histAdd('parcel',STATE.addr);   // 조회 성공한 지번 주소를 검색 기록에 (시·도까지 붙은 전체 주소라 다음엔 바로 조회됨)
     document.getElementById('result').style.display='block';
     setStatus('✅ 조회 완료 — '+STATE.addr+' · 동 '+(STATE.titles.length||1)+'개 · 층별 '+STATE.flrs.length+'행'
+      +(addedN?' (관련지번 필지에 등록된 '+addedN+'개 동 포함)':'')
       +(opt.via?' · 입력한 「'+opt.via+'」는 이 건물의 관련지번이라 대표지번으로 조회했습니다':''),'ok');
   }catch(e){
     console.error('건축물대장 조회',e);
     setStatus('실패: '+e.message,'err');
   }finally{btn.disabled=false;}
 }
+
+// ── 여러 필지 단지: 관련지번 필지의 동 표제부 합치기 (arap_bldrgst.js와 같은 규칙) ──
+// 관련지번 목록 → PNU (다른 법정동이면 그 코드, 산이면 2)
+function atchPnus(pnu,atch){
+  var seen={},out=[];seen[pnu]=1;
+  (atch||[]).forEach(function(x){var b=Number(x.atchBun);if(!b)return;
+    var p=(txt(x.atchSigunguCd)||pnu.slice(0,5))+(txt(x.atchBjdongCd)||pnu.slice(5,10))+(String(x.atchPlatGbCd)==='1'?'2':'1')
+      +String(b).padStart(4,'0')+String(Number(x.atchJi)||0).padStart(4,'0');
+    if(!/^\d{19}$/.test(p)||seen[p])return;seen[p]=1;out.push(p);});
+  return out.slice(0,30);   // 공공데이터 호출 수 보호
+}
+// 같은 단지 표제부인지 — 상위 대장 PK(총괄표제부)가 있으면 그것으로, 없으면 건물명으로
+function bldNameKey(s){return txt(s).replace(/\s*제?\s*\d+[A-Za-z가-힣]?\s*동\s*$/,'').replace(/\s/g,'');}
+function sameComplex(t,recap,base){
+  var up=txt(t.mgmUpBldrgstPk),pk=txt(recap&&recap.mgmBldrgstPk);
+  if(up&&pk)return up===pk;
+  var a=bldNameKey(recap&&recap.bldNm)||bldNameKey(base[0]&&base[0].bldNm),b=bldNameKey(t.bldNm);
+  if(a&&b)return a===b||a.indexOf(b)>=0||b.indexOf(a)>=0;
+  return true;
+}
+async function atchComplexTitles(pnu,recap,atch,base){
+  function tk(t){return txt(t.mgmBldrgstPk)||dk(t);}
+  function dk(t){return 'd:'+txt(t.dongNm)+(/부속/.test(txt(t.mainAtchGbCdNm))?':a':'');}
+  var seen={};base.forEach(function(t){seen[tk(t)]=1;seen[dk(t)]=1;});
+  var got=await Promise.all(atchPnus(pnu,atch).map(function(p){
+    return callApi(bldUrl('getBrTitleInfo',{pnu:p,numOfRows:200})).then(function(d){
+      var ts=items(d).filter(function(t){if(seen[tk(t)]||seen[dk(t)])return false;if(!sameComplex(t,recap,base))return false;seen[tk(t)]=1;seen[dk(t)]=1;return true;});
+      if(!ts.length)return{titles:[],flrs:[]};
+      ts.forEach(function(t){t._pnu=p;});
+      return fetchAll('getBrFlrOulnInfo',{pnu:p}).then(function(r){return r.items;}).catch(function(){return[];}).then(function(fl){
+        var dn={};ts.forEach(function(t){dn[txt(t.dongNm)]=1;});
+        fl=fl.filter(function(f){return dn[txt(f.dongNm)];});fl.forEach(function(f){f._pnu=p;});
+        return{titles:ts,flrs:fl};});
+    }).catch(function(e){console.error('관련지번 표제부',p,e);return{titles:[],flrs:[]};});
+  }));
+  return{titles:[].concat.apply([],got.map(function(g){return g.titles;})),flrs:[].concat.apply([],got.map(function(g){return g.flrs;}))};
+}
+// 부속지번으로 조회했는데 그 필지에 동 대장이 있는 경우(한가람 409) — 그 대장의 관련지번 가운데 총괄표제부가 있는 필지 = 대표지번
+async function findMainByOwnAtch(pnu,atch,titles){
+  var rs=await Promise.all(atchPnus(pnu,atch).map(function(p){
+    return callApi(bldUrl('getBrRecapTitleInfo',{pnu:p})).then(function(d){var r=items(d);
+      return (r.length&&r[0].flrNo==null&&titles.some(function(t){return sameComplex(t,r[0],[]);}))?{pnu:p,addr:txt(r[0].platPlc).replace(/번지/g,'').trim()}:null;}).catch(function(){return null;});}));
+  return rs.filter(Boolean)[0]||null;
+}
+// 동이 등록된 필지(PNU) — 호 목록·전유공용면적은 그 필지로 조회해야 나온다
+function dongPnu(d){var t=STATE.titles.filter(function(x){return txt(x.dongNm)===txt(d);})[0];return (t&&t._pnu)||STATE.pnu;}
 
 // ── 관련지번(부속지번)으로 검색했을 때 대표지번 찾기 (2026-11-23 사용자 요청) ──
 // 건축HUB는 대표지번으로만 조회되고, 관련지번 → 대표지번 역조회 API가 없다.
@@ -616,7 +691,7 @@ async function loadHoList(){
   var top=document.getElementById('dongSel');
   if(top.style.display!=='none'){var idx=STATE.titles.findIndex(function(t){return txt(t.dongNm)===dong;});if(idx>=0){top.value=String(idx);renderDong();}}
   try{
-    var r=await fetchAll('getBrExposInfo',{dongNm:dong});
+    var r=await fetchAll('getBrExposInfo',{dongNm:dong,pnu:dongPnu(dong)});
     var seen={},list=[];
     r.items.forEach(function(x){
       if(dong&&txt(x.dongNm)!==dong)return;          // 구버전 프록시는 동 필터를 안 넘기므로 여기서 한 번 더 거른다
@@ -640,7 +715,7 @@ async function loadHoDetail(){
   if(!ho)return;
   st.className='status';st.textContent='전유·공용 면적 조회 중… ('+(dong?dong+' ':'')+ho+')';
   try{
-    var r=await fetchAll('getBrExposPubuseAreaInfo',{dongNm:dong,hoNm:ho});
+    var r=await fetchAll('getBrExposPubuseAreaInfo',{dongNm:dong,hoNm:ho,pnu:dongPnu(dong)});
     var rows=r.items.filter(function(x){return (!dong||txt(x.dongNm)===dong)&&txt(x.hoNm)===ho;});
     if(!rows.length)throw new Error('이 호의 전유공용면적 행이 없습니다.'+(r.truncated?' 전체 '+r.total+'행 중 '+r.items.length+'행만 받아 이 호가 빠졌을 수 있습니다'+(STATE.proxyOld?' — 프록시가 구버전입니다. 문서/클라우드플레어_프록시_설정.md의 「재배포」 절차대로 새 코드를 올려주세요.':'.'):''));
     // 전유 먼저, 그다음 공용(주건축물 → 부속건축물), 층 순
@@ -801,7 +876,7 @@ async function loadHoAll(){
   var dong=STATE.hoDong,st=document.getElementById('hoAllStatus'),btn=document.getElementById('btnHoAll');
   btn.disabled=true;st.className='status';st.textContent='전유공용면적 대장을 동 전체로 받는 중… ('+(dong||'동 구분 없음')+') 호가 많으면 몇 초 걸립니다.';
   try{
-    var r=await fetchAll('getBrExposPubuseAreaInfo',{dongNm:dong,numOfRows:1000});
+    var r=await fetchAll('getBrExposPubuseAreaInfo',{dongNm:dong,numOfRows:1000,pnu:dongPnu(dong)});
     var g={},order=[];
     r.items.forEach(function(x){
       if(dong&&txt(x.dongNm)!==dong)return;              // 구버전 프록시는 동 필터를 안 넘기므로 여기서 거른다
@@ -926,7 +1001,7 @@ function curFlrs(){
   var dong=txt(t.dongNm);
   var list=STATE.flrs;
   if(STATE.titles.length>1&&dong)
-    list=STATE.flrs.filter(function(f){return txt(f.dongNm)===dong;});
+    list=STATE.flrs.filter(function(f){return txt(f.dongNm)===dong&&(!t._pnu||!f._pnu||f._pnu===t._pnu);});
   // 지하 → 지상, 층번호 오름차순
   return list.slice().sort(function(a,b){
     var g=String(a.flrGbCd||'').localeCompare(String(b.flrGbCd||''));

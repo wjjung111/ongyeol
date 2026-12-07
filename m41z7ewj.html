@@ -451,7 +451,15 @@ async function calc(aptPick, parcel, keepSort){
       const endYm = writeIso.slice(0, 4) + writeIso.slice(5, 7);
       const months = Array.from({length: lookback + 1}, (_, i) => A.ymAdd(endYm, -i));
       const lists = await pool(months, 6, ym => rtmsMonth(addr.code, ym));
-      const f = A.filterRtms(lists.flat(), addr, aptPick);
+      let f = A.filterRtms(lists.flat(), addr, aptPick);
+      // 넣은 지번에 거래가 없으면 → 여러 필지 단지일 수 있다: 건축물대장으로 단지의 대표지번·부속지번을 받아 그 지번들로 다시 찾음
+      if (!f.message && !f.trades.length && addr.jibun && curParcel && window.ArapBldrgst){
+        try {
+          const stC = await bldLoad(curParcel.id), own = curParcel.id.slice(0, 10);
+          const js = ((stC && stC.parcels) || []).filter(p => p.slice(0, 10) === own).map(p => ArapBldrgst.pnuJibun(p)).filter(j => j !== addr.jibun);
+          if (js.length){ addr = {...addr, jibuns: js}; f = A.filterRtms(lists.flat(), addr, aptPick); }
+        } catch (e) { console.error('단지 필지', e); }
+      }
       if (f.message){ showPick(f.message, f.complexes); return; }
       trades = f.trades; complexes = f.complexes;
     } else {

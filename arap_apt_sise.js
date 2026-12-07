@@ -265,7 +265,8 @@
   function filterRtms(items, addr, aptPick) {
     let cand = items;
     if (addr.umd) cand = cand.filter(r => umdMatch(r.umdNm, addr.umd));
-    if (addr.jibun) cand = cand.filter(r => String(r.jibun || '').trim() === addr.jibun);
+    // jibuns = 같은 단지의 다른 필지 지번(대표지번·부속지번) — 실거래는 대표지번으로 신고돼 부속지번으로 찾으면 0건이 됨(2026-12-07)
+    if (addr.jibun) cand = cand.filter(r => { const j = String(r.jibun || '').trim(); return j === addr.jibun || (addr.jibuns || []).includes(j); });
     if (addr.keyword) { const kw = norm(addr.keyword); cand = cand.filter(r => norm(r.aptNm).includes(kw)); }
     if (aptPick) cand = cand.filter(r => r.aptNm === aptPick);
     const cx = {};
