@@ -163,6 +163,7 @@
         <option value="osm">OSM(대체)</option>
       </select>
       <button class="btn" onclick="redraw(true)" title="표의 소재지로 주소를 다시 조회합니다(직접 옮긴 핀도 초기화)">↻ 주소 다시 찾기</button>
+      <button class="btn dng" id="btnReset" onclick="resetAll()" title="본건·토지·집합건물·평가사례·표준지를 모두 비우고 새로 시작합니다(「↩ 되돌리기」로 살릴 수 있음)">🧹 초기화</button>
     </div>
     <div class="lgd-row">
       <span><i class="arap-lgd" style="background:#dc2626"></i>본건</span>
@@ -456,6 +457,11 @@ function pushUndo(what){
 }
 function undoLast(){
   var u=UNDO.pop();if(!u)return;
+  if(u.full){   // 🧹 초기화 되돌리기 — 본건·관련지번·본건 표까지 통째로
+    DATA=u.full;document.getElementById('baseLoc').value=DATA.base||'';
+    doSave();refresh();renderRel();
+    setMapNote('↩ '+u.what+' 되돌렸습니다.');return;
+  }
   KLIST.forEach(function(k){if(u[k])DATA[k]=u[k];});
   saveAll();refresh();
   setMapNote('↩ '+u.what+' 되돌렸습니다.');
@@ -472,6 +478,23 @@ function clearRows(kind){
   if(!confirm(KINDS[kind].name+' '+rows.length+'건을 모두 지울까요?\n(「↩ 되돌리기」로 살릴 수 있습니다)'))return;
   pushUndo(KINDS[kind].name+' '+rows.length+'건 전체 삭제를');
   rows.length=0;saveAll();refresh();
+}
+// 🧹 초기화 — 본건 주소·관련지번·본건 토지 표 + 사례 표 4개를 모두 비움(2026-12-07 사용자 요청).
+// 말풍선 칸 고르기·KAIS 붙여넣기 방식·좌우 너비 같은 설정은 그대로. 지우기 전 전체를 담아 「↩ 되돌리기」 한 번이면 원래대로
+function resetAll(){
+  doSave();
+  var n=KLIST.reduce(function(a,k){return a+DATA[k].length;},0),b=baseVal();
+  if(!b&&!n){setMapNote('이미 비어 있습니다.');return;}
+  if(!confirm('위치도를 초기화할까요?\n'+(b?'본건 · ':'')+'사례·표준지 '+n+'건을 모두 지웁니다.\n(「↩ 되돌리기」로 살릴 수 있습니다)'))return;
+  var full;try{full=JSON.parse(JSON.stringify(DATA));}catch(e){console.error('reset',e);return;}
+  UNDO.push({what:'초기화를',full:full});if(UNDO.length>20)UNDO.shift();
+  var keep={kaisMode:DATA.kaisMode,labCols:DATA.labCols};
+  DATA={base:'',land:[],jip:[],appr:[],std:[],baseShow:true};
+  if(keep.kaisMode)DATA.kaisMode=keep.kaisMode;if(keep.labCols)DATA.labCols=keep.labCols;
+  document.getElementById('baseLoc').value='';
+  document.querySelectorAll('.pane-side textarea').forEach(function(t){if(t.id!=='baseLoc')t.value='';});   // 붙여넣다 만 글
+  doSave();refresh();renderRel();
+  setMapNote('🧹 초기화했습니다 — 「↩ 되돌리기」로 살릴 수 있습니다.');
 }
 // 표·칩목록·지도를 한꺼번에 맞춘다
 function refresh(){renderAll();renderPick();redraw(false);}
