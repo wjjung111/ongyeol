@@ -2,6 +2,7 @@
 //  1) 계산: 사용자 엑셀 그대로 — 503-10번지 259.8㎡ 26,600,000 vs 중앙 27,600,000 → 6,910,680,000 / 7,170,480,000 = 0.963768
 //                               503-9번지 2.6㎡ 13,800,000 vs 14,400,000 → 35,880,000 / 37,440,000 = 0.958333
 //  2) 토건 2-1 시산가액 카드 아래 「🤝 파트너법인 비교」 — 단가 치면 금액·비율, 건별 저장(PARTNER), 다른 건 열면 비움
+//     3번 건물평가 층별 · 4번 평가액 결정 총액 기준(비우면 앞 탭 파트너 금액 합계가 자동)
 //  3) 집건 단일 「시산가액 결정」·여러 호수 「감정평가액 결정」 아래 같은 표 — ov.partner 저장
 // PLAYWRIGHT_MODULE=/path/to/playwright node tests/partner_compare.cjs
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -71,6 +72,50 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
       assert.deepEqual(await page.evaluate(()=>JSON.parse(JSON.stringify(PARTNER))),{u:{},a:{}});
       assert.equal(await page.evaluate(()=>ArapPartner.norm(PARTNER).name),'중앙','새 건 기본 이름 = 마지막에 쓴 이름');
       assert.deepEqual(errs,[]);await ctx.close();console.log('PASS 토건');
+    }
+    // ── 2-2) 토건 건물(3번 탭 층별) · 4번 탭 총액 기준 ──
+    {
+      const ctx=await browser.newContext({viewport:{width:1700,height:1100}}),page=await ctx.newPage(),errs=[];
+      page.on('pageerror',e=>{errs.push(e.message);console.log('PAGE ERROR',e.message);});page.on('dialog',d=>d.accept());
+      await route(ctx);await page.addInitScript(()=>{localStorage.setItem('arap-user-name','wdw');localStorage.setItem('arap-partner-name','중앙');});
+      await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>window.calcGongsi&&window.ArapPartner&&window.renderBldCalc);
+      await page.evaluate(()=>{
+        STDS=[{'소재지':'서울특별시 강남구 역삼동','지번':'500','공시지가':'20000000','용도지역':'일반상업'}];
+        LANDS=[{'소재지':'서울특별시 강남구 역삼동','지번':'503-10','면적':'259.8',apply:'26600000'},{'소재지':'서울특별시 강남구 역삼동','지번':'503-9','면적':'2.6',apply:'13800000'}];
+        PARTNER={name:'중앙',u:{'0':'27600000','1':'14400000'},a:{}};
+        renderStds();renderLands();calcGongsi();
+        document.getElementById('bldBody').innerHTML='';
+        addBldRow({'층별':'1층','구조':'철근콘크리트구조','용도':'근린생활시설','연면적':'100'});addBldRow({'층별':'2층','구조':'철근콘크리트구조','용도':'사무소','연면적':'50'});
+        window.BLD_STATE=Object.assign(bldNewState(),{0:{reCost:'1000000',life:'50'},1:{reCost:'1000000',life:'50'}});
+        renderBldCalc();showTab('bld');});
+      const bb=page.locator('#ptnBld');await bb.locator('summary').click();
+      const bi=bb.locator('input[data-ptn="u"]');assert.equal(await bi.count(),2,'건물 층 두 줄');
+      await bi.nth(0).click();await page.keyboard.type('1100000');
+      await bb.locator('input[data-ptn="u"]').nth(1).click();await page.keyboard.type('1000000');
+      const bt=(await bb.innerText()).replace(/\s+/g,' ');console.log('건물',bt);
+      // 온결 1,000,000 × 100 = 100,000,000 / 중앙 1,100,000 × 100 = 110,000,000 → 0.909091 · 합계 150,000,000 / 160,000,000 = 0.9375
+      for(const w of ['1층','근린생활시설','100,000,000','110,000,000','0.909091','−9.1%','150,000,000','160,000,000','0.937500'])assert.ok(bt.includes(w),'건물 표에 '+w);
+      await bb.screenshot({path:path.join(shot,'partner_toji_bld.png')});
+      // 4번 탭 — 비우면 앞 탭 합계가 자동(토지 7,207,920,000 · 건물 160,000,000), 고쳐 쓰면 그 값
+      await page.evaluate(()=>showTab('final'));
+      const fb=page.locator('#ptnFin');assert.equal(await fb.evaluate(e=>e.open),true,'앞 탭 값이 있으면 펼쳐져 있음');
+      const fi=fb.locator('input[data-ptn="a"]');assert.equal(await fi.count(),2,'총액 줄 토지·건물');
+      assert.equal(await fi.nth(0).inputValue(),'7,207,920,000','토지 = 2-1 파트너 금액 합계(자동)');
+      assert.equal(await fi.nth(1).inputValue(),'160,000,000','건물 = 3번 탭 파트너 금액 합계(자동)');
+      let ft=(await fb.innerText()).replace(/\s+/g,' ');console.log('총액',ft);
+      // 합계 (6,946,560,000 + 150,000,000) / (7,207,920,000 + 160,000,000) = 7,096,560,000 / 7,367,920,000
+      assert.ok(ft.includes('7,367,920,000')&&ft.includes((7096560000/7367920000).toFixed(6)),'합계 총액 비율');
+      assert.ok(ft.includes('앞 탭 합계(자동)'));
+      await fi.nth(1).click();await page.keyboard.press('Control+A');await page.keyboard.type('200000000');
+      ft=(await fb.innerText()).replace(/\s+/g,' ');
+      assert.ok(ft.includes('0.750000'),'건물 총액 직접 150,000,000/200,000,000 '+ft);
+      assert.match(await page.locator('#ptnFinSum').innerText(),/중앙 대비 총액/);
+      await page.waitForTimeout(600);
+      const saved=await page.evaluate(()=>JSON.parse(JSON.stringify(collect().PARTNER)));
+      assert.deepEqual(saved.a,{f_bld:'200000000'});assert.equal(saved.u.b0,'1100000');assert.equal(saved.u['0'],'27600000');
+      await fb.screenshot({path:path.join(shot,'partner_toji_final.png')});
+      assert.deepEqual(errs,[]);await ctx.close();console.log('PASS 토건 건물·총액');
     }
     // ── 3) 집건 단일·여러 호수 ──
     for(const mode of ['single','multi']){

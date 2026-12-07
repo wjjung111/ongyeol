@@ -114,3 +114,5 @@
 .ptn-tbl td.ptn-r small{color:inherit;}
 .ptn-badge{font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--a-hdr);}
 .ptn-tbl td.ptn-pa{font-weight:700;}
+.ptn-tbl td.ptn-auto input{color:var(--a-ink2);font-style:italic;}
+.ptn-tbl td.ptn-in small{display:block;text-align:right;font-size:10.5px;color:var(--a-faint);}
