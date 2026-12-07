@@ -192,7 +192,7 @@
       <div><label>층</label><input id="floor" inputmode="numeric" placeholder="12"></div>
       <div><label>본건 전용면적(㎡)</label><input id="area" inputmode="decimal" placeholder="비우면 동, 호로 자동"></div>
       <div><label>작성일 <span class="hint" id="baseHint"></span></label><input id="wdate" data-date placeholder="2026.11.11" autocomplete="off"></div>
-      <div><label>조회 기간</label><label class="bandonly" style="height:36px;margin:0"><input type="checkbox" id="long5"> 5년까지 (기본 3년)</label></div>
+      <div><label>조회 기간</label><select id="lookYears" style="height:36px" title="작성일 기준 몇 년 전 실거래까지 볼지"><option value="3" selected>3년 (기본)</option><option value="5">5년</option><option value="7">7년</option></select></div>
       <div><button class="primary" id="go" type="button">계산</button></div>
     </div>
 
@@ -202,7 +202,7 @@
     </div>
 
     <div id="apiPane">
-      <div class="hint">국토교통부 아파트 매매 실거래가, 작성일 기준 최근 3년(체크 시 5년). 해제 거래는 집계에서 뺌. 본건 단지 거래가 없으면 비슷한 주변 단지를 찾아 줍니다.</div>
+      <div class="hint">국토교통부 아파트 매매 실거래가, 작성일 기준 최근 3년(조회 기간에서 5년·7년 고르기). 해제 거래는 집계에서 뺌. 본건 단지 거래가 없으면 비슷한 주변 단지를 찾아 줍니다.</div>
     </div>
 
     <div id="pastePane" class="hidden">
@@ -284,7 +284,7 @@
 <script src="arap_sgg_codes.js?v=20261111"></script>
 <script src="arap_bldrgst.js?v=20261207a"></script><!-- 주소 검색: 건축물대장 조회와 같은 모듈(ArapBldrgst.search, V-World 지번/도로명 → 필지 후보) -->
 <script src="arap_apt_nearby.js?v=20261113b"></script><!-- 주변 단지: 거리, 시군구 고르기, 세대수 -->
-<script src="arap_apt_sise.js?v=20261207a"></script>
+<script src="arap_apt_sise.js?v=20261207b"></script>
 <script src="arap_tblcopy.js?v=20261207a"></script><!-- 거래표 줄 누르면 선택 → 아래 막대 「📋 복사」 = 제목 줄 붙여 스프레드시트 모양으로 --><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
 <script>
 (function(){
@@ -446,7 +446,7 @@ async function calc(aptPick, parcel, keepSort){
     const chain = A.roneChain(addr.sido, addr.sgg, baseTbl.list);
 
     let trades, warns = [], complexes = [];
-    const lookback = $('long5').checked ? A.LOOKBACK_LONG : A.LOOKBACK; // 기본 3년, 체크 시 5년(개월)
+    const lookback = lookYears() * 12; // 조회 기간(개월): 기본 3년, 5년·7년 고르기(2026-12-07 7년 추가)
     if (mode === 'api'){
       const endYm = writeIso.slice(0, 4) + writeIso.slice(5, 7);
       const months = Array.from({length: lookback + 1}, (_, i) => A.ymAdd(endYm, -i));
@@ -522,7 +522,7 @@ async function calc(aptPick, parcel, keepSort){
     // 본건 거래가 없으면 주변 단지를 바로 찾기 시작(누를 버튼이 그것뿐). 본건 준공연도(대장 사용승인)를 받은 뒤에
     if (noTrades && area) Promise.resolve(cxLoad).catch(() => {}).then(() => { if (last === res && ctx && !NEAR && !nearBusy) findNearby(); });
     histRecord(histInput);
-    try { localStorage.setItem('arap-apt-sise-last', JSON.stringify({address: $('address').value, dong: $('dong').value, ho: $('ho').value, floor: $('floor').value, area: $('area').value, areaAuto: $('area').dataset.auto === '1', mode, long5: $('long5').checked})); } catch (e) {}
+    try { localStorage.setItem('arap-apt-sise-last', JSON.stringify({address: $('address').value, dong: $('dong').value, ho: $('ho').value, floor: $('floor').value, area: $('area').value, areaAuto: $('area').dataset.auto === '1', mode, years: lookYears()})); } catch (e) {}
   } catch (e){
     if (e && e.candidates){ showRegionPick(e.message, e.candidates); return; }
     showMsg(e && e.name === 'AbortError' ? '응답이 늦어 중단했어요. 다시 눌러주세요.' : (e.message || String(e)));
@@ -547,16 +547,20 @@ function histSave(list){
   }
   return false;
 }
+// 조회 기간(년) — 예전 기록·마지막 입력은 「5년까지」 체크(long5)로 저장돼 있음
+const yearsOf = i => { const y = +(i && i.years); return y === 5 || y === 7 ? y : (i && i.long5 ? 5 : 3); };
+function lookYears(){ const y = +$('lookYears').value; return y === 5 || y === 7 ? y : 3; }
+function setLookYears(y){ $('lookYears').value = String(y === 5 || y === 7 ? y : 3); }
 function inputNow(){
   return {address: $('address').value.trim(), dong: $('dong').value.trim(), ho: $('ho').value.trim(), floor: $('floor').value.trim(),
     area: $('area').value.trim(), wdate: $('wdate').value.trim(), mode, paste: mode === 'paste' ? $('paste').value : '',
-    caseArea: $('caseArea').value.trim(), baseOverride: $('baseOverride').value.trim(), long5: $('long5').checked,
+    caseArea: $('caseArea').value.trim(), baseOverride: $('baseOverride').value.trim(), years: lookYears(),
     areaAuto: $('area').dataset.auto === '1'}; // 면적이 건축물대장 자동값인지(동, 호를 바꾸면 다시 조회)
 }
 const histKeyOf = (i, pick) => {
   const area = parseFloat(String(i.area || '').replace(/,/g, '')) || '';
   const fl = parseInt(i.floor, 10) || A.floorFromHo(i.ho) || '';
-  return [i.address.replace(/\s+/g, ' '), String(i.dong || '').replace(/동$/, ''), String(i.ho || '').replace(/\D/g, ''), fl, area, i.wdate, pick || '', i.long5 ? '5y' : ''].join('|');
+  return [i.address.replace(/\s+/g, ' '), String(i.dong || '').replace(/동$/, ''), String(i.ho || '').replace(/\D/g, ''), fl, area, i.wdate, pick || '', yearsOf(i) === 3 ? '' : yearsOf(i) + 'y'].join('|');
 };
 const ROW_KEYS = ['date', 'dong', 'floor', 'area', 'price', 'iCon', 'iBase', 'ratio', 'adjPrice', 'unit', 'subjectPrice', 'band', 'include', 'outlier', 'notes', 'apt', 'no', 'ym', 'cancelled', 'factor'];
 function compactRes(r){
@@ -607,7 +611,7 @@ function histOpen(id){
   if (!h) return;
   const i = h.input || {};
   ['address', 'dong', 'ho', 'floor', 'area', 'wdate', 'caseArea', 'baseOverride'].forEach(k => { $(k).value = i[k] || ''; });
-  $('long5').checked = !!i.long5;
+  setLookYears(yearsOf(i));
   $('floor').dataset.auto = '1';
   $('area').dataset.auto = i.areaAuto ? '1' : '';
   if (i.mode === 'paste') $('paste').value = i.paste || '';
@@ -744,7 +748,7 @@ function paintNoTrade(){
   if (!on){ $('noTrade').innerHTML = ''; return; }
   const a = last.addr || {}, lb = last.lookback || A.LOOKBACK;
   $('noTrade').innerHTML = `<b>본건 단지는 최근 ${lb / 12}년 안에 신고된 매매 실거래가 없어요</b> (${esc([a.sgg, a.umd, a.jibun].filter(Boolean).join(' '))}). `
-    + (lb < A.LOOKBACK_LONG ? '위 「5년까지」를 체크하고 다시 계산하면 본건 거래가 나올 수 있어요. ' : '')
+    + (lb < A.LOOKBACK_MAX ? `위 「조회 기간」을 ${lb < A.LOOKBACK_LONG ? '5년이나 7년' : '7년'}으로 늘려 다시 계산하면 본건 거래가 나올 수 있어요. ` : '')
     + (last.subjectArea ? '대신 아래 「주변 유사 단지」에서 반경 안, 본건과 면적, 준공연도가 비슷한 단지의 실거래를 시점수정해 본건 면적으로 환산해 보여 줍니다.'
       : '<b>본건 전용면적(또는 호)을 넣고 다시 계산</b>하면 아래 「주변 유사 단지」에서 면적, 준공연도가 비슷한 단지를 찾아 줍니다.')
     + '<br><span class="hint">주소가 틀려도 이렇게 나와요. 아래 단지 정보(사용승인, 세대수)가 본건이 맞는지 확인하세요.</span>';
@@ -1433,7 +1437,7 @@ $('histToggle').onclick = () => $('histPanel').classList.toggle('open');
 paintHist();
 try {
   const l = JSON.parse(localStorage.getItem('arap-apt-sise-last') || 'null');
-  if (l){ ['address', 'dong', 'ho', 'floor', 'area'].forEach(k => $(k).value = l[k] || ''); $('long5').checked = !!l.long5; $('floor').dataset.auto = '1'; $('area').dataset.auto = l.areaAuto ? '1' : ''; /* 불러온 층은 자동값(호수를 새로 치면 바뀜) */ if (l.mode === 'paste') document.querySelector('[data-mode=paste]').click(); }
+  if (l){ ['address', 'dong', 'ho', 'floor', 'area'].forEach(k => $(k).value = l[k] || ''); setLookYears(yearsOf(l)); $('floor').dataset.auto = '1'; $('area').dataset.auto = l.areaAuto ? '1' : ''; /* 불러온 층은 자동값(호수를 새로 치면 바뀜) */ if (l.mode === 'paste') document.querySelector('[data-mode=paste]').click(); }
 } catch (e) {}
 })();
 </script>

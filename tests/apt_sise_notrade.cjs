@@ -78,7 +78,7 @@ const KAKAO=`window.kakao={maps:{load:function(cb){cb();},LatLng:function(y,x){t
     await page.click('#go');await idle();
     assert.ok(!(await page.$('#msg .msg.err')),'오류로 끝나지 않음: '+await page.textContent('#msg'));
     assert.match(await page.textContent('#noTrade'),/본건 단지는 최근 3년 안에 신고된 매매 실거래가 없어요/);
-    assert.match(await page.textContent('#noTrade'),/5년까지/);
+    assert.match(await page.textContent('#noTrade'),/조회 기간」을 5년이나 7년으로/);
     assert.equal(await page.inputValue('#area'),'84.5','호로 건축물대장 전용면적');
     assert.match(await page.textContent('#msg'),/건축물대장 703호 전용면적 84\.5㎡를 넣었어요\.$/);
     for(const sel of ['#result>.big','#mainTbl','#copy','#subline'])assert.ok(await page.isHidden(sel),sel+' 숨김');
@@ -109,17 +109,17 @@ const KAKAO=`window.kakao={maps:{load:function(cb){cb();},LatLng:function(y,x){t
     assert.equal(await page.inputValue('#nBuilt'),'1992','같은 단지를 다시 계산하면 고친 연도 유지');
     await fill('nBuilt','');
 
-    // 3) 「5년까지」를 체크하면 본건 거래(2022.01)가 나와 보통 화면으로
-    await page.check('#long5');await page.click('#go');await idle();
+    // 3) 조회 기간 5년을 고르면 본건 거래(2022.01)가 나와 보통 화면으로
+    await page.selectOption('#lookYears','5');await page.click('#go');await idle();
     assert.ok(await page.isHidden('#noTrade'));
     assert.ok(await page.isVisible('#mainTbl'));
     assert.notEqual((await page.textContent('#vMid')).trim(),'-');
     assert.equal(await page.inputValue('#nBuilt'),'2006','실거래 건축년도');
-    await page.uncheck('#long5');
+    await page.selectOption('#lookYears','3');
 
     // 4) 대장에 사용승인일이 없으면 준공 조건을 못 건다고 알려 줌(칸에 직접 넣으라고)
     recapOn=false;
-    await page.reload();await page.uncheck('#long5'); // 새로고침하면 마지막 계산 때 「5년까지」가 되살아남
+    await page.reload();assert.equal(await page.inputValue('#lookYears'),'5','새로고침하면 마지막 계산 때 조회 기간이 되살아남');await page.selectOption('#lookYears','3');
     await fill('address','강남구 삼성동 71-16');await fill('ho','');await fill('area','84.5');await fill('wdate','20261127');
     await page.click('#go');await idle();
     await found();
@@ -137,7 +137,7 @@ const KAKAO=`window.kakao={maps:{load:function(cb){cb();},LatLng:function(y,x){t
     assert.match(await page.textContent('#msg .msg.err'),/계산할 거래가 없어요/);
 
     assert.deepEqual(errors,[]);
-    if(process.env.SHOT){recapOn=true;await page.reload();await page.uncheck('#long5');await fill('area','');await fill('address','강남구 삼성동 71-16');await fill('ho','703');await fill('wdate','20261127');await page.click('#go');await idle();await found();
+    if(process.env.SHOT){recapOn=true;await page.reload();await page.selectOption('#lookYears','3');await fill('area','');await fill('address','강남구 삼성동 71-16');await fill('ho','703');await fill('wdate','20261127');await page.click('#go');await idle();await found();
       await page.screenshot({path:process.env.SHOT,fullPage:true});}
     console.log('apt_sise_notrade: OK');
   }finally{await browser.close();server.close();}
