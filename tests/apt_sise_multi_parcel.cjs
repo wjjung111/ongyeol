@@ -28,12 +28,13 @@ const RONE={SttsApiTblData:[{head:[]},{row:[{CLS_ID:530038,DTA_VAL:100,CLS_FULLN
   const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL||undefined});
   try{
     for(const jb of [409,404]){
-      const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+      const page=await browser.newPage(),errors=[],ymds=[];page.on('pageerror',e=>errors.push(e.message));
       const cors={'Access-Control-Allow-Origin':'*'};
       await page.route('**/*',r=>{const url=r.request().url();if(url.startsWith(base))return r.continue();const u=new URL(url);
         if(u.hostname==='api.vworld.kr'){const m=(u.searchParams.get('query')||'').match(/(\d+)\s*$/);const j=m?+m[1]:jb;
           return r.fulfill({headers:cors,contentType:'application/json',body:JSON.stringify({response:{status:'OK',result:{items:[{id:P(j),address:{parcel:'서울특별시 용산구 이촌동 '+j}}]}}})});}
         if(u.pathname==='/rone')return r.fulfill({headers:cors,contentType:'application/json',body:JSON.stringify(RONE)});
+        if(u.pathname==='/rtms'){ymds.push(u.searchParams.get('DEAL_YMD'));}
         if(u.pathname==='/rtms')return r.fulfill({headers:cors,contentType:'application/xml',body:xml(u.searchParams.get('DEAL_YMD')==='202610'?RTMS:[])});
         if(u.pathname==='/bld')return r.fulfill({headers:cors,contentType:'application/json',body:JSON.stringify(bld(u))});
         return r.abort();});
@@ -45,6 +46,13 @@ const RONE={SttsApiTblData:[{head:[]},{row:[{CLS_ID:530038,DTA_VAL:100,CLS_FULLN
       const sub=await page.textContent('#subline');
       assert.match(sub,/집계 <?b?>?3/,jb+'로 넣어도 단지 세 필지(404·405·409) 거래 3건, 다른 단지 제외 — '+sub+' / '+await page.textContent('#msg'));
       assert.notEqual((await page.textContent('#vMid')).trim(),'-');
+      if(jb===404){
+        // 조회 기간 7년(2026-12-07): 작성일 2026.11 기준 2019.11 달까지 실거래를 받는다
+        await page.selectOption('#lookYears','7');ymds.length=0;
+        await page.click('#go');await page.waitForFunction(()=>document.getElementById('go').textContent==='계산',null,{timeout:30000});
+        assert.equal(ymds.sort()[0],'201911');assert.equal(new Set(ymds).size,85-37+3,'3년치는 앞 계산에서 받아 둔 것을 다시 씀(최근 3개월만 새로)');
+        await page.reload();assert.equal(await page.inputValue('#lookYears'),'7','새로고침해도 7년');
+      }
       assert.deepEqual(errors,[]);await page.close();console.log(jb+' OK');
     }
     console.log('apt_sise_multi_parcel: OK');

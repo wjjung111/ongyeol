@@ -10,7 +10,7 @@
 (function (g) {
   'use strict';
 
-  const SAME_BAND = 0.03, NEAR_BAND = 0.15, OUTLIER_CUT = 0.80, OUTLIER_WINDOW = 6, LOOKBACK = 36, LOOKBACK_LONG = 60; // 기본 3년, 「5년까지」 체크 시 5년
+  const SAME_BAND = 0.03, NEAR_BAND = 0.15, OUTLIER_CUT = 0.80, OUTLIER_WINDOW = 6, LOOKBACK = 36, LOOKBACK_LONG = 60, LOOKBACK_MAX = 84; // 기본 3년, 고르면 5년·7년
 
   /* ── 날짜, 표기 ── */
   const pad = (n, w) => String(n).padStart(w || 2, '0');
@@ -524,7 +524,7 @@
     return v.length ? { n: v.length, total: rows.length, min: v[0], mid: median(v), max: v[v.length - 1] } : { n: 0, total: rows.length, min: null, mid: null, max: null };
   }
 
-  const api = { umdMatch, ymAdd, ymDiff, fmtYm, fmtWon, fmtEok, publishDate, baseMonthByRule, sidoShort, resolveAddress, roneChain, parsePaste, filterRtms, calculate, summarize, floorFromHo, areaTypes, addrFromParcel, pnuFromRtms, matchDong, matchHo, aptHasDong, unitPnus, nearestAreaType, complexInfo, rtmsTrade, groupComplexes, areasNear, monthsBefore, LOOKBACK, LOOKBACK_LONG };
+  const api = { umdMatch, ymAdd, ymDiff, fmtYm, fmtWon, fmtEok, publishDate, baseMonthByRule, sidoShort, resolveAddress, roneChain, parsePaste, filterRtms, calculate, summarize, floorFromHo, areaTypes, addrFromParcel, pnuFromRtms, matchDong, matchHo, aptHasDong, unitPnus, nearestAreaType, complexInfo, rtmsTrade, groupComplexes, areasNear, monthsBefore, LOOKBACK, LOOKBACK_LONG, LOOKBACK_MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   g.ArapAptSise = api;
 })(typeof window !== 'undefined' ? window : globalThis);

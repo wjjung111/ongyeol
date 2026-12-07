@@ -82,7 +82,7 @@ assert.ok(r.rows[0].notes.some(n => /이후 계약/.test(n)));
 assert.ok(r.rows[3].outlier, '3.1억 = 이상치');
 assert.ok(r.rows[4].notes.includes('해제'));
 assert.ok(r.rows[5].notes.includes('3년 초과'));
-// 조회 기간: 기본 3년(36개월), 「5년까지」 체크 = lookback 60
+// 조회 기간: 기본 3년(36개월), 5년 = lookback 60, 7년 = 84
 assert.equal(A.LOOKBACK, 36); assert.equal(A.LOOKBACK_LONG, 60); assert.equal(r.lookback, 36);
 {
   const r5 = A.calculate(p.trades, 124.985, '2026-11-11', [{cls: 1, path: 'x'}], '202609', flat, {lookback: A.LOOKBACK_LONG});
@@ -92,6 +92,13 @@ assert.equal(A.LOOKBACK, 36); assert.equal(A.LOOKBACK_LONG, 60); assert.equal(r.
   const old = A.calculate([{date: '2021-10-01', price: 4e8, area: 124.985, floor: 5}], 124.985, '2026-11-11', [{cls: 1, path: 'x'}], '202609', flat, {lookback: 60});
   assert.ok(old.rows[0].notes.includes('5년 초과'), '5년 넘은 거래 = 5년 초과');
   assert.equal(old.rows[0].include, false);
+}
+// 7년(2026-12-07 사용자 요청): 2021.10 거래도 기간 안, 2019.10 거래는 7년 초과
+assert.equal(A.LOOKBACK_MAX, 84);
+{
+  const r7 = A.calculate([{date: '2021-10-01', price: 4e8, area: 124.985, floor: 5}, {date: '2019-10-01', price: 3e8, area: 124.985, floor: 5}], 124.985, '2026-11-11', [{cls: 1, path: 'x'}], '202609', flat, {lookback: A.LOOKBACK_MAX});
+  assert.ok(!r7.rows.find(x => x.date === '2021-10-01').notes.some(n => /년 초과/.test(n)), '7년이면 2021.10 거래도 기간 안');
+  assert.ok(r7.rows.find(x => x.date === '2019-10-01').notes.includes('7년 초과'));
 }
 assert.ok(r.rows[6].notes.some(n => /면적대 상이/.test(n)));
 assert.equal(r.bandUsed, '동일');
