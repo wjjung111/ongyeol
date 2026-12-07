@@ -214,6 +214,7 @@
   td.out-c{color:var(--a-ink2);font-style:italic;text-align:center;}
   /* 건물 층 평가외(2026-12-01) — 회색 기울임 */
   #bldBody tr.bld-out td input{color:var(--a-faint);font-style:italic;background:#f8fafc;}
+  #bldTbl .aprCol{display:none;}#bldTbl.apr-on .aprCol{display:table-cell;min-width:92px;}
   #bldBody select.bld-ev{font-size:12px;padding:2px 4px;}
   /* 건물 층 묶기 — 같은 글자끼리 재조달원가·내용연수를 공유. 묶음마다 왼쪽 색 띠 */
   td.grpsel{padding:2px;width:46px;}
@@ -761,12 +762,13 @@
             <span class="fld" style="grid-column:1/-1"><label>도로명주소 (명세표 건물란)</label><input type="text" id="bt_roadAddr" placeholder="서울특별시 강남구 압구정로 165"></span>
             <span class="fld" style="grid-column:1/-1;align-items:flex-start"><label title="건물 등기사항전부증명서 표제부 「건물내역」을 그대로 붙여넣으면 명세표 건물란(구조·용도·층별 면적)이 등기대로 나갑니다. 비우면 건축물대장 층별 목록대로">건물등기 건물내역<br>(명세표용)</label><textarea id="bt_regText" rows="4" style="flex:1;min-width:0;border:1px solid #e2e5ea;border-radius:3px;padding:4px 7px;font-size:12px;font-family:inherit;resize:vertical" placeholder="등기 표제부 건물내역을 붙여넣기 (비우면 건축물대장대로)&#10;철근콘크리트구조&#10;(철근)콘크리트지붕 4층&#10;근린생활시설&#10;1층 148.26㎡&#10;2층 234.79㎡ …&#10;지1층 294.39㎡&#10;옥탑1 28.35㎡"></textarea></span>
             <span class="hint" id="bt_regHint" style="grid-column:1/-1"></span>
+            <span class="hint" id="bt_aprHint" style="grid-column:1/-1;display:none"></span>
           </div>
           <div class="tw" style="margin-top:8px">
             <table id="bldTbl">
               <thead><tr>
                 <th>동</th><th>구분</th><th>층구분</th><th>층별</th><th>구조</th><th>용도</th><th>연면적(㎡)</th>
-                <th style="min-width:96px" id="bldSajHead">사정면적(㎡)</th><th class="sajShare">지분(%)</th><th title="평가외 = 이 층은 평가하지 않음(서류엔 단가 '-'·금액 「감정평가 외」, 합계에서 뺌)">평가</th><th></th>
+                <th style="min-width:96px" id="bldSajHead">사정면적(㎡)</th><th class="sajShare">지분(%)</th><th title="평가외 = 이 층은 평가하지 않음(서류엔 단가 '-'·금액 「감정평가 외」, 합계에서 뺌)">평가</th><th class="aprCol" title="동마다 사용승인일이 다를 때만 적습니다 — 비우면 위 「사용승인일」 칸 날짜. 경과연수·의견서 건물 표·기준시가가 이 날짜를 씁니다">사용승인일</th><th></th>
               </tr></thead>
               <tbody id="bldBody"></tbody>
             </table>
@@ -776,6 +778,7 @@
             <button class="btn gh sm" onclick="copyBldExcel()">📋 엑셀 복사</button>
             <span class="hint">연면적 합계: <b id="bldSum">0</b> ㎡</span>
             <span class="hint" id="bldSajWrap" style="display:none">사정면적 합계: <b id="bldSajSum">0</b> ㎡</span>
+            <button class="btn gh sm" id="btnAprCol" onclick="bldAprToggle()" title="증축 동처럼 동마다 사용승인일이 다르면 층 줄마다 날짜를 적습니다">동별 사용승인일</button>
             <span class="hint" id="bldCopyMsg" style="margin-left:auto"></span>
           </div>
         </div>
@@ -2059,6 +2062,8 @@ function addBldRow(v){v=v||{};
     // 평가 — 일반/평가외(2026-12-01 사용자: 건물 일부 층만 평가). 칸에 data-k를 달지 않는다(저장·bldRows가 따로 읽음)
     +'<td><select class="bld-ev" title="평가외 = 이 층은 평가하지 않음(서류엔 단가 \'-\'·금액 「감정평가 외」, 건물가액·사정면적 합계에서 뺌)">'
     +'<option value="">일반</option><option value="평가외"'+(v['평가']==='평가외'?' selected':'')+'>평가외</option></select></td>'
+    // 동별 사용승인일(2026-12-08, 율암동 1147-3 증축 동) — 비우면 위 「사용승인일」 칸. 평가 칸처럼 data-k 없이 따로 읽는다(bldApr)
+    +'<td class="aprCol"><input type="text" class="bld-apr" data-date value="'+esc(v['사용승인일'])+'" placeholder="위 날짜" title="이 층(동)의 사용승인일 — 비우면 위 「사용승인일」 칸 날짜"></td>'
     // 행 옮기기(2026-12-02 사용자: 동별로 모아 보려고) — ▲▼ 한 칸씩, ⠿ 잡고 끌어 놓기. 마지막 칸에 둔다(bldRows가 children[i]로 읽어 앞 칸을 늘리면 안 됨)
     +'<td class="bld-ctl" style="white-space:nowrap"><span class="bld-mv" draggable="true" title="잡고 끌어서 옮기기">⠿</span>'
     +'<span class="bld-up" title="위로">▲</span><span class="bld-dn" title="아래로">▼</span>'
@@ -2073,9 +2078,10 @@ function addBldRow(v){v=v||{};
   tr.querySelectorAll('input').forEach(function(inp,ci){inp.addEventListener('input',function(){
     var k=BLD_COLS[ci];
     if(SAJ_MODE.bld==='share'&&(k==='연면적'||k==='지분'))recalcBldSaj(tr);
+    if(!k||k==='동'||k==='구분')bldAprSync();   // 사용승인일 칸(BLD_COLS 밖)·동 이름이 바뀌면 동별 요약도 다시
     sumBld();saveForm();renderBldCalc();});});
   document.getElementById('bldBody').appendChild(tr);
-  applyBldSajMode();
+  applyBldSajMode();bldAprSync();
 }
 // ── 건물 층 행 옮기기 ──
 // 대상물건 탭 표는 화면 순서 = 저장 순서. 건물가액 탭 값은 BLD_STATE[행번호]라 행을 옮기면 같이 옮겨야 한다.
@@ -2116,6 +2122,29 @@ function bldDragWire(tr){
     BLD_DRAG=null;bldMoveRow(from,to);});
 }
 function bldEv(tr){var e=tr.querySelector('select.bld-ev');return e?e.value:'';}
+// ── 동별 사용승인일 ──
+// 층 줄마다 날짜를 따로 둘 수 있다(비우면 위 「사용승인일」 칸). 날짜가 적힌 줄이 하나라도 있으면 칸이 보인다.
+function bldApr(tr){var e=tr.querySelector('input.bld-apr');return e?e.value.trim():'';}
+function bldAprOf(r){return String((r&&r['사용승인일'])||'').trim()||String(document.getElementById('bt_useApr').value||'').trim();}
+var BLD_APR_SHOW=false;
+function bldAprToggle(){BLD_APR_SHOW=!document.getElementById('bldTbl').classList.contains('apr-on');bldAprSync();}
+// 동 → 사용승인일 요약(가 2017.04.24 / 나 2024.10.10). 날짜가 한 가지면 빈 배열
+function bldAprGroups(rows){
+  rows=(rows||bldRows()).filter(function(r){return BLD_COLS.some(function(k){return String(r[k]||'').trim();});});
+  var out=[],dates={};
+  rows.forEach(function(r){var a=bldAprOf(r);if(!a)return;dates[a]=1;
+    var d=String(r['동']||'').trim()||String(r['구분']||'').trim(),g=out.filter(function(x){return x.d===d;})[0];
+    if(!g){g={d:d,aprs:[]};out.push(g);}if(g.aprs.indexOf(a)<0)g.aprs.push(a);});
+  return Object.keys(dates).length>1?out:[];
+}
+function bldAprText(rows){return bldAprGroups(rows).map(function(g){return (g.d?g.d+' ':'')+g.aprs.join(', ');}).join(' / ');}
+function bldAprSync(){
+  var tbl=document.getElementById('bldTbl');if(!tbl)return;
+  var any=bldTrs().some(function(tr){return bldApr(tr);});
+  tbl.classList.toggle('apr-on',any||BLD_APR_SHOW);
+  var b=document.getElementById('btnAprCol');if(b)b.style.display=any?'none':'';
+  var h=document.getElementById('bt_aprHint');if(h){var t=bldAprText();h.style.display=t?'':'none';h.textContent=t?'동별 사용승인일: '+t+' — 경과연수·의견서 건물 표는 동별 날짜를 씁니다(아래 표 「사용승인일」 칸).':'';}
+}
 function bldIsOut(r){return !!r&&r['평가']==='평가외';}
 function bldCell(tr,k){var td=tr.querySelector('td[data-k="bld.'+k+'"]');return td&&td.querySelector('input');}
 function recalcBldSaj(tr){
@@ -2158,7 +2187,7 @@ function copyBldExcel(){
   var lines=[];
   lines.push(['대지위치',addr].join('\t'));
   lines.push(['구조',val('bt_strct'),'','주용도',val('bt_purps')].join('\t'));
-  lines.push(['층수(지상/지하)',val('bt_flrs'),'','사용승인일',val('bt_useApr')].join('\t'));
+  lines.push(['층수(지상/지하)',val('bt_flrs'),'','사용승인일',bldAprText(rows)||val('bt_useApr')].join('\t'));
   lines.push(['주구조',val('bt_mainStrct'),'','지붕',val('bt_roof')].join('\t'));
   lines.push('');
   lines.push(head.join('\t'));
@@ -2187,7 +2216,7 @@ function copyBldExcel(){
   else fallback(new Error('clipboard API 없음'));
 }
 function bldRows(){var out=[];document.querySelectorAll('#bldBody tr').forEach(function(tr){
-  var r={};BLD_COLS.forEach(function(k,i){r[k]=tr.children[i].querySelector('input').value;});r['평가']=bldEv(tr);out.push(r);});return out;}
+  var r={};BLD_COLS.forEach(function(k,i){r[k]=tr.children[i].querySelector('input').value;});r['평가']=bldEv(tr);r['사용승인일']=bldApr(tr);out.push(r);});return out;}
 
 // 본건 토지 표를 엑셀로 그대로 복사 — 일련번호 + 토지 특성 + 면적 합계
 function copyLandExcel(){
@@ -2365,6 +2394,44 @@ bindQuery('btnStd','stdQuery','stdStatus',function(v){
 });
 
 // ================= 건축물대장 (표제부 + 층별개요) =================
+// 표제부(동)·층별개요 → 층 표 줄. 동 순서 = 주건축물(이름 순) → 그 동에 딸린 부속건축물, 동 안에서는 지하 → 지상 → 옥탑·층 순.
+// 구분은 대장 명칭(주1·주2·부), 주건축물이 둘 이상이면 동 칸에 대장 동 이름(없으면 가·나·다), 동마다 사용승인일이 다르면 줄마다 날짜.
+// (2026-12-08 대구 율암동 1147-3 — 주1·주2(증축)·부속 3동이 층수 순으로만 섞여 나오고, 위 칸은 첫 표제부(부속)의 값·사용승인일 하나만 들어갔다)
+function bldPlan(titles,floors){
+  titles=(titles||[]).slice();floors=floors||[];
+  var S=function(v){return String(v==null?'':v).trim();},isA=function(x){return /부속/.test(S(x.mainAtchGbCdNm));};
+  var nat=function(a,b){return a.localeCompare(b,'ko',{numeric:true});};
+  var tSort=function(a,b){return nat(S(a.dongNm),S(b.dongNm))||nat(S(a.bldNm),S(b.bldNm));};
+  var fSort=function(a,b){var g=S(a.flrGbCd).localeCompare(S(b.flrGbCd));return g!==0?g:(Number(a.flrNo||0)-Number(b.flrNo||0));};
+  var row=function(f,dong,gb,apr){return {동:dong,구분:gb,층구분:f.flrGbCdNm||'',층별:f.flrNoNm||'',구조:f.strctCdNm||'',용도:(f.etcPurps||f.mainPurpsCdNm||''),연면적:f.area||'',사용승인일:apr||''};};
+  var plain=function(f){return row(f,'',isA(f)?'부':'주','');};
+  var mains=titles.filter(function(t){return !isA(t);}).sort(tSort),atchs=titles.filter(isA).sort(tSort);
+  var top=mains[0]||titles[0]||{};
+  // 층 → 동: 대장 고유번호(mgmBldrgstPk)가 다 있으면 그 번호로, 없으면 동 이름 + 주/부(겹치는 이름이 있으면 못 가름)
+  var byPk=floors.length&&floors.every(function(f){return S(f.mgmBldrgstPk);})&&titles.every(function(t){return S(t.mgmBldrgstPk);});
+  var key=function(x){return byPk?S(x.mgmBldrgstPk):S(x.dongNm)+'|'+(isA(x)?'a':'m');};
+  var keys={},dup=false;titles.forEach(function(t){var k=key(t);if(keys[k])dup=true;keys[k]=1;});
+  if(titles.length<2||dup)return {top:top,n:1,rows:floors.slice().sort(fSort).map(plain)};
+  var of=function(t){var k=key(t);return floors.filter(function(f){return key(f)===k;}).sort(fSort);};
+  // 부속건축물이 딸린 주건축물: 부속 동수가 적힌 표제부 → 같은 동 이름 → 같은 사용승인일 순
+  var host=function(a){var best=null,bs=-1;mains.forEach(function(m){
+    var s=(Number(m.atchBldCnt)>0?4:0)+(S(a.dongNm)&&S(a.dongNm)===S(m.dongNm)?2:0)+(S(a.useAprDay)&&S(a.useAprDay)===S(m.useAprDay)?1:0);
+    if(s>bs){bs=s;best=m;}});return best;};
+  var names=mains.map(function(m){return S(m.dongNm);}),named=names.every(Boolean)&&names.every(function(n,i){return names.indexOf(n)===i;});
+  var GA='가나다라마바사아자차카타파하';
+  var dongOf=function(m){var i=mains.indexOf(m);return mains.length<2||i<0?'':(named?names[i]:(GA.charAt(i)||String(i+1)));};
+  var gbOf=function(t){var n=S(t.bldNm).replace(/\s+/g,'');
+    if(isA(t))return /^부\d*$/.test(n)?n:(atchs.length>1?'부'+(atchs.indexOf(t)+1):'부');
+    return /^주\d*$/.test(n)?n:(mains.length>1?'주'+(mains.indexOf(t)+1):'주');};
+  var dates={};titles.forEach(function(t){if(S(t.useAprDay)&&of(t).length)dates[S(t.useAprDay)]=1;});
+  var multiApr=Object.keys(dates).length>1,used=[],rows=[];
+  var put=function(t,dong){of(t).forEach(function(f){used.push(f);rows.push(row(f,dong,gbOf(t),multiApr?dot(S(t.useAprDay)):''));});};
+  var hosts=atchs.map(host);
+  mains.forEach(function(m){put(m,dongOf(m));atchs.forEach(function(a,i){if(hosts[i]===m)put(a,dongOf(m));});});
+  atchs.forEach(function(a,i){if(!hosts[i])put(a,'');});
+  floors.filter(function(f){return used.indexOf(f)<0;}).sort(fSort).forEach(function(f){rows.push(plain(f));});   // 어느 표제부에도 안 맞는 층은 맨 뒤에 그대로
+  return {top:top,n:titles.length,rows:rows};
+}
 function fetchBuilding(){
   var first=LANDS.find(function(L){return L.pnu&&L.pnu.length>=19;});
   var pnu=first?first.pnu:'';
@@ -2387,8 +2454,14 @@ function fetchBuilding(){
     // 표제부: 구조·주용도·사용승인일·층수
     var titleItems=titleD&&titleD.response&&titleD.response.body&&titleD.response.body.items&&titleD.response.body.items.item;
     titleItems=titleItems?(Array.isArray(titleItems)?titleItems:[titleItems]):[];
+    // 층별개요를 먼저 읽어 동(표제부)별로 묶는다 — 위 칸(구조·사용승인일 등)은 첫 주건축물 표제부 값
+    var fhead=flrD&&flrD.response&&flrD.response.header;
+    if(fhead&&fhead.resultCode&&!/^0+$/.test(fhead.resultCode))throw new Error((fhead.resultMsg||'오류')+' ('+fhead.resultCode+')');
+    var fitems=flrD&&flrD.response&&flrD.response.body&&flrD.response.body.items&&flrD.response.body.items.item;
+    fitems=fitems?(Array.isArray(fitems)?fitems:[fitems]):[];
+    var plan=bldPlan(titleItems,fitems);
     if(titleItems.length){
-      var t=titleItems[0];
+      var t=plan.top;
       document.getElementById('bt_strct').value=t.strctCdNm||'';
       // 대장 표제부 주구조(기타구조)·지붕(기타지붕) — 건축물대장 화면과 같은 표기(같으면 한 번, 다르면 「A(B)」) (2026-11-22)
       var jp=function(a,b){a=String(a||'').trim();b=String(b||'').trim();if(!b)return a;if(!a||b===a||b.indexOf(a)===0)return b;return a+'('+b+')';};
@@ -2406,17 +2479,13 @@ function fetchBuilding(){
       else if(q)searchPnu(q,getKey()).then(function(s){if(s.road&&!document.getElementById('bt_roadAddr').value.trim()){first.roadAddr=s.road;document.getElementById('bt_roadAddr').value=s.road;saveForm();}}).catch(function(e){console.warn('도로명주소 조회',e);});
     }
     // 층별개요
-    var head=flrD&&flrD.response&&flrD.response.header,body=flrD&&flrD.response&&flrD.response.body;
-    if(head&&head.resultCode&&!/^0+$/.test(head.resultCode))throw new Error((head.resultMsg||'오류')+' ('+head.resultCode+')');
-    var items=body&&body.items&&body.items.item;
-    if(!items){st.textContent='조회됨 · 층별 정보가 없습니다(대장 미등록이거나 지번 확인 필요).';return;}
-    items=Array.isArray(items)?items:[items];
-    items.sort(function(a,b){var g=String(a.flrGbCd||'').localeCompare(String(b.flrGbCd||''));return g!==0?g:(Number(a.flrNo||0)-Number(b.flrNo||0));});
+    var items=fitems;
+    if(!items.length){st.textContent='조회됨 · 층별 정보가 없습니다(대장 미등록이거나 지번 확인 필요).';return;}
     document.getElementById('bldBody').innerHTML='';
-    items.forEach(function(it){
-      addBldRow({구분:(/부속/.test(it.mainAtchGbCdNm||'')?'부':'주'),층구분:it.flrGbCdNm||'',층별:it.flrNoNm||'',구조:it.strctCdNm||'',용도:(it.etcPurps||it.mainPurpsCdNm||''),연면적:it.area||''});
-    });
-    sumBld();saveForm();renderBldCalc();st.className='status';st.textContent='✅ 건축물대장 '+items.length+'개 층 불러옴'+(titleItems.length?' (표제부 포함)':'')+' — 필요시 수정하세요';
+    plan.rows.forEach(function(r){addBldRow(r);});
+    bldAprSync();
+    var aprT=bldAprText();
+    sumBld();saveForm();renderBldCalc();st.className='status';st.textContent='✅ 건축물대장 '+items.length+'개 층 불러옴'+(titleItems.length?' (표제부 포함)':'')+(plan.n>1?' · '+plan.n+'개 동(주·부속)을 동별로 모음':'')+(aprT?' · 사용승인일 '+aprT:'')+' — 필요시 수정하세요';
   }).catch(function(e){console.error('건축물대장 조회',e);st.className='status err';st.textContent='실패: '+e.message;})
     .then(function(){btn.disabled=false;});
 }
@@ -4631,25 +4700,43 @@ function renderGjs(){
   var box=document.getElementById('gjsBox');if(!box)return;
   var G=window.ArapGijunsiga;if(!G){box.innerHTML='<div class="hint">arap_gijunsiga.js 로드 실패</div>';return;}
   var rows=bldRows().filter(function(r){return !bldIsOut(r)&&(num(r['연면적'])>0||num(r['사정면적'])>0);});   // 평가외 층 빼고
-  var gijun=parseYmd(document.getElementById('base_gijun').value),useApr=parseYmd(document.getElementById('bt_useApr').value);
+  var gijun=parseYmd(document.getElementById('base_gijun').value);
   var L0=LANDS[0]||{},price=num(L0['공시지가']);
   var year=G.noticeYear(gijun?gijun.y:new Date().getFullYear());
   var mainPurps=document.getElementById('bt_purps').value||'',strctTxt=document.getElementById('bt_strct').value||'';
   var flrs=document.getElementById('bt_flrs').value||'',top=parseInt((flrs.split('/')[0]||'').replace(/\D/g,''),10)||0;
   if(!top)rows.forEach(function(r){if(!/지하|옥탑/.test(String(r['층구분']||'')+String(r['층별']||''))){var n=parseInt((String(r['층별']||'').match(/\d+/)||['0'])[0],10);if(n>top)top=n;}});
   var useSaj=rows.some(function(r){return num(r['사정면적'])>0;});
+  var multiDongG=rows.some(function(r){return String(r['동']||'').trim();});
   // 대장 행 → 엔진 행 (용도·층특성 자동 매핑, 면적은 사정면적 우선)
   var gongbuAll=0;rows.forEach(function(r){gongbuAll+=num(r['연면적']);});
-  var erows=rows.map(function(r){var row=G.rowFromRegister({gb:r['층구분'],name:r['층별'],purps:r['용도'],area:num(r['연면적']),attach:r['구분']==='부'?'부속건축물':'주건축물',strct:r['구조']},mainPurps,top,gongbuAll);
-    row.area=bldArea(r);row.label=String(r['층별']||'')+' '+String(r['용도']||'');return row;});
+  var erows=rows.map(function(r){var row=G.rowFromRegister({gb:r['층구분'],name:r['층별'],purps:r['용도'],area:num(r['연면적']),attach:/^부/.test(String(r['구분']||'').trim())?'부속건축물':'주건축물',strct:r['구조']},mainPurps,top,gongbuAll);
+    var ap=parseYmd(bldAprOf(r));row._built=ap?ap.y:0;row._dong=String(r['동']||'').trim();
+    row.area=bldArea(r);row.label=(multiDongG&&row._dong?row._dong+' ':'')+String(r['층별']||'')+' '+String(r['용도']||'');return row;});
   G.applyDandok(erows,mainPurps);
   var roofTxt=document.getElementById('bt_roof')?document.getElementById('bt_roof').value:'';
-  var res=G.compute({year:year,structNo:G.mapStructure(strctTxt)[0],structText:strctTxt,built:useApr?useApr.y:0,top:top,landPrice:price,roof:G.mapRoof(roofTxt),intel:0,rows:erows});
+  var gjsRun=function(rs,built){return G.compute({year:year,structNo:G.mapStructure(strctTxt)[0],structText:strctTxt,built:built,top:top,landPrice:price,roof:G.mapRoof(roofTxt),intel:0,rows:rs});};
+  var rrOf=function(x){var rrs={};x.lines.forEach(function(l){rrs[l.group]=l.rr;});
+    return Object.keys(rrs).map(function(g){return ['','Ⅰ','Ⅱ','Ⅲ','Ⅳ'][g]+'그룹 '+rrs[g];}).join(' / ');};
+  // 동마다 사용승인일이 다르면(증축 동) 신축연도별로 따로 계산해 합친다 — 기준시가 계산기의 동별 계산과 같은 방식(2026-12-08)
+  var builts=[];erows.forEach(function(r){if(builts.indexOf(r._built)<0)builts.push(r._built);});
+  var res,builtTxt;
+  if(builts.length<2){res=gjsRun(erows,builts[0]||0);builtTxt=(builts[0]||'')+'년 신축 '+(res.ready?rrOf(res):'');}
+  else{
+    var parts=builts.map(function(y){var rs=erows.filter(function(r){return r._built===y;});return {y:y,rs:rs,res:gjsRun(rs,y)};});
+    var bad=parts.filter(function(x){return !x.res.ready;})[0];
+    if(bad)res=bad.res;
+    else{
+      res=Object.assign({},parts[0].res);res.lines=[];erows=[];
+      ['totSJ','totYD','areaAll','nonArea'].forEach(function(k){res[k]=0;});
+      parts.forEach(function(x){erows=erows.concat(x.rs);res.lines=res.lines.concat(x.res.lines);
+        ['totSJ','totYD','areaAll','nonArea'].forEach(function(k){res[k]+=x.res[k]||0;});});
+      builtTxt=parts.map(function(x){return x.y+'년 신축 '+rrOf(x.res);}).join(' · ')+' (사용승인일이 달라 따로 계산)';
+    }
+  }
   if(!res.ready){box.innerHTML='<div class="hint">'+res.missing.join('·')+'이(가) 있어야 기준시가가 계산됩니다 (대상물건 탭).</div>';window.GJS_RESULT=null;return;}
-  var rrs={};res.lines.forEach(function(l){rrs[l.group]=l.rr;});
-  var rrTxt=Object.keys(rrs).map(function(g){return ['','Ⅰ','Ⅱ','Ⅲ','Ⅳ'][g]+'그룹 '+rrs[g];}).join(' / ');
   var isDandok=erows.some(function(r){return /^res_s/.test(r.ftype);})||(/단독주택/.test(mainPurps)&&!/다가구|다중|다세대|연립|기숙사/.test(mainPurps));
-  var sum=year+'년 고시 · 기준액 '+won(res.base)+'원/㎡ · 위치지수 '+res.loc.idx+'(공시지가 '+won(price)+'원/㎡) · 잔가율 '+(useApr?useApr.y:'')+'년 신축 '+rrTxt+' · 최고층수 '+top+'층 · 연면적 '+res.areaAll.toLocaleString('ko-KR',{maximumFractionDigits:2})+'㎡'
+  var sum=year+'년 고시 · 기준액 '+won(res.base)+'원/㎡ · 위치지수 '+res.loc.idx+'(공시지가 '+won(price)+'원/㎡) · 잔가율 '+builtTxt+' · 최고층수 '+top+'층 · 연면적 '+res.areaAll.toLocaleString('ko-KR',{maximumFractionDigits:2})+'㎡'
     +(res.nonArea?' · 비주거 조정률Ⅱ '+res.adjIInon+'('+res.nonArea.toLocaleString('ko-KR',{maximumFractionDigits:2})+'㎡)':'')
     +(isDandok?' · 단독주택 주택 부분 '+erows.filter(function(r){return /^res(_s\d)?$/.test(r.ftype);}).reduce(function(a,r){return a+(+r.area||0);},0).toLocaleString('ko-KR',{maximumFractionDigits:2})+'㎡ → 조정률Ⅲ '+(erows.some(function(r){return r.ftype==='res_s2';})?'140':erows.some(function(r){return r.ftype==='res_s1';})?'120':'해당 없음')+' (Ⅱ 미적용)':'')
     +' · 부분별 면적으로 판단(해설서 계산사례)'+(useSaj?' · 사정면적 기준':'');
@@ -4669,9 +4756,11 @@ function renderBldCalc(){
   if(LAND_ONLY){window.BLD_RESULT={total:0,size:0,rows:[]};sd();return;}
   var rows=bldRows(),tbl=document.getElementById('tblBldCalc');
   if(!rows.length){tbl.innerHTML='<tr><th>안내</th></tr><tr><td>대상물건 탭에서 건축물대장을 불러오면 여기 층별 목록이 나타납니다.</td></tr>';window.BLD_RESULT={total:0,size:0,rows:[]};sd();try{renderGjs();}catch(e){}return;}
-  var useApr=parseYmd(document.getElementById('bt_useApr').value),gijun=parseYmd(document.getElementById('base_gijun').value);
-  var yrs=(useApr&&gijun)?((gijun.y*10000+gijun.mo*100+gijun.d)-(useApr.y*10000+useApr.mo*100+useApr.d))/10000:null;
-  var elapsed=yrs!=null?Math.floor(yrs):'';
+  var gijun=parseYmd(document.getElementById('base_gijun').value);
+  // 경과연수는 줄마다 — 그 층(동)의 사용승인일(비면 위 「사용승인일」 칸) → 기준시점 만 연수 (2026-12-08 동별 사용승인일)
+  var elapsedOf=function(r){var a=parseYmd(bldAprOf(r));
+    return (a&&gijun)?Math.floor(((gijun.y*10000+gijun.mo*100+gijun.d)-(a.y*10000+a.mo*100+a.d))/10000):'';};
+  var elapsed='';
   var multiDong=rows.some(function(r){return String(r['동']||'').trim();});
   // 관찰감가 — 켜면 경과연수가 '실제'(사용승인일 기준)와 '유효'(평가사가 정함) 두 열이 되고 잔가율은 유효 기준
   var obs=!!(window.BLD_STATE&&window.BLD_STATE._obs),obsBox=document.getElementById('bld_obs');if(obsBox)obsBox.checked=obs;
@@ -4684,6 +4773,7 @@ function renderBldCalc(){
   var total=0,areaSum=0,gongbuSum=0,docRows=[];
   var outSum=0;
   rows.forEach(function(r,i){
+    elapsed=elapsedOf(r);
     // 평가외 층(2026-12-01) — 면적만, 단가·금액 없이 「감정평가 외」. 건물가액·사정면적 합계에서 빼고 공부면적엔 넣는다
     if(bldIsOut(r)){var og=num(r['연면적'])||num(r['사정면적']);gongbuSum+=og;outSum+=og;
       docRows.push({data:r,out:true,outSize:og,reCost:0,life:'',elapsed:elapsed,eff:null,remaining:0,ratio:0,apply:0,size:0,gongbu:og,total:0});
@@ -5843,7 +5933,7 @@ function collect(){
   OV_IDS.forEach(function(id){o.ov[id]=document.getElementById(id).value;});
   BT_IDS.forEach(function(id){o.bt[id]=document.getElementById(id).value;});
   o.LANDS=LANDS;o.STDS=STDS;
-  document.querySelectorAll('#bldBody tr').forEach(function(tr){var r={};tr.querySelectorAll('td[data-k]').forEach(function(td){r[td.dataset.k.slice(4)]=td.querySelector('input').value;});r['평가']=bldEv(tr);o.bld.push(r);});
+  document.querySelectorAll('#bldBody tr').forEach(function(tr){var r={};tr.querySelectorAll('td[data-k]').forEach(function(td){r[td.dataset.k.slice(4)]=td.querySelector('input').value;});r['평가']=bldEv(tr);var ap=bldApr(tr);if(ap)r['사용승인일']=ap;o.bld.push(r);});
   ['period','region','use','rate','factor'].forEach(function(k){o.jb[k]=document.getElementById('jb_'+k).value;});
   GONGSI_IDS.forEach(function(id){var el=document.getElementById(id);if(el)o.gongsi[id]=el.value;});
   GEORAE_IDS.forEach(function(id){var el=document.getElementById(id);if(el)o.georae[id]=el.value;});
@@ -6633,7 +6723,7 @@ function initSplits(){
 
 // ================= 초기화 =================
 ['base_gongsi','base_gijun'].forEach(function(id){document.getElementById(id).addEventListener('input',function(){updatePeriod();saveForm();try{renderGjs();}catch(e){}});});
-document.getElementById('bt_useApr').addEventListener('input',function(){try{renderGjs();}catch(e){}});
+document.getElementById('bt_useApr').addEventListener('input',function(){try{bldAprSync();renderGjs();}catch(e){}});
 ['base_josa'].concat(OV_IDS).concat(BT_IDS).concat(GJ_IDS).concat(FN_IDS).forEach(function(id){
   var el=document.getElementById(id);if(el)el.addEventListener(el.tagName==='SELECT'?'change':'input',function(){saveForm();sd();renderCaseBar();});});
 GONGSI_IDS.concat(GEORAE_IDS).forEach(function(id){

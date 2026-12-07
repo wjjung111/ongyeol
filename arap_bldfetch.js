@@ -68,6 +68,8 @@ function once(url){
     return r.text().then(function(t){return{status:r.status,text:t};});
   }).then(function(res){
     clearTimeout(timer);
+    // 22자리 대장 고유번호(mgmBldrgstPk)는 숫자로 읽으면 끝자리가 뭉개져 서로 다른 동이 같은 번호가 된다 → 글자로 읽는다(2026-12-08)
+    res.text=String(res.text||'').replace(/"(mgmBldrgstPk|mgmUpBldrgstPk)"\s*:\s*(\d{16,})/g,'"$1":"$2"');
     var j=null;try{j=JSON.parse(res.text);}catch(e){}
     var info={},kind=classify(res.status,res.text,j,info);
     if(kind)return{kind:kind,why:info.why};

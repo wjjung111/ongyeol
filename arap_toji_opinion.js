@@ -302,7 +302,11 @@ function buildingMaps(rows){
       '건물_면적':area(g.rows.reduce(function(s,r){return s+(r.gongbu!=null?r.gongbu:r.size);},0)),
       '건물_사정면적':area(g.rows.reduce(function(s,r){return s+r.size;},0)),
       // 비고는 비워두지 않고 '-' — 평가외 층이 있으면 「일부 감정평가 외(면적)」(2026-12-01, 토지 나눈 필지 비고와 같은 말)
-      '건물_승인일':docDot(val('bt_useApr')),'건물_비고':(function(){var o=g.rows.filter(function(r){return r.out;});if(!o.length)return '-';
+      // 사용승인일은 그 동 층 줄에 적힌 날짜(동별 사용승인일), 없으면 위 「사용승인일」 칸 (2026-12-08 증축 동)
+      '건물_승인일':(function(){var ds=Array.from(new Set(g.rows.map(function(r){return text(r.data['사용승인일']).trim();}).filter(Boolean)));
+        var blank=g.rows.some(function(r){return !text(r.data['사용승인일']).trim();}),top=text(val('bt_useApr')).trim();
+        if(blank&&top&&ds.indexOf(top)<0)ds.unshift(top);
+        return ds.length?ds.map(docDot).join(', '):docDot(top);})(),'건물_비고':(function(){var o=g.rows.filter(function(r){return r.out;});if(!o.length)return '-';
         var a=o.reduce(function(s,r){return s+(r.outSize||0);},0);return (o.length===g.rows.length?'감정평가 외':'일부 감정평가 외')+(a&&o.length<g.rows.length?'('+area(a)+'㎡)':'');})(),
       // 도로명주소 — 건물만 양식의 소재지 칸(지번 아래 [도로명주소] 줄). 칸이 비면 토지 조회 때 받은 값(명세표와 같은 규칙)
       '건물_도로명':bldRoad()};
@@ -1268,7 +1272,7 @@ async function buildOpinion(b64,data){
   var mi=entries.findIndex(function(e){return e.name==='mimetype';});if(mi>0)entries.unshift(entries.splice(mi,1)[0]);
   return A.createZipStored(entries);
 }
-window.ArapTojiOpinion={data:opinionData,build:buildOpinion,xml:opinionXml,keepHeadings:keepHeadings};
+window.ArapTojiOpinion={data:opinionData,build:buildOpinion,xml:opinionXml,keepHeadings:keepHeadings,buildings:buildingMaps};
 window.downloadOpinion=async function(){
   var btn=document.getElementById('btnOpinion'),status=document.getElementById('op_status');
   btn.disabled=true;status.textContent='의견서를 만드는 중…';
