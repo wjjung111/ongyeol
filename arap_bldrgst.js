@@ -143,15 +143,109 @@ async function search(q){
       if(pc.length)cands=cands.concat([{id:pc[0].id,addr:road+' → '+pc[0].addr}]);
     }
   }else{
-    cands=parcelCands(await vworldSearch(q,'parcel'),q);
+    cands=exactCands(parcelCands(await vworldSearch(q,'parcel'),q),q);
     if(!cands.length&&/(로|길)\s*\d+/.test(q)){var l2=await vworldSearch(q,'road');if(l2.length){var p2=txt((l2[0].address||{}).parcel);if(p2)cands=parcelCands(await vworldSearch(p2,'parcel'),p2);}}
   }
   if(!cands.length)throw new Error('주소를 찾지 못했습니다: '+q+' (시·구·동까지 쓰세요)');
   return cands;
 }
 
+// ── 여러 필지 단지: 관련지번 필지에 따로 등록된 동 표제부 합치기 (건축물대장.html과 같은 규칙, 2026-12-07) ──
+// 예: 이촌동 404 한가람아파트 — 총괄표제부·201~203동은 404, 213동 등은 관련지번 409에 등록. 대표지번만 보면 213동이 없다.
+var DONG_PNU={};   // '조회 PNU|동이름' → 그 동이 실제 등록된 PNU (호 목록·전유공용면적은 그 필지로 조회)
+function atchPnus(pnu,atch){
+  var seen={},out=[];seen[pnu]=1;
+  (atch||[]).forEach(function(x){var b=Number(x.atchBun);if(!b)return;
+    var p=(txt(x.atchSigunguCd)||pnu.slice(0,5))+(txt(x.atchBjdongCd)||pnu.slice(5,10))+(String(x.atchPlatGbCd)==='1'?'2':'1')
+      +String(b).padStart(4,'0')+String(Number(x.atchJi)||0).padStart(4,'0');
+    if(!/^\d{19}$/.test(p)||seen[p])return;seen[p]=1;out.push(p);});
+  return out.slice(0,30);
+}
+function bldNameKey(s){return buildingNameOnly(s).replace(/\s/g,'');}
+function sameComplex(t,recap,base){
+  var up=txt(t.mgmUpBldrgstPk),pk=txt(recap&&recap.mgmBldrgstPk);
+  if(up&&pk)return up===pk;
+  var a=bldNameKey(recap&&recap.bldNm)||bldNameKey(base[0]&&base[0].bldNm),b=bldNameKey(t.bldNm);
+  if(a&&b)return a===b||a.indexOf(b)>=0||b.indexOf(a)>=0;
+  return true;
+}
+function titleKey(t){return txt(t.mgmBldrgstPk)||('d:'+txt(t.dongNm)+(/부속/.test(txt(t.mainAtchGbCdNm))?':a':''));}
+function dongKey(t){return 'd:'+txt(t.dongNm)+(/부속/.test(txt(t.mainAtchGbCdNm))?':a':'');}
+async function fetchAtch(pnu){
+  try{var at=items(await callApi(bldUrl(pnu,'getBrAtchJibunInfo',{numOfRows:200})));
+    return (at.length&&at[0].atchBun==null)?[]:at;}   // 구판 프록시(층별개요로 바꿔 옴)면 없음으로
+  catch(e){return[];}
+}
+async function atchComplexTitles(ps,recap,base){
+  var seen={};base.forEach(function(t){seen[titleKey(t)]=1;seen[dongKey(t)]=1;});
+  var got=await Promise.all(ps.map(function(p){
+    return callApi(bldUrl(p,'getBrTitleInfo',{numOfRows:200})).then(function(d){
+      var ts=items(d).filter(function(t){if(seen[titleKey(t)]||seen[dongKey(t)])return false;if(!sameComplex(t,recap,base))return false;seen[titleKey(t)]=1;seen[dongKey(t)]=1;return true;});
+      ts.forEach(function(t){t._pnu=p;});return ts;
+    }).catch(function(e){console.error('관련지번 표제부',p,e);return[];});
+  }));
+  return [].concat.apply([],got);
+}
+function dongPnu(pnu,dong){return DONG_PNU[pnu+'|'+txt(dong)]||pnu;}
+function pnuJibun(p){var b=Number(p.slice(11,15)),j=Number(p.slice(15,19));return (p.charAt(10)==='2'?'산':'')+b+(j?'-'+j:'');}
+
+// ── 부속지번(관련지번)으로 조회해도 대표지번(총괄표제부 지번)을 찾아 단지 전체를 받는다 (2026-12-07) ──
+//  ① 이 필지 대장의 관련지번 가운데 총괄표제부가 있는 필지  ② 없으면(대장이 아예 없거나 관련지번을 못 받음) 주변 필지 대장의 관련지번에 이 지번이 있는지
+var MAIN_CACHE={};
+var ATCH_SKIP=/(도|구|천|제|철|수|유|양)$/;   // 도로·구거·하천 등 — 건물 대표지번일 리 없는 지목
+function atchHas(list,pnu){
+  var bj=pnu.slice(5,10),san=pnu.charAt(10)==='2',bun=Number(pnu.slice(11,15)),ji=Number(pnu.slice(15,19));
+  return list.some(function(x){return Number(x.atchBun)===bun&&Number(x.atchJi||0)===ji&&(String(x.atchPlatGbCd)==='1')===san&&(!txt(x.atchBjdongCd)||txt(x.atchBjdongCd)===bj);});
+}
+function vwFeatures(d){var fc=d&&d.response&&d.response.result&&d.response.result.featureCollection;return (fc&&fc.features)||[];}
+function geomBox(g){var b=[Infinity,Infinity,-Infinity,-Infinity];
+  (function walk(c){if(typeof c[0]==='number'){b[0]=Math.min(b[0],c[0]);b[1]=Math.min(b[1],c[1]);b[2]=Math.max(b[2],c[0]);b[3]=Math.max(b[3],c[1]);}else c.forEach(walk);})(g.coordinates);return b;}
+async function findMainNear(pnu){
+  var base=API_BASE+'/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&version=2.0&key='+getKey()
+    +'&domain='+encodeURIComponent(location.origin)+'&format=json&errorformat=json&crs=EPSG:4326';
+  var vw=function(u){return tryFetch(u).catch(function(){return tryJsonp(u);});};
+  var me=vwFeatures(await vw(base+'&size=1&page=1&geometry=true&attribute=false&attrFilter=pnu:=:'+pnu))[0];
+  if(!me||!me.geometry)return null;
+  var b=geomBox(me.geometry),m=0.001;
+  var fs=vwFeatures(await vw(base+'&size=1000&page=1&geometry=false&attribute=true&geomFilter='+encodeURIComponent('BOX('+(b[0]-m)+','+(b[1]-m)+','+(b[2]+m)+','+(b[3]+m)+')')));
+  var bun=Number(pnu.slice(11,15)),bj=pnu.slice(5,10),seen={};seen[pnu]=1;
+  var cands=fs.map(function(f){var p=f.properties||{};return {pnu:txt(p.pnu),jibun:txt(p.jibun),addr:txt(p.addr)};})
+    .filter(function(c){if(!/^\d{19}$/.test(c.pnu)||seen[c.pnu])return false;seen[c.pnu]=1;return !ATCH_SKIP.test(c.jibun.replace(/\s/g,''));})
+    .sort(function(x,y){return ((x.pnu.slice(5,10)===bj?0:1)-(y.pnu.slice(5,10)===bj?0:1))
+      ||(Math.abs(Number(x.pnu.slice(11,15))-bun)-Math.abs(Number(y.pnu.slice(11,15))-bun))||(Number(x.pnu.slice(15,19))-Number(y.pnu.slice(15,19)));})
+    .slice(0,48);
+  for(var i=0;i<cands.length;i+=8){
+    var got=await Promise.all(cands.slice(i,i+8).map(function(c){return fetchAtch(c.pnu).then(function(at){return atchHas(at,pnu)?c:null;});}));
+    var hit=got.filter(Boolean)[0];if(hit)return hit;
+  }
+  return null;
+}
+async function findMainCore(pnu,titles){
+  var ps=atchPnus(pnu,await fetchAtch(pnu));
+  if(ps.length){
+    var rs=await Promise.all(ps.map(function(p){
+      return callApi(bldUrl(p,'getBrRecapTitleInfo',{numOfRows:50})).then(function(d){var r=items(d);
+        return (r.length&&r[0].flrNo==null&&(!titles.length||titles.some(function(t){return sameComplex(t,r[0],[]);})))?{pnu:p,addr:txt(r[0].platPlc).replace(/번지/g,'').trim()}:null;}).catch(function(){return null;});}));
+    var hit=rs.filter(Boolean)[0];if(hit)return hit;
+  }
+  var jiphap=titles.some(function(t){return /집합/.test(txt(t.regstrGbCdNm)+' '+txt(t.regstrKindCdNm));});
+  if(!titles.length||(jiphap&&!ps.length&&titles.some(function(t){return Number(t.bylotCnt)>0;})))return findMainNear(pnu);
+  return null;
+}
+function findMain(pnu,titles){
+  if(!MAIN_CACHE[pnu])MAIN_CACHE[pnu]=findMainCore(pnu,titles).catch(function(e){console.error('대표지번 찾기',e);delete MAIN_CACHE[pnu];return null;});
+  return MAIN_CACHE[pnu];
+}
+// 지번을 끝까지 정확히 쓴 조회(「이촌동 404」)면 404-1·404-2 같은 비슷한 후보는 뺀다 — 정확히 같은 필지가 있을 때만
+function exactCands(cands,q){
+  var m=txt(q).replace(/번지/g,'').match(/((?:산\s*)?\d+(?:-\d+)?)\s*$/);if(!m||cands.length<2)return cands;
+  var w=m[1].replace(/\s/g,''),ex=cands.filter(function(c){return pnuJibun(c.id)===w;});
+  return ex.length?ex:cands;
+}
+
 // ── 건축물대장 로드: 표제부·총괄표제부·지역지구 ──
-async function load(pnu,addr){
+async function load(pnu,addr,opt){
+  opt=opt||{};
   var res=await Promise.all([
     callApi(bldUrl(pnu,'getBrTitleInfo',{numOfRows:200})),
     callApi(bldUrl(pnu,'getBrRecapTitleInfo',{numOfRows:50})).catch(function(){return null;}),
@@ -160,17 +254,32 @@ async function load(pnu,addr){
   var titles=items(res[0]);
   var recap=res[1]?items(res[1]):[];
   var jijigu=res[2]?items(res[2]):[];
+  // 총괄표제부가 없는 필지 → 단지의 부속지번일 수 있다: 대표지번을 찾아 그쪽으로 받는다(동·호 조회는 이 필지 번호로 불러도 되게 이어 둠)
+  if(!recap.length&&!opt.noMain){
+    var mainHit=await findMain(pnu,titles);
+    if(mainHit){
+      var stM=await load(mainHit.pnu,mainHit.addr||addr,{noMain:true}).catch(function(){return null;});
+      if(stM&&(!titles.length||stM.recap)){
+        stM.titles.forEach(function(t){var k=pnu+'|'+txt(t.dongNm);if(t._pnu&&t._pnu!==pnu&&!DONG_PNU[k]&&!titles.some(function(x){return txt(x.dongNm)===txt(t.dongNm);}))DONG_PNU[k]=t._pnu;});
+        stM.via=pnu;return stM;
+      }
+    }
+  }
   if(!titles.length){
     var bun=pnu.slice(11,15),ji=pnu.slice(15,19);
     throw new Error('이 지번의 건축물대장(표제부)이 없습니다. 조회 주소: '+addr+' (지번 '+String(Number(bun))+(Number(ji)?'-'+Number(ji):'')+'). 여러 필지 단지는 대표 지번(총괄표제부 지번)으로 다시 조회하세요.');
   }
+  titles.forEach(function(t){t._pnu=pnu;});
+  var parcels=[pnu];
+  if(recap.length){var aps=atchPnus(pnu,await fetchAtch(pnu));parcels=parcels.concat(aps);titles=titles.concat(await atchComplexTitles(aps,recap[0],titles));}
+  titles.forEach(function(t){var d=txt(t.dongNm);if(t._pnu!==pnu&&!DONG_PNU[pnu+'|'+d]&&!titles.some(function(x){return x._pnu===pnu&&txt(x.dongNm)===d;}))DONG_PNU[pnu+'|'+d]=t._pnu;});
   // 주건축물 먼저, 동 이름 순
   titles.sort(function(a,b){var ma=/부속/.test(txt(a.mainAtchGbCdNm))?1:0,mb=/부속/.test(txt(b.mainAtchGbCdNm))?1:0;if(ma!==mb)return ma-mb;return hoNum(a.dongNm)-hoNum(b.dongNm)||txt(a.dongNm).localeCompare(txt(b.dongNm));});
   var seen={},dongs=[];
   titles.forEach(function(t){if(/부속/.test(txt(t.mainAtchGbCdNm)))return;var d=txt(t.dongNm);if(seen[d])return;seen[d]=1;dongs.push(d);});
   if(!dongs.length)dongs=[txt(titles[0].dongNm)];
   var isJiphap=titles.some(function(t){return /집합/.test(txt(t.regstrGbCdNm)+' '+txt(t.regstrKindCdNm));});
-  return{pnu:pnu,addr:addr,titles:titles,recap:recap[0]||null,jijigu:jijigu,dongs:dongs,isJiphap:isJiphap};
+  return{pnu:pnu,addr:addr,titles:titles,recap:recap[0]||null,jijigu:jijigu,dongs:dongs,isJiphap:isJiphap,parcels:parcels};
 }
 function titleOf(st,dong){
   var t=st.titles.find(function(x){return txt(x.dongNm)===txt(dong)&&!/부속/.test(txt(x.mainAtchGbCdNm));});
@@ -213,7 +322,7 @@ function buildingFields(st,dong){
 }
 // 동의 호 목록(전유부) [{hoNm,flrNo,flrGb,purps}]
 async function hoList(pnu,dong){
-  var r=await fetchAll(pnu,'getBrExposInfo',{dongNm:dong});
+  var r=await fetchAll(dongPnu(pnu,dong),'getBrExposInfo',{dongNm:dong});
   var seen={},list=[];
   r.items.forEach(function(x){
     if(dong&&txt(x.dongNm)!==dong)return;
@@ -225,7 +334,7 @@ async function hoList(pnu,dong){
 }
 // 호 하나의 전유·공용 → 앱 ov 키
 async function unitFields(pnu,dong,ho){
-  var r=await fetchAll(pnu,'getBrExposPubuseAreaInfo',{dongNm:dong,hoNm:ho});
+  var r=await fetchAll(dongPnu(pnu,dong),'getBrExposPubuseAreaInfo',{dongNm:dong,hoNm:ho});
   var rows=r.items.filter(function(x){return (!dong||txt(x.dongNm)===dong)&&txt(x.hoNm)===ho;});
   if(!rows.length)throw new Error('이 호의 전유공용면적 행이 없습니다.'+(r.proxyOld?' (프록시가 구버전 — 문서/클라우드플레어_프록시_설정.md 재배포)':''));
   var expos=0,pub=0,ex=null;
@@ -436,6 +545,6 @@ function Panel(props){
   );
 }
 
-window.ArapBldrgst={buildingNameOnly:buildingNameOnly,search:search,load:load,buildingFields:buildingFields,cleanPurps:cleanPurps,hoList:hoList,unitFields:unitFields,firstParcel:firstParcel,autoAddrs:autoAddrs,Panel:Panel,
+window.ArapBldrgst={buildingNameOnly:buildingNameOnly,search:search,load:load,buildingFields:buildingFields,cleanPurps:cleanPurps,hoList:hoList,unitFields:unitFields,pnuJibun:pnuJibun,firstParcel:firstParcel,autoAddrs:autoAddrs,Panel:Panel,
   _internal:{stripDong:stripDong,stripHo:stripHo,looksRoad:looksRoad,hoKey:hoKey,matchHo:matchHo,numStr:numStr,dot:dot}};
 })();

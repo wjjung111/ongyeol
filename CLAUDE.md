@@ -114,7 +114,7 @@
 | 집건 탭(3개: 접수·대상물건 / 사례·가격산출 / 위치도·청구서) | Step3·Step4·지도는 한 번만 그리고 `.t23` 그리드 + `display:contents`로 카드 순서 배치(단일, 2번 탭은 한 열), Step4는 `view`(calc/bill)로 `.k4-left`/`.k4-right`를 숨김. 「💾 저장」 묶음(`saveCtl`)은 화면에 하나만(1번 탭 = 접수개요 위, 그 밖 = 요약 띠). `display:contents` 요소엔 `container-type`을 두지 말 것(크기 기준이 안 돼 안쪽 @container가 안 먹음). 거래사례·평가전례는 위아래(좌우 배치는 사용자 요청으로 되돌림). 넓을 때 사례 카드 건물 비교|요인 표(`.fac-split`, `.fac-wrap` 1300px↑, 접으면 한 칸). 검증 `tests/jiphap_layout4.cjs`·`jiphap_k4_layout.cjs`·`jiphap_bldcmp.cjs` |
 | 집건 청구서 로직 | `arap_cheonggu.js` 재추출(scratchpad `extract_cheonggu.mjs` 방식) |
 | 토건 `parseTradeText` / 집건 `parseKaisRow` | `arap_kais.js` 사본 |
-| `arap_bldrgst.js` 조회 로직 | `건축물대장.html` (같은 로직) |
+| `arap_bldrgst.js` 조회 로직 | `건축물대장.html` (같은 로직) — **건축물대장 조회 규칙을 바꾸면 항상 세 곳 같이**: 건축물대장.html · `arap_bldrgst.js`(집건 불러오기) · 아파트 시점수정 `m41z7ewj.html`(단지 정보·전용면적·실거래 지번). 여러 필지 단지 = 대표지번·부속지번 어느 쪽이든 단지 전체(`atchPnus`·`findMain`·`DONG_PNU`, 검증 `tests/bldrgst_multi_parcel.cjs`) |
 | `arap_map.js` | 토건 위치도 탭 · p9v3xk2m · 집건 ③ 위치도 — 셋 다 확인(놀이용 aptgame.html도 씀) |
 | `arap_gijunsiga.js` 엔진 | `tests/gijunsiga.cjs`(해설서 계산사례 22건 원 단위) 통과. 아티팩트판은 scratchpad `build_artifact.py`가 인라인 |
 | 관리자 화면 | `관리자.html` + `test.html` |
