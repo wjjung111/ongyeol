@@ -1100,6 +1100,8 @@
           <select class="box" id="bld_rMode" style="flex:0 0 auto;width:auto" onchange="bldSetRound('_rMode',this.value)"><option value="none">그대로</option><option value="round">반올림</option><option value="floor">절사</option></select>
           <span id="bld_rHint" style="font-size:11px;color:#626b78"></span></div>
         <div class="tw"><table id="tblBldCalc"></table></div>
+        <!-- 파트너법인 비교 — 건물 층별(2026-12-07 사용자 「건물에도」). 이름·값은 토지와 같은 PARTNER(줄키 'b0'…) -->
+        <details class="ptn-box" id="ptnBld"><summary><b>🤝 파트너법인 비교 (건물)</b><span id="ptnBldSum" class="ptn-note">파트너 단가를 넣으면 단가·총액 비율</span></summary><div id="ptnBldBody"></div></details>
         <div style="margin-top:10px;font-size:12px;font-weight:700;color:var(--a-ink)">재조달원가 보완 문구 <span style="font-weight:400;color:#626b78">— 의견서 「2) 보정단가」 문단 아래에 그대로 나갑니다</span></div>
         <textarea class="box" id="bld_note" rows="2" style="width:100%;margin-top:4px" oninput="bldSetNote(this.value)" title="표준단가와 다른 재조달원가를 쓴 이유(실제 취득원가, 시공 정도, 부대설비 등)를 적습니다 — 엔터로 줄을 바꾸면 한글에서도 문단이 나뉩니다. 비워 두면 아무것도 넣지 않습니다" placeholder="예) 다만, 본건은 기준시점에 근접한 2025년 신축 건물로서 실제 투입된 취득원가(귀 제시 약 2,406,000원/㎡)가 확인되는바, 상기 표준단가와 본건의 구조, 시공 정도, 부대설비 등을 종합 참작하여 재조달원가를 결정하였음."></textarea>
       </div>
@@ -1124,6 +1126,8 @@
             <tr class="bld-only"><td>건물</td><td id="fn_bldSize">-</td><td>-</td><td class="calc-c" id="fn_bldAmt">-</td></tr>
             <tr class="sumrow"><td colspan="3" class="sum-label">합계</td><td class="sum-amt" id="fn_total">-</td></tr>
           </table></div>
+          <!-- 파트너법인 비교 — 총액 기준(2026-12-07 사용자 「4번 탭 총액기준으로도」). 토지·건물 파트너 총액(비우면 2-1·3 탭에서 넣은 파트너 금액 합계) -->
+          <details class="ptn-box" id="ptnFin"><summary><b>🤝 파트너법인 비교 (총액)</b><span id="ptnFinSum" class="ptn-note">파트너 총액을 넣으면 총액 비율</span></summary><div id="ptnFinBody"></div></details>
           <div class="fld" style="margin-top:8px"><label>결정의견</label><input class="box" id="fn_opinion" value="본건은 수요성·환가성·공시지가와 인근지역의 현지조사 가격수준, 토지 및 건물의 특성 등을 종합적으로 고려하여 공시지가기준법 등에 의한 시산가액을 감정평가액으로 결정하였음."></div>
         </div>
         <!-- 청구서 — 따로 탭(8)이던 것을 평가액 결정 화면 오른쪽으로(2026-11-03 사용자 요청). id·함수 그대로 -->
@@ -4470,14 +4474,13 @@ function calcGyeoljeong(){
   document.getElementById('gj_final').textContent=chosen?won(chosen)+' 원':'-';
   document.getElementById('resGyeoljeong').textContent=chosen?won(chosen)+' 원':'-';
   window.LAND_FINAL=BLD_ONLY?0:chosen;   // 건물만 — 토지 입력이 남아 있어도 토지가액은 0
-  renderPartnerLand();
   calcFinal();
 }
 
 // ── 파트너법인 비교(2026-12-07, arap_partner.js) ── PARTNER = {name, u:{줄키: 파트너 단가}, a:{줄키: 파트너 금액 직접}} · 건별 저장
 // 줄 = 토지 결정 줄(가중평균이면 그 결정단가 — landDecided) · 묶기는 한 줄('g'), 감정평가 외 줄은 뺌. 줄키는 가중평균 결정단가와 같은 gjRowKey
 var PARTNER={u:{},a:{}};
-function partnerReopen(){var b=document.getElementById('ptnLand');if(b){delete b.dataset.auto;b.open=false;}}
+function partnerReopen(){['ptnLand','ptnBld','ptnFin'].forEach(function(id){var b=document.getElementById(id);if(b){delete b.dataset.auto;b.open=false;}});}
 function partnerLandRows(){
   var gs=window.GONGSI_RESULT||{},rows=[],byK={};
   (gs.rows||[]).forEach(function(r0){if(r0.out)return;var r=landDecided(r0),k=gjRowKey(r0);
@@ -4486,13 +4489,37 @@ function partnerLandRows(){
     byK[k].size+=num(r.size);byK[k].amount+=num(r.total);});
   return rows.filter(function(x){return x.unit>0||x.amount>0;});
 }
-function renderPartnerLand(){
-  var box=document.getElementById('ptnLand');if(!box||!window.ArapPartner)return;
-  box.style.display=BLD_ONLY?'none':'';if(BLD_ONLY)return;
-  var res=ArapPartner.mount(document.getElementById('ptnLandBody'),partnerLandRows(),PARTNER,function(s){PARTNER=s;renderPartnerLand();saveForm();},{keyHead:'기호'});
-  var sm=document.getElementById('ptnLandSum'),t=res&&ArapPartner.summary(res);
-  if(sm){sm.textContent=t||'파트너 단가를 넣으면 단가·총액 비율';sm.className=t?'ptn-badge '+(res.total.ra==null?'':Math.abs(res.total.ra-1)>=0.1?'ptn-far':Math.abs(res.total.ra-1)>=0.05?'ptn-mid':'ptn-near'):'ptn-note';}
+// 건물 줄 = 평가하는 층(감정평가 외 층 제외), 줄키 'b'+층 순번
+function partnerBldRows(){
+  var br=window.BLD_RESULT||{},rows=[];
+  (br.rows||[]).forEach(function(r,i){if(r.out)return;var d=r.data||{};
+    if(!(num(r.apply)>0||num(r.total)>0))return;
+    rows.push({key:'b'+i,label:[d['동'],d['층별']].filter(function(x){return String(x||'').trim();}).join(' ')||String(i+1),sub:String(d['용도']||'').trim(),size:num(r.size),unit:num(r.apply),amount:num(r.total)});});
+  return rows;
+}
+// 4번 탭 총액 줄 — 토지·건물 감정평가액. 파트너 금액을 비우면 앞 탭 파트너 금액 합계(그 탭 줄을 다 넣었을 때만)
+function partnerFinRows(){
+  var res=function(rows){if(!rows.length)return 0;var r=ArapPartner.calc(rows,PARTNER);return r.total.filled===rows.length?r.total.pa:0;};
+  var gs=window.GONGSI_RESULT||{},br=window.BLD_RESULT||{},out=[];
+  var lu=window.LAND_DECIDED?window.LAND_DECIDED.applyUnit:gs.applyUnit;
+  if(!BLD_ONLY&&window.LAND_FINAL)out.push({key:'f_land',label:'토지',mode:'amount',size:num(gs.size),unit:landUnitMany()?0:num(lu),unitText:landUnitMany()?(won(lu)+' 외'):'',amount:num(window.LAND_FINAL),auto:res(partnerLandRows())});
+  if(!LAND_ONLY&&num(br.total))out.push({key:'f_bld',label:'건물',mode:'amount',size:num(br.size),unit:0,unitText:'-',amount:num(br.total),auto:res(partnerBldRows())});
+  return out;
+}
+function partnerBox(id,rows,opts,emptyMsg){
+  var box=document.getElementById(id);if(!box||!window.ArapPartner)return;
+  var res=ArapPartner.mount(document.getElementById(id+'Body'),rows,PARTNER,function(s){PARTNER=s;renderPartners();saveForm();},opts);
+  var sm=document.getElementById(id+'Sum'),t=res&&ArapPartner.summary(res);
+  if(sm){sm.textContent=t||emptyMsg;sm.className=t?'ptn-badge '+(res.total.ra==null?'':Math.abs(res.total.ra-1)>=0.1?'ptn-far':Math.abs(res.total.ra-1)>=0.05?'ptn-mid':'ptn-near'):'ptn-note';}
   if(t&&!box.dataset.auto){box.dataset.auto='1';box.open=true;}   // 값이 있는 건을 열면 펼쳐서 보여 줌(한 번만 — 접으면 접힌 채)
+}
+function renderPartners(){
+  if(!window.ArapPartner)return;
+  var lb=document.getElementById('ptnLand');if(lb)lb.style.display=BLD_ONLY?'none':'';
+  if(!BLD_ONLY)partnerBox('ptnLand',partnerLandRows(),{keyHead:'기호'},'파트너 단가를 넣으면 단가·총액 비율');
+  var bb=document.getElementById('ptnBld');if(bb)bb.style.display=LAND_ONLY?'none':'';
+  if(!LAND_ONLY)partnerBox('ptnBld',partnerBldRows(),{keyHead:'층'},'파트너 단가를 넣으면 단가·총액 비율');
+  partnerBox('ptnFin',partnerFinRows(),{keyHead:'구분',note:'파트너 총액을 넣으면 총액끼리 비교. 비워 두면 2-1·3 탭에서 넣은 파트너 금액 합계가 자동으로 들어감(그 탭 줄을 다 넣었을 때). 서류엔 안 나감'},'파트너 총액을 넣으면 총액 비율');
 }
 
 // ── 가중평균 결정(2026-11-23) ── LAND_WT = {on, a(공시지가기준법 %), units:{줄키: 직접 고친 결정단가}} · 건별 저장
@@ -4820,6 +4847,7 @@ function calcFinal(){
   var fv=total?won(total)+' 원':'-';
   document.getElementById('resFinal').textContent=fv;
   document.getElementById('resFinalDoc').textContent=fv;   // 감정평가서 다운로드 탭 머리띠도 같은 값
+  renderPartners();   // 파트너법인 비교(토지 2-1 · 건물 3 · 총액 4)
 
   var checks=[
     ['토지 필지 수 / 면적 합계',landParcelCount()+'필지'+(gs.outSize?(' · 평가외 '+fmtArea(gs.outSize)+' ㎡'):'')+((gs.gongbuSize&&Math.abs(gs.gongbuSize-gs.size)>0.00005)?(' (공부 '+fmtArea(gs.gongbuSize)+' ㎡)'):''),(gs.size?fmtArea(gs.size)+' ㎡':'-')],
