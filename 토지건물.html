@@ -199,6 +199,24 @@
   .calc-c input{color:#0f2547;font-weight:700;}
   /* 묶기 — 여러 필지의 사정면적을 한 칸으로 합쳐 보여주는 셀 */
   td.grp-ck{text-align:center;}
+  /* 일단지(묶기) 필지 고르기 띠(2026-12-08 사용자: 7필지 중 두 필지만 일단지) — 표 위 칩을 눌러 켜고 끔. 묶음 필지 줄은 연한 빨강 */
+  .grp-pick{margin:8px 0 6px;padding:8px 10px;border:1.5px solid #fca5a5;border-radius:8px;background:#fff7f7;}
+  .grp-pick.need{border:2px solid #dc2626;background:#fef2f2;}
+  .grp-pick .gp-h{font-size:12.5px;font-weight:700;color:#991b1b;margin-bottom:6px;}
+  .grp-pick .gp-h span{font-weight:500;color:var(--a-ink2);}
+  .grp-pick .gp-h b{color:#dc2626;}
+  .gp-chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .gp-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 11px 4px 5px;border-radius:999px;border:2px solid #cbd5e1;background:#fff;color:var(--a-ink2);font:inherit;font-size:12.5px;cursor:pointer;}
+  .gp-chip b{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:#e2e8f0;color:var(--a-ink2);text-align:center;}
+  .gp-chip i{font-style:normal;font-size:11px;color:var(--a-faint);}
+  .gp-chip.on{border-color:#dc2626;background:#fee2e2;color:#7f1d1d;font-weight:700;}
+  .gp-chip.on b{background:#dc2626;color:#fff;}
+  .gp-chip:hover{box-shadow:0 0 0 3px rgba(220,38,38,.15);}
+  #landTbl tr.grp-on-row > td:not(.jud-c){background:#fff5f5;}
+  #landTbl th.grp-th{color:#dc2626;}
+  /* 같은 필지가 두 번(2026-12-08) — 지번 칸 주황 */
+  #landTbl td.dup-c{background:#ffedd5;box-shadow:inset 0 0 0 2px #fb923c;}
+  #landTbl td.dup-c input{color:#9a3412;font-weight:700;}
   td.grp-c{position:relative;text-align:center;vertical-align:middle;}
   /* 필지들을 하나로 묶는 ] 꺾쇠 — 세로줄 + 위아래 팔이 공부면적 칸 쪽(왼쪽)으로 뻗는다 */
   .grp-br{position:absolute;z-index:2;left:-18px;top:5px;bottom:5px;width:17px;border:3px solid #dc2626;border-left:none;border-radius:0 4px 4px 0;pointer-events:none;}
@@ -763,6 +781,7 @@
             <button class="btn" id="btnLand">조회</button>
           </div>
           <div class="status" id="landStatus"></div>
+          <div class="grp-pick" id="grpPickBar" style="display:none"></div>
           <div class="tw" style="margin-top:8px"><table id="landTbl"></table></div>
           <div class="row" style="margin-top:8px">
             <button class="btn gh sm" onclick="addLand()">+ 필지 추가</button>
@@ -772,6 +791,7 @@
               <input type="checkbox" id="ov_ildanji" onchange="setIldanji(this.checked)">일단지</label>
             <span class="hint">공부면적 합계: <b id="landSum">0</b> ㎡</span>
             <span class="hint" id="landSajWrap" style="display:none">사정면적 합계: <b id="landSajSum">0</b> ㎡</span>
+            <span class="hint" id="landDupHint" style="display:none;color:#c2410c;font-weight:700"></span>
             <span class="hint" id="landCopyMsg" style="margin-left:auto"></span>
           </div>
           <div class="fld" style="margin-top:12px"><label for="op_location">인근 위치 설명</label>
@@ -1854,16 +1874,37 @@ function togStd(j,on){
 }
 function stdOf(i){var L=LANDS[i]||{};return STDS[stdFix(L.stdIdx)]||{};}
 
+// 같은 필지(소재지·지번이 같은 줄)가 두 번 — 등기 자동 인식·붙여넣기로 한 필지가 또 들어가는 경우(2026-12-08 230-3이 1·7번)
+// 반환: of[i] = 그 줄 안내(「1번과 같은 필지」), text = 「1번 = 7번 (230-3)」
+function landDups(){var by={},of={},grp=[];
+  LANDS.forEach(function(L,i){if(isSub(L))return;var jb=String(L['지번']||'').replace(/\s/g,'');if(!jb)return;
+    var k=String(L['소재지']||'').replace(/\s/g,'')+'|'+jb;(by[k]=by[k]||[]).push(i);});
+  Object.keys(by).forEach(function(k){var a=by[k];if(a.length<2)return;
+    a.forEach(function(i){of[i]=a.filter(function(j){return j!==i;}).map(landNo).join('·')+'번과 같은 필지';});
+    grp.push(a.map(landNo).join('번 = ')+'번 ('+String(LANDS[a[0]]['지번']||'').trim()+')');});
+  return {of:of,text:grp.join(', ')};}
+// 일단지(묶기) 필지 고르기 띠 — 필지가 셋 이상일 때. 칩을 누르면 묶음에 넣고/빼기(setGrpIn, 묶음 체크 칸과 같은 값)
+function renderGrpPick(){var b=document.getElementById('grpPickBar');if(!b)return;
+  var ps=[];LANDS.forEach(function(L,i){if(!isSub(L))ps.push(i);});
+  if(!isLandGroup()||ps.length<3){b.style.display='none';b.innerHTML='';return;}
+  var n=grpIdx().length,all=n===ps.length,w=groupWord();
+  b.style.display='';b.classList.toggle('need',all);
+  b.innerHTML='<div class="gp-h">📌 '+w+' 필지 고르기 <span>— 빨간 칩 = '+w+'('+n+'필지), 회색 = 따로 평가. 눌러서 켜고 끕니다'
+    +(all?' · <b>지금 '+n+'필지 전부 '+w+(w==='일단지'?'예요':'이에요')+' — 아닌 필지는 눌러서 끄세요</b>':'')+'</span></div>'
+    +'<div class="gp-chips">'+ps.map(function(i){var L=LANDS[i],on=grpIn(L);
+      return '<button type="button" class="gp-chip'+(on?' on':'')+'" onclick="setGrpIn('+i+','+(!on)+')" title="'+(on?'누르면 '+w+'에서 빼고 따로 평가':'누르면 '+w+'에 넣기')+'">'
+        +'<b>'+landNo(i)+'</b>'+esc(String(L['지번']||'').trim()||'-')+(String(L['지목']||'').trim()?' <i>'+esc(String(L['지목']).trim())+'</i>':'')+'</button>';}).join('')+'</div>';}
 function renderLands(){
   var multiStd=stdMulti(),share=SAJ_MODE.land==='share',group=isLandGroup();
   var gb=!group;   // 평가구분 열 — 묶기와는 같이 쓰지 않으므로 묶기면 숨긴다
   var h='<tr><th>일련<br>번호</th>'+LAND_COLS.map(function(c){
-        var t=(c==='면적'&&group?'<th title="'+GRPIN_TITLE+'" style="width:40px">묶음</th>':'')+'<th>'+(c==='면적'?'공부면적(㎡)':c==='공시지가'?'개별공시지가<br>(원/㎡)':c)+'</th>';
+        var t=(c==='면적'&&group?'<th class="grp-th" title="'+GRPIN_TITLE+'" style="width:40px">묶음</th>':'')+'<th>'+(c==='면적'?'공부면적(㎡)':c==='공시지가'?'개별공시지가<br>(원/㎡)':c)+'</th>';
         if(c==='면적')t+='<th style="min-width:96px">'+sajHead('land')+'</th>'+(group?'<th title="'+ZONE_TITLE+'">나누기</th>':'')+(share?'<th>지분(%)</th>':'')
           +(gb?'<th title="'+GUBUN_TITLE+'" style="min-width:104px">평가<br>구분</th>':'');
         return t;}).join('')
        +(multiStd?'<th>적용<br>표준지</th>':'')+'<th></th></tr>';
   var selCss='width:100%;border:1px solid #cbd5e1;border-radius:4px;font:inherit;font-size:11px;background:#fff';
+  var dups=landDups();
   LANDS.forEach(function(L,i){
     // 부분 줄(구분평가·일부 평가외) — 소재지~지목·용도지역~공시지가는 원 필지와 같으므로 한 칸으로 합쳐 안내만
     if(isSub(L)){
@@ -1890,7 +1931,8 @@ function renderLands(){
       return;
     }
     var st=gubunState(i),canMove=landParcelCount()>1;
-    h+='<tr'+(isOut(L)?' class="land-out"':'')+' ondragover="landDragOver(event,'+i+')" ondragleave="landDragLeave(event)" ondrop="landDrop(event,'+i+')">'
+    var trc=(isOut(L)?' land-out':'')+(group&&grpIn(L)?' grp-on-row':'');
+    h+='<tr'+(trc?' class="'+trc.trim()+'"':'')+' ondragover="landDragOver(event,'+i+')" ondragleave="landDragLeave(event)" ondrop="landDrop(event,'+i+')">'
       +(canMove?'<td class="grip-c land-grip" draggable="true" title="끌어서 위아래로 옮기기 — 일련번호(기호)는 자리 순서대로 다시 매겨집니다. 나눈 줄은 같이 옮겨집니다"'
         +' ondragstart="landDragStart(event,'+i+')" ondragend="landDragEnd()"><span class="grip">⠿</span> '+landNo(i)+'</td>':'<td>'+landNo(i)+'</td>')+LAND_COLS.map(function(c){
       if(c==='면적'){
@@ -1925,6 +1967,7 @@ function renderLands(){
             +'<button class="btn gh sm" style="padding:0 4px;font-size:10px" title="평가외 줄 하나 더" onclick="addLandPart('+i+',true);renderLands();calcGongsi();saveForm();etcSyncGubun();">＋평가외</button></div>':'')
           +'</td>';}
       // 글자 칸(소재지·지목·비고 …)은 표를 다시 그리지 않는다 — 다시 그리면 한글 조합이 끊겨 「ㅅㅓㄴ」처럼 써짐
+      if(c==='지번'&&dups.of[i])return '<td class="dup-c" title="'+esc(dups.of[i])+' — 중복이면 한 줄을 ✕로 지우세요"><input value="'+esc(L[c])+'" oninput="LANDS['+i+'][\''+c+'\']=this.value;landTextChanged();"></td>';
       return '<td><input value="'+esc(L[c])+'" oninput="LANDS['+i+'][\''+c+'\']=this.value;landTextChanged();"></td>';}).join('');
     if(multiStd){
       h+='<td><select style="width:100%;border:none;font:inherit;font-size:12px;background:transparent" onchange="LANDS['+i+'].stdIdx=+this.value;calcGongsi();saveForm();">'
@@ -1937,6 +1980,8 @@ function renderLands(){
   // 일단지 체크는 필지가 둘 이상일 때만 뜬다(한 필지면 뜻이 없다)
   var iw=document.getElementById('ildanjiWrap'),ib=document.getElementById('ov_ildanji');
   if(iw){iw.style.display=landParcelCount()>1?'inline-flex':'none';if(ib)ib.checked=ILDANJI;}
+  renderGrpPick();
+  var dh=document.getElementById('landDupHint');if(dh){dh.style.display=dups.text?'':'none';dh.textContent=dups.text?'⚠ 같은 필지가 두 번: '+dups.text+' — 한 줄을 지우세요':'';}
   // 사정면적 합계는 평가하는 면적만(평가외는 따로 괄호로) — 부분 줄은 공부면적이 없어 공부 합계엔 안 들어간다
   var s=0,j=0,o=0,anySaj=hasGubun();
   LANDS.forEach(function(L){var g=num(L['면적']),sa=num(L['사정면적']);s+=g;if(sa)anySaj=true;if(isOut(L))o+=sa||g;else j+=sa||g;});
@@ -4324,8 +4369,10 @@ function zoneHeadCell(i,span){return '<td rowspan="'+(span||1)+'" style="white-s
 // 일련번호 칸에서 같은 글자(A·B·C)를 고른 필지끼리 개별요인(본건/표준지·본건/거래사례)과 비교의견을 같이 쓴다 — 한 필지만 고치면 묶음 전체가 같은 값.
 // 평가·서류는 필지마다 따로(값만 같게 채움). 표준지가 다르면 본건/표준지 값은, 쓰는 사례가 다르면 본건/거래사례 값은 옮기지 않는다. 저장은 LANDS[i].fgrp
 var FAC_GRPS=['A','B','C','D','E'];
-function facGrpOn(){return !isLandGroup()&&!zoneMode()&&evalKeys().filter(function(k){return !isZoneKey(k)&&!isOut(rowObj(k));}).length>1;}
-function facGrpOf(i){var L=typeof i==='number'?LANDS[i]:null;return (L&&!isOut(L)&&facGrpOn()&&L.fgrp)||'';}
+// 따로 평가하는 필지(평가외 아님, 일단지 묶음 밖)만 A~E 묶음을 쓸 수 있다 — 일단지 묶음 안 필지는 이미 한 줄(2026-12-08 일부 필지만 일단지인 건도)
+function facGrpFree(i){var L=typeof i==='number'?LANDS[i]:null;return !!L&&!isOut(L)&&!(isLandGroup()&&grpIn(L));}
+function facGrpOn(){var n=0;LANDS.forEach(function(L,i){if(facGrpFree(i))n++;});return n>1;}
+function facGrpOf(i){return (facGrpFree(i)&&facGrpOn()&&LANDS[i].fgrp)||'';}
 function facGrpMates(i){var g=facGrpOf(i),out=[];if(!g)return out;
   LANDS.forEach(function(L,j){if(j!==i&&facGrpOf(j)===g)out.push(j);});return out;}
 // i의 값을 묶음 필지에 — kind: gf(본건/표준지 개별요인)·gop(그 의견)·gaf·gaop(거래사례)
@@ -4372,7 +4419,7 @@ document.addEventListener('focusout',function(){setTimeout(function(){grpHotFrom
 function facGrpList(){var by={},out=[];LANDS.forEach(function(L,i){var g=facGrpOf(i);if(!g)return;if(!by[g]){by[g]={g:g,labels:[]};out.push(by[g]);}by[g].labels.push('기호 '+landNo(i));});
   return out.sort(function(a,b){return a.g<b.g?-1:1;});}
 function facGrpCls(i){var g=facGrpOf(i);return g?(' bgrp-'+g.toLowerCase()):'';}
-function facGrpSel(i){if(typeof i!=='number'||!facGrpOn()||isOut(LANDS[i]))return '';var g=facGrpOf(i);
+function facGrpSel(i){if(!facGrpFree(i)||!facGrpOn())return '';var g=facGrpOf(i);
   return '<br><select class="fgrp-sel '+grpSelCls(g)+'" title=""같은 글자끼리 개별요인·비교의견을 같이 씁니다(본건/표준지·본건/거래사례). 한 필지만 고치면 묶음 전체가 같은 값" onchange="facSetGrp('+i+',this.value)">'
     +'<option value="">묶음</option>'+FAC_GRPS.map(function(x){return '<option value="'+x+'"'+(g===x?' selected':'')+'>'+x+'</option>';}).join('')+'</select>';}
 // 표 칸 oninput 꼬리 — 묶음이면 묶음 필지에도
