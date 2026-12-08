@@ -117,6 +117,7 @@
 | 토건 `parseTradeText` / 집건 `parseKaisRow` | `arap_kais.js` 사본 |
 | `arap_bldrgst.js` 조회 로직 | `건축물대장.html` (같은 로직) — **건축물대장 조회 규칙을 바꾸면 항상 세 곳 같이**: 건축물대장.html · `arap_bldrgst.js`(집건 불러오기) · 아파트 시점수정 `m41z7ewj.html`(단지 정보·전용면적·실거래 지번). 여러 필지 단지 = 대표지번·부속지번 어느 쪽이든 단지 전체(`atchPnus`·`findMain`·`DONG_PNU`, 검증 `tests/bldrgst_multi_parcel.cjs`) |
 | `arap_map.js` | 토건 위치도 탭 · p9v3xk2m · 집건 ③ 위치도 — 셋 다 확인(놀이용 aptgame.html도 씀) |
+| `arap_map.js` 필지 이름표 화살표(`leader`) | 화살촉은 직접 옮긴 `_xy.tipLL` 먼저(Leaflet `llTip`, 카카오 `kdraw`의 `tip`), 없으면 경계·중심. 화살표를 다시 그리는 곳은 `leader(…,tip,grab)`의 grab까지 넘길 것(빠지면 손잡이 `.tiph`가 사라짐). 검증 `tests/map_tip_drag.cjs` |
 | `arap_gijunsiga.js` 엔진 | `tests/gijunsiga.cjs`(해설서 계산사례 22건 원 단위) 통과. 아티팩트판은 scratchpad `build_artifact.py`가 인라인 |
 | 관리자 화면 | `관리자.html` + `test.html` |
 | 아파트시점수정(`m41z7ewj.html`) 주변 단지 위치·세대수(`vwSearch`·`complexGeo`·`complexBld`) | `apt_nearby.html`의 같은 로직(사본). 위치 기억은 따로(`arap-apt-sise-geo`), 인근 신축 화면 기억(`arap-apt-nearby-geo`)은 읽기만 |

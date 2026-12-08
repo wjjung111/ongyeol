@@ -40,6 +40,8 @@
     M.restyle(items)             // 좌표는 그대로 두고 이름표만 새로 그린다(화면 위치 유지 — 말풍선 켜기/끄기·내용 변경용)
 
   좌표는 `o._xy = {x:경도, y:위도, addr, q:조회에 쓴 질의문, manual:직접 옮김}`.
+  평가사가 화면에서 정한 것도 같은 _xy 에: labOff(이름표 자리, 화면 px) · labScale(이름표 크기) ·
+  tipLL(필지 이름표의 화살촉을 끌어다 놓은 땅 위 점 [위도,경도], 2026-12-08 — 확대·축소해도 같은 곳을 가리킨다).
   `_xy.q`가 지금 만든 질의문과 같으면 다시 조회하지 않는다(통신 아낌 + 직접 옮긴 핀 보존).
   ※ 항목 객체에 `_`로 시작하는 키를 넣으므로, 그 객체의 "내용 있음" 판정에서 `_` 키는 빼야 한다.
 */
@@ -66,6 +68,9 @@ var CSS=[
 '.mkr.pick .lab{left:14px;background:#0f172a;color:#fff;}',
 // 필지형: 이름표를 옆으로 빼고 화살표로 필지를 가리킨다(줌과 무관한 고정 픽셀 위치)
 '.mkr.par .ldr{position:absolute;overflow:visible;pointer-events:none;z-index:1;}',
+// 화살촉 손잡이(2026-12-08) — 투명한 원이 화살촉을 덮어 잡기 쉽게. 올리면 점선 원으로 「잡을 수 있음」을 보여 준다
+'.mkr.par .ldr .tiph{pointer-events:all;cursor:move;fill:transparent;}',
+'.mkr.par .ldr .tiph:hover,.mkr.par .ldr .tiph.on{fill:rgba(255,255,255,.55);stroke:currentColor;stroke-width:1.6;stroke-dasharray:3 2;}',
 // z-index로 이름표를 화살표 위에 올린다 — 안 그러면 선이 글자를 가로지른다
 '.mkr.par .lab{transform:translate(-50%,-50%);border:1.5px solid currentColor;background:#fff;padding:calc(2px * var(--ls,1)) calc(7px * var(--ls,1));font-size:calc(12px * var(--ls,1));z-index:2;}',
 '.mkr.par.pick .lab{background:#0f172a;color:#fff;border-color:#0f172a;}',
@@ -593,8 +598,26 @@ function create(opt){
     return tipFor(poly.toGeoJSON(),function(la,ln){return map.latLngToLayerPoint([la,ln]);},
       map.latLngToLayerPoint(poly.getBounds().getCenter()),dx,dy);
   }
+  // ── 직접 옮긴 화살촉(2026-12-08 사용자 「말풍선 말고 화살표 대가리도 옮기게 — 본건3 표시가 잘못 갔어」) ──
+  // 화살촉은 원래 필지 중심(묶음·관련지번이면 가까운 경계)을 가리키는데, 굽은 필지는 중심이 남의 땅에 떨어진다.
+  // 끌어다 놓은 자리는 _xy.tipLL=[위도,경도] — 땅 위 한 점이라 확대·축소해도 같은 곳. 화살촉을 두 번 누르면 제자리.
+  var TIP_TIP='끌어서 화살촉(가리키는 곳)을 옮깁니다. 두 번 누르면 제자리로.';
+  function manTip(it){var t=it&&it.xy&&it.xy.tipLL;return (t&&isFinite(t[0])&&isFinite(t[1]))?t:null;}
+  function r7(v){return Math.round(v*1e7)/1e7;}
+  // Leaflet: 마커 자리(필지 묶음 중심) 기준 화면 오프셋 ↔ 위·경도
+  function llOrigin(poly){return map.latLngToLayerPoint(poly.getBounds().getCenter()).round();}
+  function llTip(it,poly){
+    var t=manTip(it);if(!t||!poly||!map)return null;
+    var o=llOrigin(poly),p=map.latLngToLayerPoint(t);
+    return [Math.round((p.x-o.x)*10)/10,Math.round((p.y-o.y)*10)/10];
+  }
+  function llFromOff(poly,ox,oy){
+    var o=llOrigin(poly),ll=map.layerPointToLatLng(L.point(o.x+ox,o.y+oy));
+    return [ll.lat,ll.lng];
+  }
   // 이름표 → 필지로 향하는 화살표. 아이콘 원점(필지 중심)이 SVG 한가운데에 오게 놓는다.
-  function leader(dx,dy,color,tip){
+  // grab = 화살촉을 끌 수 있는 이름표(필지)면 화살촉 위에 투명 손잡이(.tiph)를 얹는다
+  function leader(dx,dy,color,tip,grab){
     var W=420,H=420,cx=W/2,cy=H/2;
     var ex=tip?tip[0]:0,ey=tip?tip[1]:0;
     var len=Math.sqrt((ex-dx)*(ex-dx)+(ey-dy)*(ey-dy))||1,ux=(ex-dx)/len,uy=(ey-dy)/len;   // 이름표 → 필지 방향
@@ -605,7 +628,8 @@ function create(opt){
       '<line x1="'+(cx+dx)+'" y1="'+(cy+dy)+'" x2="'+bx+'" y2="'+by+'" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>'+
       '<line x1="'+(cx+dx)+'" y1="'+(cy+dy)+'" x2="'+bx+'" y2="'+by+'" stroke="'+color+'" stroke-width="2" stroke-linecap="round"/>'+
       '<polygon points="'+[tx+','+ty,(bx+px)+','+(by+py),(bx-px)+','+(by-py)].join(' ')+
-      '" fill="'+color+'" stroke="#fff" stroke-width="1"/></svg>';
+      '" fill="'+color+'" stroke="#fff" stroke-width="1"/>'+
+      (grab?'<circle class="tiph" cx="'+tx+'" cy="'+ty+'" r="10"><title>'+TIP_TIP+'</title></circle>':'')+'</svg>';
   }
   // 이름표 속 — lines가 있으면 말풍선. ✕(data-lx)는 지도 상자에 건 위임 처리기가 받는다(끌기·설명창보다 먼저)
   var lxReg={},lxN=0;
@@ -633,12 +657,12 @@ function create(opt){
   var LAB_TIP='끌어서 이름표만 옮깁니다(필지와 화살촉은 그대로). 두 번 누르면 제자리로.';
   function parcelHtml(it,dx,dy,tip){
     if(it.labelHidden)return '<div class="mkr par"></div>';
-    return '<div class="mkr par'+(it.pick?' pick':'')+'" style="color:'+it.color+'">'+leader(dx,dy,it.color,tip)+
-           '<div class="'+labClass(it)+'" title="'+esc(it.boundaryLeader?'끌어서 이름표를 옮깁니다(화살촉은 필지 경계). 두 번 누르면 제자리로.':LAB_TIP)+'" style="'+labBorder(it)+'left:'+dx+'px;top:'+dy+'px">'+labInner(it)+'</div></div>';
+    return '<div class="mkr par'+(it.pick?' pick':'')+'" style="color:'+it.color+'">'+leader(dx,dy,it.color,tip,true)+
+           '<div class="'+labClass(it)+'" title="'+esc((it.boundaryLeader?'끌어서 이름표를 옮깁니다(화살촉은 필지 경계). 두 번 누르면 제자리로.':LAB_TIP)+' 화살촉도 끌어서 옮길 수 있습니다.')+'" style="'+labBorder(it)+'left:'+dx+'px;top:'+dy+'px">'+labInner(it)+'</div></div>';
   }
   function parcelIcon(it,n,poly){
     var o=labelOffset(it,n,poly),dx=o[0],dy=o[1];
-    return L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],html:parcelHtml(it,dx,dy,boundaryTip(it,poly,dx,dy))});
+    return L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],html:parcelHtml(it,dx,dy,llTip(it,poly)||boundaryTip(it,poly,dx,dy))});
   }
   // 점 핀 + 끌 수 있는 이름표·화살표(it.leaderLabel, 2026-11-24 집건 사례·전례) — 필지 이름표와 같은
   // offsetFor·leader·dragLabel·labOff 저장을 그대로 쓴다. 점 크기는 확대와 무관하므로 거리는 고정.
@@ -698,10 +722,63 @@ function create(opt){
     var root=r.marker.getElement();if(!root)return;
     dragLabel(root,r.it,{
       base:function(){return labelOffset(r.it,r.n,r.poly);},
-      tip:function(dx,dy){return boundaryTip(r.it,r.poly,dx,dy);},
+      tip:function(dx,dy){return llTip(r.it,r.poly)||boundaryTip(r.it,r.poly,dx,dy);},
+      toLL:function(ox,oy){return llFromOff(r.poly,ox,oy);},   // 화살촉 끌기(필지 이름표만)
       lock:function(on){if(map.dragging){if(on)map.dragging.disable();else map.dragging.enable();}},
       click:function(){r.marker.openPopup();},
       reset:function(){r.marker.closePopup();r.marker.setIcon(parcelIcon(r.it,r.n,r.poly));bindLabelDrag(r);}
+    });
+  }
+  // 화살촉 끌기(2026-12-08) — 화살촉 위 투명 원(.tiph)을 끌면 이름표는 그대로, 화살표 끝만 따라온다.
+  // SVG는 그릴 때마다 통째로 바뀌므로 손잡이 대신 .mkr에 위임해 받는다. 끌지 않고 누르면 설명창(이름표와 같게).
+  function dragTip(wrap,box,it,h){
+    var ts=null,tb=[0,0],cur=null,tm=false;
+    function isTip(e){return !!(e.target&&e.target.closest&&e.target.closest('.tiph'));}
+    function lab(){return [parseInt(box.style.left,10)||0,parseInt(box.style.top,10)||0];}
+    function draw(t,on){
+      var l=lab(),svg=wrap.querySelector('svg.ldr');
+      if(svg)svg.outerHTML=leader(l[0],l[1],it.color,t,true);
+      var c=wrap.querySelector('svg.ldr .tiph');if(c&&on)c.classList.add('on');
+    }
+    function tMove(e){
+      var p=evPt(e);if(!p||!ts)return;
+      tm=true;cur=[Math.round(tb[0]+p.x-ts.x),Math.round(tb[1]+p.y-ts.y)];
+      draw(cur,true);e.preventDefault();
+    }
+    function tUp(){
+      document.removeEventListener('mousemove',tMove,true);document.removeEventListener('mouseup',tUp,true);
+      document.removeEventListener('touchmove',tMove,{capture:true});document.removeEventListener('touchend',tUp,true);
+      h.lock(false);
+      if(tm&&cur&&it.xy){
+        var ll=h.toLL(cur[0],cur[1]);
+        if(ll&&isFinite(ll[0])&&isFinite(ll[1])){
+          it.xy.tipLL=[r7(ll[0]),r7(ll[1])];onSave();
+          var l=lab();draw(h.tip(l[0],l[1]),false);
+          status('🎯 '+it.label+' 화살촉을 옮겼습니다(저장됨). 화살촉을 두 번 누르면 원래 자리로.');
+        }
+      }else if(ts){
+        h.click();   // 다시 그리지 않는다 — 손잡이가 바뀌면 두 번 누르기(dblclick)가 안 잡힌다
+      }
+      ts=null;
+    }
+    function tDown(e){
+      if(!isTip(e))return;
+      var p=evPt(e);if(!p)return;
+      var l=lab();ts=p;tm=false;cur=null;tb=h.tip(l[0],l[1])||[0,0];
+      h.lock(true);
+      document.addEventListener('mousemove',tMove,true);document.addEventListener('mouseup',tUp,true);
+      document.addEventListener('touchmove',tMove,{passive:false,capture:true});document.addEventListener('touchend',tUp,true);
+      e.preventDefault();e.stopPropagation();
+    }
+    wrap.addEventListener('mousedown',tDown);
+    wrap.addEventListener('touchstart',tDown,{passive:false});
+    wrap.addEventListener('click',function(e){if(isTip(e))e.stopPropagation();});
+    wrap.addEventListener('dblclick',function(e){
+      if(!isTip(e))return;
+      e.preventDefault();e.stopPropagation();
+      if(it.xy)delete it.xy.tipLL;
+      onSave();h.reset();
+      status('🎯 '+it.label+' 화살촉을 원래 자리로 되돌렸습니다.');
     });
   }
   // 이름표 크기 조절(2026-11-13): 손잡이를 끌면 가로로 늘어난 비율만큼 배율(0.6~3)을 바꾼다
@@ -740,17 +817,19 @@ function create(opt){
     grip.addEventListener('touchstart',rsDown,{passive:false});
     grip.addEventListener('click',function(e){e.stopPropagation();});
   }
-  // 지도 종류와 무관한 이름표 끌기. h = {base(), tip(dx,dy), lock(on), click(), reset()}
+  // 지도 종류와 무관한 이름표 끌기. h = {base(), tip(dx,dy), lock(on), click(), reset(), toLL(ox,oy)?}
+  // toLL(화면 오프셋 → [위도,경도])을 주면(필지 이름표) 화살촉도 끌어 옮긴다 — 저장 _xy.tipLL
   function dragLabel(root,it,h){
     var wrap=root.querySelector('.mkr'),box=root.querySelector('.lab');
     if(!wrap||!box)return;
-    var r={it:it};
+    var r={it:it},grab=!!h.toLL;
     var start=null,base=[0,0],moved=false;
     function paint(dx,dy){
       box.style.left=dx+'px';box.style.top=dy+'px';
       var svg=wrap.querySelector('svg.ldr');
-      if(svg)svg.outerHTML=leader(dx,dy,it.color,h.tip(dx,dy));
+      if(svg)svg.outerHTML=leader(dx,dy,it.color,h.tip(dx,dy),grab);
     }
+    if(grab)dragTip(wrap,box,it,h);
     function onMove(e){
       var p=evPt(e);if(!p||!start)return;
       moved=true;
@@ -772,7 +851,7 @@ function create(opt){
       }
       start=null;
     }
-    bindResize(box,it,h.lock,function(){var svg=wrap.querySelector('svg.ldr');if(svg){var b=h.base();svg.outerHTML=leader(b[0],b[1],it.color,h.tip(b[0],b[1]));}});
+    bindResize(box,it,h.lock,function(){var svg=wrap.querySelector('svg.ldr');if(svg){var b=h.base();svg.outerHTML=leader(b[0],b[1],it.color,h.tip(b[0],b[1]),grab);}});
     function onDown(e){
       if(e.target&&e.target.classList&&e.target.classList.contains('lgrip'))return;
       var p=evPt(e);if(!p)return;
@@ -865,11 +944,17 @@ function create(opt){
           var nw=px(b.n,b.w),se=px(b.s,b.e);origin=px(pos.getLat(),pos.getLng());
           hw=Math.abs(se.x-nw.x)/2;hh=Math.abs(se.y-nw.y)/2;
         };
-        var tip=function(dx,dy){calc();return it.boundaryLeader?tipFor({type:'GeometryCollection',geometries:geos},px,origin,dx,dy):null;};
+        var tip=function(dx,dy){
+          calc();
+          var t=manTip(it);if(t){var tp=px(t[0],t[1]);return [Math.round((tp.x-origin.x)*10)/10,Math.round((tp.y-origin.y)*10)/10];}   // 직접 옮긴 화살촉
+          return it.boundaryLeader?tipFor({type:'GeometryCollection',geometries:geos},px,origin,dx,dy):null;
+        };
         var base=function(){calc();return offsetFor(it,myN,hw,hh);};
         var o=base();
         root.innerHTML=parcelHtml(it,o[0],o[1],tip(o[0],o[1]));
         dragLabel(root,it,{base:base,tip:tip,
+          // 화면 오프셋 → 위·경도: 화면 픽셀 ÷ 세밀 확대 배율 = 카카오 내부 좌표
+          toLL:kCanProject()?function(ox,oy){calc();var c=proj.coordsFromContainerPoint(new K.Point((origin.x+ox)/ks,(origin.y+oy)/ks));return [c.getLat(),c.getLng()];}:null,
           lock:kLock,
           click:function(){info(it,pos);},
           reset:function(){kdraw();}});
