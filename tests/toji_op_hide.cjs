@@ -49,8 +49,9 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   assert.deepEqual(ui.apprCks.map(c=>c.lock),[false,false,true],'선정된 평가사례 c는 잠김');
 
   // ② 거래사례 #1, 평가사례 a를 끈다(실제 체크박스 클릭)
-  await page.evaluate(()=>showTab('gongsi'));
+  await page.evaluate(()=>showTab('georae'));   // 거래사례 입력은 2-2 탭(2026-12-08)
   await page.locator('#tblTrade input.op-ck').nth(0).uncheck();
+  await page.evaluate(()=>showTab('gongsi'));
   await page.locator('#tblAppr input.op-ck').nth(0).uncheck();
   const d=await page.evaluate(()=>{
     const m=ArapTojiOpinion.data();

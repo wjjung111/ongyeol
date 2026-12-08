@@ -1,3 +1,4 @@
+// (2026-12-08 거래사례 입력·거사비는 2-2 탭 — showTab('georae'))
 // 토지건물 — 거래사례 「토지만 거래」 체크(2026-12-02 사용자 요청, 안성 보동리)
 //  · 체크한 사례: 건물금액 0(총액 = 토지금액), 의견서 거래사례 표 건물 칸 8줄은 값이 있어도(내용연수 40 등) 모두 '-'
 //  · 좁은 표 칸(시점수정 기호·개별요인 사례토지기호)의 「거래사례#3」은 「거래사례」 줄바꿈 「#3」
@@ -52,7 +53,7 @@ const CHECK=async()=>{
     await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.renderLands&&window.calcGongsi&&window.ArapTojiOpinion);
     await page.evaluate(SETUP);
-    await page.evaluate(()=>showTab('gongsi'));
+    await page.evaluate(()=>showTab('georae'));
     await page.locator('#tblTrade input.lo-ck').nth(2).check();   // 거래사례 #3 토지만 거래
     const r=await page.evaluate(CHECK);
     assert.equal(r.nCk,3,'사례마다 토지만 거래 체크');

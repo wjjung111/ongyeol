@@ -1,3 +1,4 @@
+// (2026-12-08 거래사례 입력·거사비는 2-2 탭 — showTab('georae'))
 // 토지건물 거래사례 대장·토지특성 조회 — 시 이름 없는 소재지(「덕양구 도내동 1039-3」) 재시도 + 「🔄 다시 조회」 버튼 (2026-12-01)
 // 브이월드·건축물대장은 가짜 응답. node tests/toji_trade_lookup_retry.cjs
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -49,7 +50,7 @@ const wrap=items=>({response:{header:{resultCode:'00'},body:{items:items.length?
     await page.waitForFunction(()=>window.renderTrade&&window.tradeLookup&&window.chkQueries);
     await page.evaluate(()=>{
       LANDS=[{소재지:'경기도 고양시 덕양구 도내동',지번:'970',fullAddr:'경기도 고양시 덕양구 도내동 970',지목:'주유소용지',면적:'2255.1',stdIdx:0,gf:[1,1,1,1,1,1],gaf:[1,1,1,1,1,1]}];
-      TRADES=[{loc:'덕양구 도내동 1039-3',landA:'224.9',bldA:'394.55',appr:'2015.07.31'},{loc:'도내동 55-1',landA:'100'}];renderLands();renderTrade();showTab('land');});
+      TRADES=[{loc:'덕양구 도내동 1039-3',landA:'224.9',bldA:'394.55',appr:'2015.07.31'},{loc:'도내동 55-1',landA:'100'}];renderLands();renderTrade();showTab('georae');});
     // ① 조회 주소 후보 — 지금 방식 다음에 본건의 시·도·시를 붙인 주소
     const qs=await page.evaluate(()=>chkQueries(TRADES[0]));
     console.log('① 후보',qs);

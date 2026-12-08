@@ -1,3 +1,4 @@
+// (2026-12-08 거래사례 입력·거사비는 2-2 탭 — showTab('georae'))
 // 토지건물 — 채택 거래사례 표 아래 「의견서 선정 이유」 미리 보기(2026-12-06 사용자 요청, 고양 도내동)
 //  · 채택 사례가 기준시점에서 3년(도시지역 밖 5년)을 넘으면 초과 문장 + 주황 안내, 이내면 종전 문장, 채택이 없으면 숨김
 //  · 화면 문장 = 의견서에 나가는 문장(거래_선정범위·거래_채택기호)
@@ -31,7 +32,7 @@ const READ=()=>{const el=document.getElementById('gaReasonNote'),m=ArapTojiOpini
     await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
     await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.renderLands&&window.calcGongsi&&window.ArapTojiOpinion&&window.tradeReasonText);
-    await page.evaluate(SETUP);await page.evaluate(()=>showTab('gongsi'));
+    await page.evaluate(SETUP);await page.evaluate(()=>showTab('georae'));
     let r=await page.evaluate(READ);
     assert.ok(r.shown,'채택하면 보임');assert.equal(r.over,'1');
     assert.ok(r.text.includes('본건은 도시지역 내 토지로서 기준시점으로부터 3년 이내의 적정한 거래사례가 없어 3년을 초과한 거래사례 중'),r.text);

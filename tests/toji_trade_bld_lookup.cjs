@@ -1,3 +1,4 @@
+// (2026-12-08 거래사례 입력·거사비는 2-2 탭 — showTab('georae'))
 // 토지건물 거래사례 — kais 붙여넣기 칸 하나 + 붙여넣으면 건축물대장(주구조)·토지특성(도로교통) 자동 조회, 붙여넣은 값과 다르면 표시 (2026-11-24)
 // 브이월드·건축물대장은 가짜 응답. PLAYWRIGHT_MODULE=/path/to/playwright node tests/toji_trade_bld_lookup.cjs
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -48,7 +49,7 @@ const row=a=>a.join('\t');
     await page.waitForFunction(()=>window.renderTrade&&window.tradeLookup);
     await page.evaluate(()=>{
       LANDS=[{소재지:'서울특별시 금천구 독산동',지번:'100',fullAddr:'서울특별시 금천구 독산동 100',지목:'대',면적:'200',stdIdx:0,gf:[1,1,1,1,1,1],gaf:[1,1,1,1,1,1]}];
-      TRADES=[{},{},{}];renderLands();renderTrade();showTab('land');});
+      TRADES=[{},{},{}];renderLands();renderTrade();showTab('georae');});
     // ① 붙여넣기 칸은 열마다 하나
     const kp=await page.evaluate(()=>({n:document.querySelectorAll('#tblTrade .kp').length,rows:[...document.querySelectorAll('#tblTrade th.rowh')].map(t=>t.textContent).filter(t=>/kais/.test(t))}));
     assert.equal(kp.n,3,'열마다 한 칸');assert.deepEqual(kp.rows,['kais'],'kais 행 하나');

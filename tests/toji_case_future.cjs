@@ -50,6 +50,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   if(process.env.TOJI_OUT)await page.screenshot({path:path.join(process.env.TOJI_OUT,'toji_case_future.png'),fullPage:false});
   if(process.env.TOJI_OUT)await page.locator('#gsApprCard').screenshot({path:path.join(process.env.TOJI_OUT,'toji_case_future_appr.png')});
   // ④ 날짜 고치면 풀림
+  await page.evaluate(()=>showTab('georae'));   // 거래사례 입력은 2-2 탭(2026-12-08)
   const inp=page.locator('#tblTrade td.dt-c[data-i="1"] input');await inp.fill('2026.01.10');
   const r4=await page.evaluate(()=>({fut:document.querySelector('#tblTrade td.dt-c[data-i="1"]').classList.contains('fut'),mt:document.getElementById('futTradeMsg').style.display,
     sel:(pickGa(1),GA.idx)}));

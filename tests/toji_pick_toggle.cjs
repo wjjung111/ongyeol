@@ -1,3 +1,4 @@
+// (2026-12-08 거래사례 입력·거사비는 2-2 탭 — showTab('georae'))
 // 거래사례 표 「그밖의요인 선정」·「거래사례 선정」 라디오 — 한 번 더 누르면 해제, 다시 누르면 선정. 저장·복원, 오류 없음.
 // PLAYWRIGHT_MODULE=/path/to/playwright node tests/toji_pick_toggle.cjs
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -16,7 +17,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.ArapTojiDocuments);
     await page.evaluate(()=>{TRADES=[{loc:'옥인동 47-307',price:'675,000,000',landArea:'82.6',date:'2025.05.31'},{loc:'옥인동 47-101',price:'630,000,000',landArea:'88.03',date:'2025.12.29'}];
-      ETC={type:'t',idx:1};GA={idx:0};showTab('gongsi');renderTrade();syncPick();syncGeorae();});
+      ETC={type:'t',idx:1};GA={idx:0};showTab('georae');renderTrade();syncPick();syncGeorae();});
     const etc=i=>page.locator('input[name="pickTrade"]').nth(i),ga=i=>page.locator('input[name="pickTradeGa"]').nth(i);
     const st=()=>page.evaluate(()=>({e:ETC.idx,g:GA.idx}));
     await etc(1).click();
@@ -29,7 +30,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     await page.evaluate(()=>doSave());
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.ArapTojiDocuments);
-    await page.evaluate(()=>showTab('gongsi'));
+    await page.evaluate(()=>showTab('georae'));
     assert.deepEqual(await st(),{e:-1,g:-1},'해제 상태 저장·복원');
     await etc(0).click();await ga(1).click();
     assert.deepEqual(await st(),{e:0,g:1},'다시 선정');

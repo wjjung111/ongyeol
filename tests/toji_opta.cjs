@@ -33,6 +33,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     assert.equal(await page.evaluate(()=>document.querySelector('#tblGaebyeol textarea.opta,#gsFacCard textarea.opta[data-ok="gop"]').value),'본건 의견 <b>&');
     // 끌어 높이 조절 (gop)
     const ta=page.locator('#gsFacCard textarea.opta[data-ok="gop"]').first();
+    await ta.evaluate(e=>e.scrollIntoView({block:"center"}));   // 2-1 맨 위에 시산가액·비교 표가 생겨 화면 밖일 수 있음
     const b=await ta.boundingBox();
     await page.mouse.move(b.x+b.width-3,b.y+b.height-3);await page.mouse.down();await page.mouse.move(b.x+b.width-3,b.y+b.height+60,{steps:5});await page.mouse.up();
     await page.waitForTimeout(100);
@@ -48,6 +49,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     await page.locator('#gsFacCard .opta-lk[data-ok="gop"]').first().click();
     assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#gsFacCard textarea.opta[data-ok="gop"]')).resize),'none');
     assert.equal(await page.locator('#gsFacCard .opta-lk[data-ok="gop"]').first().textContent(),'🔒');
+    await ta.evaluate(e=>e.scrollIntoView({block:"center"}));
     const b2=await ta.boundingBox();
     await page.mouse.move(b2.x+b2.width-3,b2.y+b2.height-3);await page.mouse.down();await page.mouse.move(b2.x+b2.width-3,b2.y+b2.height+80,{steps:5});await page.mouse.up();
     assert.ok(Math.abs((await ta.boundingBox()).height-b2.height)<2,'고정 중엔 안 늘어남');

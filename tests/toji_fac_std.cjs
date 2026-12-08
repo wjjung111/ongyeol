@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     assert.deepEqual(names,['상업지대:별표 1','주택지대:별표 2','공업지대:별표 3','농경지대:별표 4·5','임야지대:별표 6']);
     await page.evaluate(()=>showTab('gongsi'));
     assert.equal(await page.evaluate(()=>document.getElementById('facStdWrap').open),false,'처음엔 접힘');
-    await page.click('#facStdWrap>summary');
+    await page.click('#facStdWrap>summary');await page.waitForFunction(()=>document.querySelector('#facStdBox .fstd-tabs'));   // ontoggle은 다음 틱에 그림
     const tbl=()=>page.evaluate(()=>({sel:document.querySelector('#facStdBox .fstd-tabs .btn:not(.gh)').textContent,
       conds:[...document.querySelectorAll('#facStdBox .fstd-c')].map(e=>e.textContent+'/'+e.rowSpan),txt:document.getElementById('facStdBox').textContent}));
     let t=await tbl();

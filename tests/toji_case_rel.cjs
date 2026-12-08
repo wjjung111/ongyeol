@@ -42,7 +42,7 @@ function fakeData(id){const i=Number(String(id).slice(-3))||1,x=126.9+i*0.002,y=
     TRADES=[{loc:'팔탄면 율암리 134-1',total:'3300000000',landA:'2537',date:'2026.05.18'},{loc:'팔탄면 율암리 35-3'},{}];
     APPRS=[{no:'a',loc:'팔탄면 구장리 127-75',unit:'755,000',base:'2025.05.08',purp:'법원경매'},{},{}];
     renderLands();renderTrade();renderAppr();syncPick();calcGongsi();
-    showTab('land');
+    showTab('georae');   // 거래사례 입력은 2-2 탭(2026-12-08)
   });
 
   // ① 「외」가 없으면 버튼 없음 → 소재지에 「외」를 치면 버튼이 나타난다
@@ -101,7 +101,8 @@ function fakeData(id){const i=Number(String(id).slice(-3))||1,x=126.9+i*0.002,y=
   await page.waitForFunction(()=>/채움/.test(document.getElementById('pTradeMsg').textContent));
   assert.deepEqual(await page.evaluate(()=>TRADES.map(c=>c.road||'')),['세로(가)','광대한면','']);
   assert.ok(queries.includes('경기도 화성시 팔탄면 율암리 134-1'),'외 떼고 본건 시군구 붙여 조회');
-  // 평가사례 카드는 2-1 화면에 늘 보임(2026-11-03 — 예전 내부 탭 단추 없음)
+  // 평가사례 카드는 2-1 화면에 늘 보임(2026-11-03 — 예전 내부 탭 단추 없음), 거래사례 입력은 2-2(2026-12-08)
+  await page.evaluate(()=>showTab('gongsi'));
   await page.locator('#tblAppr th',{hasText:'도로'}).locator('button').click();
   await page.waitForFunction(()=>/채움/.test(document.getElementById('pApprMsg').textContent));
   assert.equal(await page.evaluate(()=>APPRS[0].road),'세로(가)');
