@@ -19,6 +19,14 @@ function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
 // ── 캡처 ──
+// 끝 줄이 거의 검정(밝기 < 24)으로 꽉 찬 아래 줄·오른쪽 열만 센다(지도 안 검은 글상자는 줄 전체가 검정이 아니라 안 잘림). 최대 8px
+function trimBlack(ctx,w,h){
+  var dark=function(d){for(var i=0;i<d.length;i+=4)if(d[i]+d[i+1]+d[i+2]>72)return false;return true;};
+  var bh=h,bw=w;
+  while(h-bh<8&&bh>1&&dark(ctx.getImageData(0,bh-1,w,1).data))bh--;
+  while(w-bw<8&&bw>1&&dark(ctx.getImageData(bw-1,0,1,bh).data))bw--;
+  return {w:bw,h:bh};
+}
 function nextFrame(v){return new Promise(function(r){
   if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(function(){r();});else setTimeout(r,120);
   setTimeout(r,800);});}   // 화면이 안 바뀌면 새 프레임이 안 올 수 있음 → 0.8초면 그냥 진행
@@ -51,6 +59,9 @@ async function capture(frameEl){
     var c=document.createElement('canvas');c.width=sw;c.height=sh;
     var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,sw,sh);x.drawImage(v,sx,sy,sw,sh,0,0,sw,sh);
     v.srcObject=null;
+    // 화면 공유 영상은 크기를 짝수로 맞추느라 아래·오른쪽 끝에 검은 줄(1~4px)이 붙는다 → 잘라 낸다(2026-12-08 위치도 아래 검은 줄)
+    var cut=trimBlack(x,sw,sh);
+    if(cut.w!==sw||cut.h!==sh){var c2=document.createElement('canvas');c2.width=cut.w;c2.height=cut.h;c2.getContext('2d').drawImage(c,0,0);c=c2;sw=cut.w;sh=cut.h;}
     return {dataUrl:c.toDataURL('image/png'),w:sw,h:sh,at:Date.now()};
   }finally{stream.getTracks().forEach(function(t){t.stop();});}
 }
@@ -147,5 +158,5 @@ function fitFrame(wrap,frame,lab){
   frame.style.left=l+'px';frame.style.top=t+'px';frame.style.width=Math.round(fw)+'px';frame.style.height=Math.round(fh)+'px';
   if(lab){lab.style.left=(l-8)+'px';lab.style.top=t+'px';lab.style.visibility=l>130?'visible':'hidden';}
 }
-g.ArapMapShot={RATIO:RATIO,PIC_W:PIC_W,PIC_H:PIC_H,capture:capture,buildHwpx:buildHwpx,fillSection:fillSection,fitFrame:fitFrame};
+g.ArapMapShot={trimBlack:trimBlack,RATIO:RATIO,PIC_W:PIC_W,PIC_H:PIC_H,capture:capture,buildHwpx:buildHwpx,fillSection:fillSection,fitFrame:fitFrame};
 })(window);

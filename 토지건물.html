@@ -1330,6 +1330,8 @@
         <div class="status" id="op_status" role="status"></div>
         <div class="row" style="margin-bottom:7px"><button class="btn gh" id="btnMyeongse">📄 4. 명세표 (.xlsx)</button></div>
         <div class="row"><button class="btn gh" id="btnYohang">📄 5. 요항표 (.hwpx)</button></div>
+        <div class="row" style="margin-top:7px"><button class="btn gh" id="btnXlsx" onclick="ArapTojiXlsx.download(this)" title="개요·토지평가 / 건물평가 / 시산가액 / 청구서 / 위치도 5개 시트 — 수식이 걸린 엑셀. 위치도는 찍어 둔 캡처, 없으면 지금 배치 그대로 「이 탭」 캡처">📊 산출내역 엑셀 (.xlsx)</button></div>
+        <div class="status" id="xlsx_status" role="status"></div>
         <input type="hidden" id="doc_yohang">
         <div class="row" style="margin-top:12px;padding-top:10px;border-top:1px dashed #e2e5ea"><button class="btn" id="btnAllDocs" onclick="downloadAllDocs()">📦 1~5 일괄 받기</button></div>
 
@@ -2762,7 +2764,8 @@ function jbStaleReg(m,loc){
 }
 // 월별 변동률(%) → 시점수정치. 부동산원 지가변동률 조회 화면과 같은 규칙(arm_시점수정.html jbFactor와 동일 — 수정 시 양쪽 함께):
 //  ① 첫 달 일할 ② 그 해 1월 1일부터 포함되는 해는 월별 곱 대신 연도 누계(cum) 한 덩어리 ③ 미공표 구간은 (1+마지막 공표월 r×경과일수/공표월 일수) 한 번
-function jbFactor(rates,g,e,cum){
+function jbFactor(rates,g,e,cum,terms){   // terms(배열)를 주면 곱한 항을 차례로 담는다 — 엑셀 내보내기 산출내역(arap_toji_xlsx.js)
+  var T=Array.isArray(terms)?terms:null;
   var ymS=g.y*100+g.mo,ymE=e.y*100+e.mo,factor=1,lastRate=null,lastYm=null;
   Object.keys(rates).map(Number).filter(function(k){return k<ymS;}).sort(function(x,y){return x-y;}).forEach(function(k){lastRate=rates[k];lastYm=k;});
   for(var ym=ymS;ym<=ymE;ym=ymAdd(ym,1)){
@@ -2771,21 +2774,22 @@ function jbFactor(rates,g,e,cum){
       if(lastRate==null)throw new Error(y+'.'+String(mo).padStart(2,'0')+'월 변동률이 없습니다.');
       var LD=daysIn(Math.floor(lastYm/100),lastYm%100),d0=(ym===ymS)?g.d:1;
       var days=Math.round((new Date(e.y,e.mo-1,e.d)-new Date(y,mo-1,d0))/86400000)+1;
-      factor*=1+(lastRate/100)*days/LD;break;
+      factor*=1+(lastRate/100)*days/LD;if(T)T.push({ym:ym,rate:lastRate,n:days,d:LD,extrap:true,fromYm:lastYm});break;
     }
     if(cum&&mo===1&&(ym>ymS||(ym===ymS&&g.d===1))){
       var last=ym;
       for(var k=ym;Math.floor(k/100)===y&&k<=ymE&&(k in rates);k=ymAdd(k,1)){var KD=daysIn(y,k%100);if(k===ymE&&e.d<KD)break;last=k;if(k===ymE)break;}
       var c=cum[last];
-      if(last>ym&&c!=null){factor*=1+c/100;lastRate=rates[last];lastYm=last;ym=last;continue;}
+      if(last>ym&&c!=null){factor*=1+c/100;if(T)T.push({ym:ym,toYm:last,rate:c,cum:true});lastRate=rates[last];lastYm=last;ym=last;continue;}
     }
     var r=rates[ym];lastRate=r;lastYm=ym;
     var d1=(ym===ymS)?g.d:1,d2=(ym===ymE)?e.d:D,frac=(d2-d1+1)/D;
     factor*=(frac>=1)?(1+r/100):(1+(r/100)*frac);
+    if(T)T.push(frac>=1?{ym:ym,rate:r}:{ym:ym,rate:r,n:d2-d1+1,d:D});
   }
   return factor;
 }
-async function roneCumulative(reg,use,g,e,progressCb){
+async function roneCumulative(reg,use,g,e,progressCb,terms){
   var rates={},cum=null,ymS=g.y*100+g.mo,ymE=e.y*100+e.mo;
   var F=window.ARAP_JIBYUN_DATA,fr=F&&F.rates&&F.rates[reg]&&F.rates[reg][use];
   if(fr){Object.keys(fr).forEach(function(k){rates[+k]=fr[k];});var fc=F.cum&&F.cum[reg]&&F.cum[reg][use];if(fc){cum={};Object.keys(fc).forEach(function(k){cum[+k]=fc[k];});}}
@@ -2820,7 +2824,7 @@ async function roneCumulative(reg,use,g,e,progressCb){
   }
   parentFill(0);
   if(capYm){Object.keys(rates).forEach(function(k){if(+k>capYm)delete rates[k];});if(cum)Object.keys(cum).forEach(function(k){if(+k>capYm)delete cum[k];});}
-  return jbFactor(rates,g,e,cum);
+  return jbFactor(rates,g,e,cum,terms);
 }
 async function jbCompute(){
   var st=document.getElementById('jbStatus');
@@ -7302,7 +7306,8 @@ function mapCheckKinds(on){mapKindBoxes().forEach(function(b){b.checked=!!on;});
 <script src="arap_gijunsiga.js"></script>
 <script src="arap_building_cost.js"></script>
 <script src="arap_toji_documents.js"></script>
-<script src="arap_mapshot.js"></script><!-- 위치도 화면 캡처 → 6. 위치도 한글(광역·상세) -->
+<script src="arap_mapshot.js"></script>
+<script src="arap_toji_xlsx.js"></script><!-- 산출내역 엑셀 5개 시트(수식) — 7번 탭 「📊 산출내역 엑셀」 --><!-- 위치도 화면 캡처 → 6. 위치도 한글(광역·상세) -->
 <script src="arap_toji_upload.js"></script>
 <script src="arap_fac_std.js"></script><!-- 지대별 개별요인 비교항목 참고표(별표 1~6) --><!-- 공부서류·접수 캡처 업로드 → 자동 인식 -->
 </body>
