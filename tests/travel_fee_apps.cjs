@@ -93,7 +93,7 @@ try{
       const labs=['사업위치','소재지 시군구','법정동'];
       await tab('1. 접수 · 대상물건');
       for(let i=0;i<3;i++)await fld(labs[i]).fill(vals[i]);
-      await tab('3. 서류 · 청구서');
+      await tab('3. 서류 · 청구서 · 위치도');   // 2026-12-08 위치도 붙음
       await page.waitForFunction(w=>{
         const tr=[...document.querySelectorAll('#root tr')].find(t=>t.textContent.includes('여　비'));
         const i=tr&&tr.querySelector('input');return !!i&&i.value===w;},want,{timeout:10000})

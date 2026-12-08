@@ -78,6 +78,91 @@
   <!-- 부동산원 매매가격지수(주거용 월간) + 상업용 자본수익률(비주거용 분기) 데이터 — 'ARM 실행.bat'(arap_launch.ps1)이 생성/갱신. 없어도 앱은 정상 동작(자동계산만 비활성) -->
   <script src="arap_index_data.js"></script>
   <script src="arap_fee.js"></script><!-- 감정평가수수료 자동 계산(보수에 관한 기준 별표) — 수수료 사이트 대신 -->
+  <script src="arap_map.js"></script><!-- 위치도 공용 엔진 — 집건·토건 위치도와 같은 코드 -->
+  <script src="arap_mapshot.js"></script><!-- 「📸 위치도 확정 → 한글」 빨간 틀 캡처 → 6. 위치도(집건과 같은 엔진·양식) -->
+  <style>
+    .arapmapstatus{font-size:11.5px;color:#64748b;min-height:14px;margin-top:6px;}
+    .arapmapstatus.err{color:#dc2626;font-weight:700;}
+  </style>
+  <script>
+  // ── 입주권 위치도 (2026-12-08) — 집건 ArapJiphapMap과 같은 어댑터 ──
+  //   본건(사업지 대표 지번: 법정동 + 「지번(명세표용)」, 필지 테두리) + 표시(✔) 켠 거래사례(초록 점, ㉠㉡… = 거래사례 표 기호) + 평가전례(주황 점, ①② = 의견서 「7. 기타 참고자료」 기호).
+  //   같은 지번(같은 단지) 사례는 점 하나·말풍선 하나에 호마다 한 줄. 선정 사례가 있으면 점을 채움(pick).
+  //   동·지번만 적힌 사례는 본건 시·군·구(사업위치)를 붙여 찾음. 좌표·말풍선 자리·끔은 이 페이지 전용 키(arap-ipj-map-v1)에 「분류|주소」로 — 건 저장 형식은 그대로
+  (function(){
+    'use strict';
+    var KEY='arap-ipj-map-v1', VKEY='8D5CB15B-426D-3015-9680-618B587ACBCB';
+    var store={},views={},last={};
+    var CIRC='㉠㉡㉢㉣㉤㉥㉦㉧㉨㉩㉪㉫㉬㉭', PSYM='①②③④⑤⑥⑦⑧⑨⑩';
+    function sv(x){return x==null?'':String(x).trim();}
+    function num(x){return Number(String(x==null?'':x).replace(/,/g,''));}
+    function won(n){n=num(n);return n>0?Math.round(n).toLocaleString('ko-KR'):'';}
+    function dongJibun(loc){var t=sv(loc),m=t.match(/^(.*?[동읍면리가])\s+((?:산\s*)?\d.*)$/);return m?(m[1].split(/\s+/).pop()+' '+m[2]):t;}
+    function hoTxt(d,f,h){d=sv(d).replace(/동$/,'');f=sv(f).replace(/층$/,'');h=sv(h).replace(/호$/,'');return [d?d+'동':'',f?f+'층':'',h?h+'호':''].filter(Boolean).join(' ');}
+    function precHo(j){var p=sv(j.dongFloorHo).split('/');return hoTxt(p[0],p[1],p[2]);}
+    function precDanga(j){var a=num(j.amount),s=parseFloat(String(j.area||'').replace(/,/g,''));return a>0&&s>0?Math.round(a/s):0;}
+    // 사례의 시·군·구가 없을 때 붙일 지역 = 사업위치의 시·도 + 시·군·구(없으면 「시군구」 칸)
+    function regionOf(ov){
+      var r=(window.ArapMap&&ArapMap.sggOfAddr)?ArapMap.sggOfAddr(sv(ov.projLoc)):'';
+      r=r.split(/\s+/).filter(function(t){return /(시|도|군|구)$/.test(t);}).join(' ');
+      if(!r)r=sv(ov.sigungu);else if(sv(ov.sigungu)&&r.indexOf(sv(ov.sigungu))<0)r=r+' '+sv(ov.sigungu);
+      return r;
+    }
+    function subjectLoc(ov){
+      var dong=sv(ov.beopjeongdong),jb=sv(ov.jibun);
+      if(!dong){var m=sv(ov.projLoc).match(/(\S+[동읍면리가])(?:\s|$)/);dong=m?m[1]:'';}
+      if(jb)return (dong+' '+jb).trim();
+      return sv(ov.projLoc).replace(/\s*(번지)?\s*(일원|일대)$/,'');
+    }
+    function groups(){
+      var L=last.v||{},out=[];
+      function add(kind,arr,symOf,on){var by={};(arr||[]).forEach(function(x,i){if(!on(x))return;var loc=(sv(x.location)+(sv(x.jibun)?' '+sv(x.jibun):'')).trim();if(!loc)return;var key=kind+'|'+loc;
+        if(!by[key]){by[key]={kind:kind,key:key,loc:loc,list:[]};out.push(by[key]);if(!store[key])store[key]={};}by[key].list.push({x:x,sym:symOf(i)});});}
+      add('거래사례',L.cases,function(i){return CIRC.charAt(i)||'#'+(i+1);},function(c){return c&&c.isShown!==false;});
+      add('평가전례',L.precs,function(i){return PSYM.charAt(i)||'#'+(i+1);},function(j){return j&&[j.location,j.jibun,j.aptName,j.amount].some(function(v){return sv(v);});});
+      return out;
+    }
+    function items(){
+      var L=last.v||{},ov=L.ov||{},out=[];
+      var region=regionOf(ov),loc=subjectLoc(ov);
+      if(loc){if(!store[loc])store[loc]={};
+        out.push({o:store[loc],kind:'본건',label:'[본건]'+(sv(ov.tongching)?' '+sv(ov.tongching):''),labelGroup:'subject',boundaryLeader:true,color:'#dc2626',loc:loc,region:region,pick:true,poly:true,leaderLabel:true});}
+      groups().forEach(function(g){
+        var tr=g.kind==='거래사례',o=store[g.key],name=sv(g.list[0].x.aptName);
+        var lines=[dongJibun(g.loc)+(name&&g.list.length===1?' '+name:'')].concat(g.list.map(function(e){var x=e.x;
+          return [e.sym,g.list.length>1&&sv(x.aptName)?sv(x.aptName):'',tr?hoTxt(x.dong,x.floor,x.ho):precHo(x),sv(tr?x.tradeDate:x.baseDate),
+            (tr?won(x.unitPrice):won(precDanga(x)))?'@'+(tr?won(x.unitPrice):won(precDanga(x))):''].filter(Boolean).join(' · ');}));
+        out.push({o:o,kind:g.kind,label:(tr?'거래 ':'전례 ')+g.list.map(function(e){return e.sym;}).join('·'),color:tr?'#16a34a':'#ea580c',loc:g.loc,region:region,
+          pick:tr&&g.list.some(function(e){return e.x.isSelected;}),poly:false,lines:lines,labelHidden:!!o.labOff,leaderLabel:true,
+          info:g.list.map(function(e){return e.sym+' '+(tr?hoTxt(e.x.dong,e.x.floor,e.x.ho):precHo(e.x));}).join(', '),
+          onCloseLabel:function(){o.labOff=true;save();window.ArapIpjMap.restyle();}});
+      });
+      return out;
+    }
+    try{store=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){store={};}
+    function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){console.error('위치도 저장',e);}}
+    function vkey(){try{return localStorage.getItem('exact-vworld-key')||VKEY;}catch(e){return VKEY;}}
+    window.ArapIpjMap={
+      show:function(ov,cases,precs){
+        if(!window.ArapMap||!document.getElementById('mapBoxIpj'))return null;
+        var v=views.v;
+        if(!v)v=views.v=ArapMap.create({
+          box:'mapBoxIpj',status:'mapStatusIpj',miss:'mapMissIpj',statusClass:'arapmapstatus',
+          baseSel:'mapBaseSelIpj',cadastre:'mapCadastreIpj',zoning:'mapZoningIpj',
+          key:vkey,onSave:save,
+          emptyMsg:'1. 접수 · 대상물건의 「법정동」·「지번(명세표용)」(또는 사업위치)을 먼저 넣어 주세요.'
+        });
+        last.v={ov:ov,cases:cases,precs:precs};
+        v.open(items());
+        return v;
+      },
+      restyle:function(){var v=views.v;if(v&&last.v)v.restyle(items());},
+      bubbles:function(on){if(!last.v)return;groups().forEach(function(g){store[g.key].labOff=!on;});save();window.ArapIpjMap.restyle();},
+      view:function(){return views.v;},
+      _items:items,_region:regionOf,_subject:subjectLoc
+    };
+  })();
+  </script>
   <script>
   // ── 사용 기록 (관리자용) — 건 저장·다운로드 시 요약을 관리자 수신함(구글 앱스 스크립트)으로 전송 ──
   // 조회는 관리자.html(비밀번호)에서만 가능. 샘플 건(SAMPLE-*)은 제외. 실패해도 앱 동작에 영향 없음.
@@ -2018,10 +2103,7 @@ function buildIpjMap(ov,cases){
   m["의뢰인"]=ov.client||""; m["소유자"]=ov.owner||ov.client||"";
   m["평가목적"]=ov.purpose||"일반거래(시가참고)"; m["평가구분"]=ov.evalCategory||"";   // 집합건물과 같은 로직 — 괄호감정표 평가목적 칸, 의견서 「상속세 및 증여세법」상 {{평가구분}}재산에 대한 {{평가목적}} 목적
   m["접수번호"]=ov.caseNoDisplay||ov.caseNo||"";
-  m["건명_주소"]=`${ov.projLoc||""} ${ov.tongching?"("+ov.tongching+")":""}`.replace(/\s+/g," ").trim();
-  const filledU=U.filter(x=>pStr(x.dong)||pStr(x.ho));                       // 실제 입력된 호수만 카운트 (빈 호수 제외)
-  const extraHo=Math.max(0,(filledU.length||U.length)-1);                    // 본건 1개면 0 → "외 N개호" 미표시
-  m["건명_동호"]=`입주권 (제${pStr(ga.dong)}동 제${pStr(ga.ho)}호${extraHo>0?` 외 ${extraHo}개호`:""})`;
+  {const g=ipjGeonmyeong(ov);m["건명_주소"]=g.addr;m["건명_동호"]=g.dongho;}   // 표지 건명 — 6. 위치도 소재지도 같은 함수
   m["기준시점"]=stripDot(ov.baseDate); m["조사기간"]=stripDot(ov.surveyDate);
   m["작성일자"]=stripDot(ov.writeDate||today());
   m["감정평가액"]=ipjMoney(cal.finalDecided); m["감정평가액한글"]=numberToKoreanMoney(cal.finalDecided)+"원"; // 최종 결정액 (표지·괄호표·명세표·의견서 공통)
@@ -2115,6 +2197,15 @@ function buildIpjMap(ov,cases){
 }
 
 // ────────────────────────────── 다운로드 ──────────────────────────────
+// 표지 건명(주소 줄 + 동호 줄). 6. 위치도 소재지 = 두 줄을 이어 붙인 것(집건 buildGeonmyeong처럼 표지와 같게)
+function ipjGeonmyeong(ov){
+  const U=ov.units||[], ga=U[0]||{};
+  const addr=`${ov.projLoc||""} ${ov.tongching?"("+ov.tongching+")":""}`.replace(/\s+/g," ").trim();
+  const filledU=U.filter(x=>pStr(x.dong)||pStr(x.ho));                       // 실제 입력된 호수만 카운트 (빈 호수 제외)
+  const extraHo=Math.max(0,(filledU.length||U.length)-1);                    // 본건 1개면 0 → "외 N개호" 미표시
+  const dongho=`입주권 (제${pStr(ga.dong)}동 제${pStr(ga.ho)}호${extraHo>0?` 외 ${extraHo}개호`:""})`;
+  return {addr,dongho,full:(addr+" "+dongho).trim()};
+}
 const IPJ_FILES=[
   {key:"pyoji",  label:"1. 표지",       b64:()=>PYOJI_IPJ_B64,   b2b:PYOJI_B2B,   fn:ov=>`1. 표지_${ov.client||"의뢰인"}.hwpx`},
   {key:"gwalho", label:"2. 괄호감정표",  b64:()=>GWALHO_IPJ_B64,  b2b:GWALHO_B2B,  fn:ov=>`2. 괄호감정표_${ov.client||"의뢰인"}.hwpx`},
@@ -2878,6 +2969,48 @@ function IpjTabSarye({ov,setOv,cases,setCases}){
 }
 
 // ─────────────────────── ④ 가격산출 (계산 · 다운로드 · 청구서) ───────────────────────
+// 의견서 「6. 개별요인 비교 - 개별요인 비교항목(주거용)」 표 그대로(2026-12-08 사용자: 「세세항목 자세하게 쓴 거 그대로 화면에」) — 조건 · 항목 · 세항목
+const IPJ_FAC_DETAIL=[
+  {key:"extFactor",cond:"단지 외부요인",rows:[
+    ["공공시설 및 편익시설과의 접근성 및 편의성","인근 편익시설과의 거리 및 편의성, 공공시설과의 거리 및 편의성"],
+    ["교통 및 도보의 편의성","인근 교통시설과의 거리 및 편의성, 차량 이용의 편의성(가로의 폭, 구조, 계통, 접면), 획지·단지의 여건(경사지, 고저)"],
+    ["교육환경","교육시설(유치원, 초등학교 등)과의 거리, 등하교의 편리성, 인근 교육시설의 종류, 학군 선호도"],
+    ["자연환경","자연환경(조망, 경관, 풍치 등), 공원 및 녹지 등과의 접근성"],
+    ["거주환경","거주환경 조성상태, 거주환경 저해시설(오염시설, 공해 및 소음유발시설, 위험 및 혐오시설 등)의 유무 및 거리"],
+    ["시공사의 브랜드","시공사의 브랜드 등"]]},
+  {key:"intFactor",cond:"단지 내부요인",rows:[
+    ["건물의 규모","총 세대수, 건물의 최고 층수"],
+    ["단지의 구성 및 환경","동의 배치상태, 동간 거리, 면적별 구성비, 공간적 쾌적성(용적률, 건폐율 등), 조경 및 녹지 등 조성상태"],
+    ["건물의 구조 및 설비","건물의 구조 및 재질, 현관구조(계단식, 복도식), 외부구조(판상형, 타워형, 혼합형 등), 내진설계, 필로티 유무, 난방방식(지역난방, 개별난방 등), 각종 설비(승강기 등)의 유무 및 상태"],
+    ["건물의 노후도","경과연수 및 잔존내용연수, 리모델링 또는 대수선 여부"],
+    ["주차시설 및 공용시설의 상태","세대당 주차대수, 지하 주차장의 유무 및 세대 연결성, 차량진출입의 용이성, 기계식 주차장의 유무 및 비율, 주민공동시설(커뮤니티시설, 경로당, 유치원)의 유무 및 상태"],
+    ["보안 및 유지관리","보안 및 유지관리 체계 및 관리상태"]]},
+  {key:"hoFactor",cond:"호별 요인",rows:[
+    ["층별 효용","층별 효용 등"],
+    ["위치별 효용(동별 및 라인별)","일조, 채광, 조망 등의 정도, 통풍의 정도, 엘리베이터, 계단으로의 접근성, 소음의 영향 정도, 사생활 침해의 정도, 공용시설·교육시설·교통시설 등과의 접근성, 편익시설의 접근성"],
+    ["향별 효용","향별 효용 등"],
+    ["전유면적 및 대지사용권","전유부분의 면적 크기, 대지사용권의 크기"],
+    ["내부 설계 및 구조","평면방식(타입 등), 방 및 화장실의 개수, 복층 유무, 1층 전용정원 여부, 다락·테라스·베란드 등의 유무, 반지하의 상태(전면 완전 노출형 등)"]]},
+  {key:"etcFactor",cond:"기타 요인",rows:[
+    ["개발사업 가능성","재개발·재건축사업, 도시재생사업 등의 편입 여부"],
+    ["행정적 규제","행정적 규제 등"],
+    ["기타 가치에 영향을 미치는 요인",""]]},
+];
+const ipjFacTip=key=>{const g=IPJ_FAC_DETAIL.find(x=>x.key===key);return g?g.rows.map(([a,b])=>"· "+a+(b?" — "+b:"")).join("\n"):"";};
+function IpjFacDetail(){
+  const [open,setOpen]=useState(()=>{try{return localStorage.getItem("arap-ipj-facdetail")!=="0";}catch(e){return true;}});
+  const tog=e=>{const o=e.currentTarget.open;setOpen(o);try{localStorage.setItem("arap-ipj-facdetail",o?"1":"0");}catch(err){}};
+  const b="1px solid #e5d9d9",th={border:b,background:"#f6f0f0",color:"#6d2b2b",padding:"5px 8px",fontSize:12,fontWeight:700,textAlign:"center"};
+  const td={border:b,padding:"4px 8px",fontSize:12,verticalAlign:"middle",background:"#fff",lineHeight:1.45};
+  return(<details className="ipj-fac-detail" open={open} onToggle={tog} style={{marginBottom:10}}>
+    <summary style={{cursor:"pointer",fontSize:12,fontWeight:700,color:"#6d2b2b",userSelect:"none"}}>개별요인 비교항목(주거용) — 의견서 표 그대로</summary>
+    <table style={{borderCollapse:"collapse",width:"100%",marginTop:6}}><thead><tr><th style={{...th,width:96}}>조건</th><th style={{...th,width:230}}>항목</th><th style={th}>세항목</th></tr></thead><tbody>
+      {IPJ_FAC_DETAIL.map(g=>g.rows.map(([a,c],i)=><tr key={g.key+i}>
+        {i===0&&<td rowSpan={g.rows.length} style={{...td,textAlign:"center",fontWeight:700,color:"#6d2b2b",background:"#fbf8f8"}}>{g.cond}</td>}
+        <td style={{...td,fontWeight:600,color:"#334155"}}>{a}</td><td style={{...td,color:"#475569"}}>{c}</td></tr>))}
+    </tbody></table>
+  </details>);
+}
 const IPJ_ETC_NOTE_SUGGESTION="본건은 준공전 부동산으로서 사업진행 결과 등에 따른 불확실성을 고려하였음.";
 function IpjTabGagyeok({ov,setOv,cases,setCases,fee,setFee,view,pf,goStep}){
   const cal=ipjCalc(ov,cases);
@@ -2957,12 +3090,13 @@ function IpjTabGagyeok({ov,setOv,cases,setCases,fee,setFee,view,pf,goStep}){
     {view==="docs"||!sel.length?null:<>
     {/* 가치형성요인 비교 — 의견서 「개별요인 비교치」 표와 같은 가로 배치: 본건 호수(가·나…)마다 비교치 한 줄 + 의견 네 줄 */}
     <Card title="가치형성요인 비교">
+      <IpjFacDetail/>
       {(()=>{const th={border:"1px solid #d9cfcf",background:"#6d2b2b",color:"#fff",padding:"8px 6px",fontSize:12,fontWeight:700,textAlign:"center",lineHeight:1.3};
         const td={border:"1px solid #d9cfcf",padding:"6px 8px",fontSize:12,textAlign:"center",verticalAlign:"middle",background:"#fff"};
         const noteIn={...S.inp,flex:1,fontSize:12,border:"1px solid #eee2e2",padding:"3px 6px"};
         return(<div style={{overflowX:"auto"}}><table style={{borderCollapse:"collapse",width:"100%",fontSize:12}}><thead><tr>
           <th style={{...th,width:44}}>일련<br/>번호</th><th style={{...th,minWidth:150}}>비교사례</th>
-          <th style={{...th,width:80}}>단지외부<br/>요인</th><th style={{...th,width:80}}>단지내부<br/>요인</th><th style={{...th,width:80}}>호별<br/>요인</th><th style={{...th,width:80}}>기타<br/>요인</th><th style={{...th,width:80}}>계</th>
+          <th style={{...th,width:80}} title={ipjFacTip("extFactor")}>단지외부<br/>요인</th><th style={{...th,width:80}} title={ipjFacTip("intFactor")}>단지내부<br/>요인</th><th style={{...th,width:80}} title={ipjFacTip("hoFactor")}>호별<br/>요인</th><th style={{...th,width:80}} title={ipjFacTip("etcFactor")}>기타<br/>요인</th><th style={{...th,width:80}}>계</th>
         </tr></thead><tbody>
         {ov.units.map((x,i)=>{const c=sel.find(k=>String(k.id)===String(x.appliedCaseId))||sel[0];if(!c)return null;const r=cal.rows[i]||{};
           return(<React.Fragment key={i}>
@@ -2980,7 +3114,7 @@ function IpjTabGagyeok({ov,setOv,cases,setCases,fee,setFee,view,pf,goStep}){
           <tr><td colSpan={6} style={{...td,textAlign:"left",padding:"6px 10px"}}>
             {resFac.map(f=>{const isEq=Math.abs((pNum(x[f.key])||1)-1)<0.001;
               return(<div key={f.key} style={{display:"flex",alignItems:"center",gap:6,marginBottom:3}}>
-                <span style={{minWidth:92,color:"#444",whiteSpace:"nowrap"}}>{f.label}:</span>
+                <span style={{minWidth:92,color:"#444",whiteSpace:"nowrap",cursor:"help"}} title={ipjFacTip(f.key)}>{f.label}:</span>
                 {f.note==="noteEtc"?<div className="ipj-etc-note" style={{flex:1,minWidth:0}}>
                   <input aria-label={x.sym+" 기타 요인"} aria-describedby={!x[f.note]?"ipj-etc-hint-"+i:undefined} value={x[f.note]||""} onChange={e=>uu(i,f.note,e.target.value)} onKeyDown={e=>{if(e.key==="Tab"&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.nativeEvent.isComposing&&!e.currentTarget.value){e.preventDefault();uu(i,f.note,IPJ_ETC_NOTE_SUGGESTION);}}} placeholder={IPJ_ETC_NOTE_SUGGESTION} style={{...noteIn,width:"100%"}}/>
                   {!x[f.note]&&<div id={"ipj-etc-hint-"+i} className="ipj-etc-hint" role="tooltip">Tab을 누르면 그대로 입력됩니다.</div>}
@@ -3095,8 +3229,110 @@ function IpjTabGagyeok({ov,setOv,cases,setCases,fee,setFee,view,pf,goStep}){
   </div>);
 }
 
+// ─────────────────────── 위치도 (2026-12-08 「입주권도 위치도 만들어줘」 — 집건 ③ 위치도와 같은 기능) ───────────────────────
+// 본건·거래사례·평가전례 지도, 말풍선 끌기·끄기, 범례 보이기, 「📸 위치도 확정 → 한글」(빨간 틀 캡처 → 6. 위치도, 소재지 = 표지 건명)
+// 🔄 창 동기화: 같은 건(접수번호)을 연 다른 크롬 창이 사례·전례를 고치면 이 창 위치도만 다시 그림(BroadcastChannel 「arap-ipj-map」, 입력값·저장은 안 건드림)
+const IPJ_MAP_WIN=Math.random().toString(36).slice(2);
+const ipjMapOv=ov=>({caseNo:ov.caseNo,projLoc:ov.projLoc,sigungu:ov.sigungu,beopjeongdong:ov.beopjeongdong,jibun:ov.jibun,tongching:ov.tongching});
+const ipjMapSig=(ov,cases)=>JSON.stringify([ipjMapOv(ov),(cases||[]).map(c=>[c.id,c.isShown,c.isSelected,c.location,c.jibun,c.aptName,c.dong,c.floor,c.ho,c.tradeDate,c.unitPrice]),(ov.jeonrye||[]).map(p=>[p.id,p.location,p.jibun,p.aptName,p.dongFloorHo,p.baseDate,p.amount,p.area])]);
+function useIpjMapCast(ov,cases){
+  const ref=useRef(null);ref.current={type:"state",win:IPJ_MAP_WIN,k:String(ov.caseNo||"").trim(),ov:ipjMapOv(ov),cases:cases||[],precs:ov.jeonrye||[]};
+  const bcRef=useRef(null);
+  useEffect(()=>{
+    if(typeof BroadcastChannel==="undefined")return;
+    const bc=bcRef.current=new BroadcastChannel("arap-ipj-map");
+    bc.onmessage=e=>{const m=e.data||{};if(m.type==="ask"&&m.win!==IPJ_MAP_WIN&&ref.current.k&&m.k===ref.current.k){try{bc.postMessage(ref.current);}catch(err){console.warn("위치도 동기화 응답",err);}}};
+    return ()=>{bc.close();bcRef.current=null;};
+  },[]);
+  const sig=ipjMapSig(ov,cases);
+  useEffect(()=>{const t=setTimeout(()=>{const bc=bcRef.current;if(bc&&ref.current.k){try{bc.postMessage(ref.current);}catch(err){console.warn("위치도 동기화",err);}}},300);return ()=>clearTimeout(t);},[sig]);
+}
+function IpjStepMap({ov,cases,active}){
+  const precs=ov.jeonrye||[];
+  const [syncMsg,setSyncMsg]=useState("");
+  const ovRef=useRef(ov);ovRef.current=ov;
+  const bcMapRef=useRef(null);
+  const askMap=()=>{const bc=bcMapRef.current;if(bc)try{bc.postMessage({type:"ask",win:IPJ_MAP_WIN,k:String(ov.caseNo||"").trim()});}catch(e){console.warn("위치도 동기화 요청",e);}};
+  useEffect(()=>{
+    if(!active||typeof BroadcastChannel==="undefined")return;
+    const bc=bcMapRef.current=new BroadcastChannel("arap-ipj-map");
+    bc.onmessage=e=>{const m=e.data||{},o=ovRef.current||{};
+      if(m.type!=="state"||m.win===IPJ_MAP_WIN||!m.k||m.k!==String(o.caseNo||"").trim())return;
+      if(window.ArapIpjMap)ArapIpjMap.show({...o,...m.ov},m.cases,m.precs);
+      setSyncMsg("🔄 다른 창 반영 "+new Date().toLocaleTimeString("ko-KR",{hour12:false}));};
+    const t=setTimeout(askMap,150);
+    return ()=>{clearTimeout(t);bc.close();bcMapRef.current=null;};
+  },[active,ov.caseNo]);
+  const refreshMap=()=>{if(window.ArapIpjMap)ArapIpjMap.show(ov,cases,precs);setSyncMsg("🔄 새로고침 — 다른 창 값 요청");askMap();};
+  const sig=ipjMapSig(ov,cases);
+  useEffect(()=>{
+    if(!active)return;
+    const t=setTimeout(()=>{if(window.ArapIpjMap)ArapIpjMap.show(ov,cases,precs);},60);
+    return ()=>clearTimeout(t);
+  },[active,sig]);
+  const view=()=>(window.ArapIpjMap&&ArapIpjMap.view())||null;
+  const [vis,setVis]=useState({"거래사례":true,"평가전례":true});
+  const togKind=k=>{const nv={...vis,[k]:!vis[k]};setVis(nv);const v=view();if(v)v.setVisible(nv);};
+  const onOv=()=>{const v=view();if(v)v.toggleOverlay();};
+  const onBase=()=>{const v=view();if(v)v.setBase();};
+  const chk={fontSize:12,fontWeight:600,color:"#64748b",cursor:"pointer",userSelect:"none"};
+  const [frameOn,setFrameOn]=useState(false);   // 캡처 틀은 평소 꺼 두고 캡처할 때만(집건 2026-11-27과 같게)
+  const [shot,setShot]=useState({t:"「🔲 캡처 틀」을 켜면 빨간 틀(= 한글 그림 칸)이 보입니다. 지도·말풍선을 틀 안에 맞춘 뒤 누르세요.",c:""});
+  const [shotBusy,setShotBusy]=useState(false);
+  const fitShot=()=>{if(window.ArapMapShot)ArapMapShot.fitFrame(document.getElementById("mapWrapIpj"),document.getElementById("mapFrameIpj"),document.getElementById("mapFrameLabIpj"));};
+  useEffect(()=>{if(!active)return;const t=setTimeout(fitShot,80);window.addEventListener("resize",fitShot);return ()=>{clearTimeout(t);window.removeEventListener("resize",fitShot);};},[active]);
+  const doShot=async()=>{
+    if(!window.ArapMapShot){alert("위치도 한글 엔진(arap_mapshot.js)이 아직 로드되지 않았습니다. 새로고침 후 다시 시도하세요.");return;}
+    fitShot();setFrameOn(true);setShotBusy(true);setShot({t:"📸 크롬 창에서 「이 탭」을 고르고 [공유]를 누르세요…",c:""});
+    try{
+      const img=await ArapMapShot.capture(document.getElementById("mapFrameIpj"));   // 클릭 바로 다음에 불러야 함(화면 공유 허용 조건)
+      const r=await fetch(encodeURI("템플릿/집건 위치도 템플릿.hwpx"));if(!r.ok)throw new Error("위치도 템플릿 로드 실패("+r.status+")");
+      const bytes=await ArapMapShot.buildHwpx(await r.arrayBuffer(),{addr:ipjGeonmyeong(ov).full,wide:img,zip:{parseZip,createZipStored}});
+      triggerDownload(bytes,`6. 위치도_${ov.client||"의뢰인"}.hwpx`);setFrameOn(false);
+      setShot({t:"✅ 캡처 → 6. 위치도 한글 파일을 받았습니다. 다시 누르면 새로 찍습니다.",c:"ok"});
+    }catch(e){console.error("위치도 캡처",e);const can=e&&e.name==="NotAllowedError";setShot({t:can?"캡처를 취소했습니다(공유 창에서 [취소]). 다시 누르면 됩니다.":"⚠ "+(e&&e.message||e),c:can?"":"err"});}
+    finally{setShotBusy(false);}
+  };
+  return (<div className="ipj-map" style={{...S.card,marginTop:12}}>
+    <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:6}}>
+      <div style={{...S.h2,marginRight:"auto",marginBottom:0}}>위치도 — 본건 · 사례 · 전례</div>
+      <span style={{fontSize:12,color:"#64748b",display:"inline-flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
+        <span><span style={{color:"#dc2626"}}>■</span> 본건</span>
+        {[["거래사례","#16a34a"],["평가전례","#ea580c"]].map(([k,col])=><label key={k} style={chk}><input type="checkbox" aria-label={"위치도 "+k+" 보이기"} checked={vis[k]} onChange={()=>togKind(k)}/> <span style={{color:col}}>●</span> {k}</label>)}
+        <button style={{...S.btn,...BTN.s,fontSize:12,padding:"3px 8px"}} onClick={()=>window.ArapIpjMap&&ArapIpjMap.bubbles(true)} title="✕로 끈 말풍선을 모두 다시 켬">💬 모두 켜기</button>
+        <button style={{...S.btn,...BTN.s,fontSize:12,padding:"3px 8px"}} onClick={()=>window.ArapIpjMap&&ArapIpjMap.bubbles(false)}>💬 모두 끄기</button>
+      </span>
+      <label style={chk}><input type="checkbox" id="mapCadastreIpj" onChange={onOv}/> 지적선</label>
+      <label style={chk}><input type="checkbox" id="mapZoningIpj" onChange={onOv}/> 용도지역</label>
+      <select id="mapBaseSelIpj" style={S.sel2} onChange={onBase}>
+        <option value="kakao">카카오맵</option>
+        <option value="kakaoSky">카카오 스카이뷰</option>
+        <option value="Base">브이월드 일반지도</option>
+        <option value="Satellite">브이월드 위성</option>
+        <option value="Hybrid">브이월드 위성+지명</option>
+        <option value="osm">OSM(대체)</option>
+      </select>
+      <button style={{...S.btn,...BTN.s}} title="주소로 위치를 다시 조회합니다(직접 옮긴 이름표도 초기화)" onClick={()=>{const v=view();if(v)v.open(undefined,true);}}>↻ 주소 다시 찾기</button>
+      <button style={{...S.btn,...BTN.s}} title="사례·전례를 다시 읽어 위치도를 새로 그립니다. 같은 건을 연 다른 크롬 창이 있으면 그 창의 지금 사례로(다른 창에서 고치면 저절로도 따라옵니다)" onClick={refreshMap}>🔄 새로고침</button>
+      {syncMsg&&<span style={{fontSize:11,color:"#15803d"}}>{syncMsg}</span>}
+    </div>
+    <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",margin:"2px 0 8px"}}>
+      <button aria-label="위치도 확정" disabled={shotBusy} style={{...S.btn,...BTN.p,fontSize:14,padding:"7px 14px"}} title="빨간 틀 안을 지금 보이는 그대로 찍어 한글 위치도(6. 위치도)로 받습니다 — 크롬 창에서 「이 탭」 → [공유]" onClick={doShot}>📸 위치도 확정 → 한글</button>
+      <span aria-label="위치도 캡처 안내" style={{fontSize:12,color:shot.c==="err"?"#b91c1c":shot.c==="ok"?"#15803d":"#64748b"}}>{shot.t}</span>
+      <label style={{...chk,marginLeft:"auto"}} title="한글 그림 칸과 같은 비율의 빨간 점선 틀 — 캡처할 때만 켜고 맞추면 됩니다. 캡처가 끝나면 저절로 꺼집니다."><input type="checkbox" aria-label="캡처 틀 보기" checked={frameOn} onChange={()=>{setFrameOn(!frameOn);setTimeout(fitShot,0);}}/> 🔲 캡처 틀(빨간 점선) 보기</label>
+    </div>
+    <div id="mapWrapIpj" style={{position:"relative",overflow:"hidden",borderRadius:6}}>
+    <div id="mapBoxIpj" style={{height:"max(760px,85vh)",border:`1px solid ${C.bdr}`,borderRadius:6,background:"#eef1f5"}}/>
+    <div id="mapFrameIpj" style={{position:"absolute",zIndex:1500,pointerEvents:"none",...(frameOn?{outline:"3px dashed #dc2626",boxShadow:"0 0 0 4000px rgba(15,23,42,.2)"}:{})}}/>
+    <div id="mapFrameLabIpj" style={{position:"absolute",zIndex:1501,pointerEvents:"none",background:"#dc2626",color:"#fff",fontSize:11,fontWeight:700,padding:"2px 6px",borderRadius:3,transform:"translateX(-100%)",whiteSpace:"nowrap",display:frameOn?undefined:"none"}}>한글 그림 칸 →</div>
+    </div>
+    <div id="mapStatusIpj" className="arapmapstatus"/>
+    <div id="mapMissIpj" style={{fontSize:12,color:"#b45309",marginTop:4}}/>
+  </div>);
+}
+
 // ─────────────────────────────── App ───────────────────────────────
-const IPJ_LABELS=["1. 접수 · 대상물건","2. 사례 · 가격산출","3. 서류 · 청구서"];   // 2026-12-08 집건과 같은 3탭(예전 ① 대상물건개요 ② 접수개요 ③ 사례 등 입력 ④ 가격산출)
+const IPJ_LABELS=["1. 접수 · 대상물건","2. 사례 · 가격산출","3. 서류 · 청구서 · 위치도"];   // 2026-12-08 집건과 같은 3탭(예전 ① 대상물건개요 ② 접수개요 ③ 사례 등 입력 ④ 가격산출)
 function App(){
   const [ov,setOv]=useState(ipjEmptyOv);
   const [cases,setCases]=useState([]);
@@ -3293,6 +3529,8 @@ function App(){
       {/* 2. 사례 · 가격산출 = 거래사례·평가전례 입력 + 사례 선택·가치형성요인·결정 / 3. 서류 · 청구서 = 내려받기 전 확인·문서·청구서. 가격산출은 한 번만 그리고 view로 나눔 */}
       <div style={{display:step===1?"block":"none"}}><IpjTabSarye ov={ov} setOv={setOv} cases={cases} setCases={setCases}/></div>
       <div style={{display:step>=1?"block":"none"}}><IpjTabGagyeok ov={ov} setOv={setOv} cases={cases} setCases={setCases} fee={fee} setFee={setFee} view={step===2?"docs":"calc"} pf={pf} goStep={setStep}/></div>
+      {/* 3탭 아래 전체 폭 위치도(집건 「위치도를 청구서 아래 가로로」와 같은 자리) */}
+      <div style={{display:step===2?"block":"none"}}><IpjStepMap ov={ov} cases={cases} active={step===2}/></div>
       <div style={{display:"flex",justifyContent:"space-between",marginTop:8}}>
         {step>0?<button style={{...S.btn,...BTN.s}} onClick={()=>setStep(step-1)}>← 이전</button>:<div/>}
         {step<2?<button style={{...S.btn,...BTN.p}} onClick={()=>setStep(step+1)}>다음 →</button>:<div/>}
