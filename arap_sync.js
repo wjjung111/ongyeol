@@ -6,7 +6,7 @@
  */
 (function(){
   var TOKEN_KEY='arap-gh-token',GIST_KEY='arap-gh-gist-id',CRED_ID='온결 GitHub 토큰';
-  var ALL_FILES=['arap_sync.json','arap_sync_toji.json'];
+  var ALL_FILES=['arap_sync.json','arap_sync_toji.json','arap_sync_ipj.json'];   // 집건 · 토건 · 입주권(2026-12-08)
   function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
   function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){console.error('sync ls set',e);}}
 

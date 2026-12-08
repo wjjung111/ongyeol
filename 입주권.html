@@ -24,6 +24,15 @@
     .t1-cols>div{min-width:0;}
     .t1-cols .s1-grid{grid-template-columns:minmax(0,1fr)!important;}
     @container (max-width:1099px){.t1-cols{grid-template-columns:minmax(0,1fr);gap:0;}.t1-cols .s1-grid{grid-template-columns:1fr 1fr!important;}}
+    /* 표 열 너비 조절 손잡이 — 머리글 칸 오른쪽 끝(거래사례·평가전례·본건 표). 집건과 같은 규칙 */
+    table.rsz th{position:relative;}
+    .rsz-grip{position:absolute;top:0;right:-4px;bottom:0;width:9px;cursor:col-resize;z-index:2;touch-action:none;user-select:none;}
+    .rsz-grip::after{content:'';position:absolute;left:4px;top:18%;bottom:18%;width:2px;border-radius:2px;background:transparent;transition:background .12s;}
+    table.rsz th:hover > .rsz-grip::after{background:#cbd5e1;}
+    .rsz-grip:hover::after{background:#2563eb!important;}
+    body.rsz-dragging{cursor:col-resize;user-select:none;-webkit-user-select:none;}
+    body.rsz-dragging *{cursor:col-resize!important;}
+    .ipj-cell:focus{background:#eff6ff!important;}
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: #f5f6f8; }
     input:focus, textarea:focus, select:focus { outline: 2px solid #2563eb !important; outline-offset: -1px; background: #eff6ff !important; }
@@ -35,6 +44,7 @@
 <body>
 <script src="arap_access.js"></script>
 <script src="arap_filebak.js"></script><!-- 💾 백업 파일 내려받기/불러오기 -->
+<script src="arap_sync.js"></script><!-- ☁️ GitHub 자동 백업(집건·토건과 같은 토큰·같은 Gist, 파일만 arap_sync_ipj.json) + 🔑 크롬에 토큰 보관 -->
 <script src="arap_casebak.js"></script><!-- 저장건 안전장치(집건과 같은 파일): 💾 저장으로 번호 확정·이미 있는 번호 거절·건별 이전 버전 -->
   <style>
     #mode-bar{position:sticky;top:0;z-index:9999;display:flex;gap:8px;align-items:center;
@@ -1058,6 +1068,59 @@ function FactorInput({value,onChange}){
   return(<input type="text" style={{...S.inp,width:55,textAlign:"center"}} value={txt} onChange={handleChange} onBlur={handleBlur} onFocus={handleFocus}/>);
 }
 
+// ── 표 조작 — 집건과 같게(2026-12-08): 머리글 오른쪽 끝을 끌면 열 너비(더블클릭 = 기본), 머리글을 누르면 정렬, 왼쪽 ⠿로 줄 순서, 칸 사이 화살표 이동 ──
+// 열 너비는 표별로 이 브라우저에만 저장(arap-colw-키, 건 저장 데이터와 무관). 한 번도 안 끌었으면 예전과 같은 자동 너비
+function useColResize(key,ncols){
+  const ref=React.useRef(null);
+  const [w,setW]=useState(()=>{try{const a=JSON.parse(localStorage.getItem("arap-colw-"+key)||"null");return Array.isArray(a)&&a.length===ncols&&a.every(x=>typeof x==="number"&&x>0)?a:null;}catch(e){return null;}});
+  const cur=w&&w.length===ncols?w:null;
+  const persist=a=>{try{if(a)localStorage.setItem("arap-colw-"+key,JSON.stringify(a));else localStorage.removeItem("arap-colw-"+key);}catch(e){console.warn("열 너비 저장 실패",e);}};
+  const grip=i=>(<span className="rsz-grip" title="드래그: 열 너비 조절 / 더블클릭: 기본 너비"
+    onClick={e=>e.stopPropagation()}
+    onDoubleClick={e=>{e.stopPropagation();setW(null);persist(null);}}
+    onPointerDown={e=>{
+      if(e.button!==0)return;
+      e.preventDefault();e.stopPropagation();
+      const tb=ref.current;if(!tb)return;
+      const base=cur||[...tb.querySelectorAll("thead > tr:first-child > th")].map(t=>Math.ceil(t.getBoundingClientRect().width));
+      if(base.length!==ncols)return;
+      const x0=e.clientX,w0=base[i];let last=null;
+      setW(base);
+      document.body.classList.add("rsz-dragging");
+      const mv=ev=>{const a=base.slice();a[i]=Math.max(24,Math.round(w0+ev.clientX-x0));last=a;setW(a);};
+      const up=()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up);document.body.classList.remove("rsz-dragging");
+        if(last)persist(last);else setW(cur);};
+      window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
+    }}/>);
+  return{ref,cls:"rsz"+(cur?" rsz-on":""),style:cur?{tableLayout:"fixed",width:cur.reduce((a,x)=>a+x,0)}:null,cols:cur?<colgroup>{cur.map((x,j)=><col key={j} style={{width:x}}/>)}</colgroup>:null,grip};
+}
+// 정렬 — 날짜(2025.11.03·2025-11-03·25.11.03)는 YYYYMMDD 숫자로, 콤마 숫자는 숫자로 비교. 빈 값은 항상 맨 뒤(집건 sortAndApply와 같은 규칙)
+function ipjSortRows(arr,sort){
+  const dk=v=>{const m=String(v).trim().match(/^(\d{2}|\d{4})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})/);if(!m)return null;const y=m[1].length===2?2000+ +m[1]:+m[1];return y*10000+ +m[2]*100+ +m[3];};
+  const key=v=>{if(v==null||String(v).trim()==="")return null;const d=dk(v);if(d!=null)return d;const t=String(v).replace(/,/g,"").trim();return /^-?\d+(\.\d+)?$/.test(t)?parseFloat(t):String(v);};
+  return [...arr].sort((a,b)=>{const va=key(a[sort.key]),vb=key(b[sort.key]);if(va==null||vb==null)return va==null?(vb==null?0:1):-1;
+    const r=typeof va==="number"&&typeof vb==="number"?va-vb:String(va).localeCompare(String(vb));return sort.asc?r:-r;});
+}
+function ipjGridNav(e){
+  const el=e.target;if(el.tagName!=="INPUT")return;
+  const key=e.key;if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(key))return;
+  const row=el.closest("tr");if(!row)return;
+  const rowInputs=[...row.querySelectorAll("input")].filter(i=>i.type!=="checkbox");
+  const idx=rowInputs.indexOf(el);if(idx<0)return;
+  const focusSel=t=>{t.focus();t.select&&t.select();};
+  if(key==="ArrowRight"){if(el.selectionStart!==el.value.length)return;if(idx<rowInputs.length-1){e.preventDefault();focusSel(rowInputs[idx+1]);}}
+  else if(key==="ArrowLeft"){if(el.selectionStart!==0)return;if(idx>0){e.preventDefault();focusSel(rowInputs[idx-1]);}}
+  else{const tbody=row.closest("tbody");const rows=[...tbody.querySelectorAll("tr")];const rIdx=rows.indexOf(row);
+    const targetRow=key==="ArrowUp"?rows[rIdx-1]:rows[rIdx+1];if(!targetRow)return;
+    const targetInputs=[...targetRow.querySelectorAll("input")].filter(i=>i.type!=="checkbox");
+    if(targetInputs[idx]){e.preventDefault();focusSel(targetInputs[idx]);}}
+}
+// 표 안 칸 — 테두리 없이 칸을 꽉 채움(집건 거래사례 표와 같은 모양)
+const IPJ_CELL={border:"none",background:"transparent",fontSize:12,padding:"4px 6px",outline:"none",width:"100%",boxSizing:"border-box",fontFamily:"inherit"};
+function IpjSortTh({label,k,sort,onSort,grip,i,style,title}){
+  return <th style={{...S.th,...style,cursor:"pointer",userSelect:"none"}} title={title||"눌러서 정렬"} onClick={()=>onSort(k)}>{label}{sort.key===k?(sort.asc?" ▲":" ▼"):""}{grip(i)}</th>;
+}
+
 function DragRow({children,index,onDrop,style}){
   const [hov,setHov]=useState(false);
   return(<tr style={style} draggable onDragStart={e=>e.dataTransfer.setData("text/plain",index)}
@@ -2065,6 +2128,10 @@ function ipjSample(){
 // ══════════════════════════════════════════════════════════════════════
 const IPJ_LIST_KEY="ipj:case-list";
 const ipjCaseKey=id=>"ipj:case:"+id;
+const IPJ_TRASH_KEY="ipj:trash",IPJ_TRASH_MAX=20;   // 지운 건 — 최근 20건 보관(집건 appraisal-trash와 같은 방식)
+// ☁️ GitHub 자동 백업 — 집건·토건과 같은 토큰(arap-gh-token)·같은 비공개 Gist, 파일만 따로(arap_sync_ipj.json). 집건에서 연결해 뒀으면 여기서도 그대로 연결됨
+const IPJ_SYNC=window.ArapSyncLite?window.ArapSyncLite.create({file:"arap_sync_ipj.json",listKey:IPJ_LIST_KEY,caseKey:id=>"ipj:case:"+id,trashKey:IPJ_TRASH_KEY,
+  onPulled:n=>{if(confirm(`GitHub 백업에서 입주권 저장건 ${n}건을 받아왔습니다. 새로고침할까요?`))location.reload();}}):null;
 const ipjLS={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},
   set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}}, del:k=>{try{localStorage.removeItem(k);}catch(e){}}};
 
@@ -2118,13 +2185,13 @@ function IpjCaseRail({items,curId,onOpen,onDel,onNew,onAll,allOn,collapsed,setCo
       {rows.length===0&&<div className="jr-empty">{qq?"찾는 건이 없습니다.":"저장된 평가서가 없습니다."}</div>}
       {rows.map(c=>{const m=ipjRailMeta(c);const rest=String(c.label||"").replace(c.id,"").replace(/\s+/g," ").trim();
         return(<div key={c.id} className={"jr-item"+(curId===c.id?" cur":"")} onClick={()=>onOpen(c)}>
-          <div className="jr-no"><span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.id}{/^SAMPLE/i.test(c.id)?" (샘플)":""}</span><em>{md(c.updated)}</em>{onDel&&<button className="jr-del" style={{whiteSpace:"nowrap",flexShrink:0}} title="이 건 삭제" aria-label={"삭제 "+c.id} onClick={e=>{e.stopPropagation();onDel(c);}}>삭제</button>}</div>
+          <div className="jr-no"><span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.id}{/^SAMPLE/i.test(c.id)?" (샘플)":""}</span><em>{md(c.updated)}</em>{onDel&&<button className="jr-del" style={{whiteSpace:"nowrap",flexShrink:0}} title="이 건 삭제 — 휴지통으로 (📂 저장된 건 → 🗑 휴지통에서 되살릴 수 있음)" aria-label={"삭제 "+c.id} onClick={e=>{e.stopPropagation();onDel(c);}}>삭제</button>}</div>
           <div className="jr-ad">{[m.addr,rest].filter(Boolean).join(" ")||"-"}</div>
           {m.client&&<div className="jr-cl">{m.client}</div>}
         </div>);})}
     </div>
     <button className="jr-all" style={{...S.btn,...(allOn?BTN.on:BTN.s),fontSize:12}} onClick={onAll}>📂 저장된 건 ({items.length})</button>
-    <div className="jr-sub">전체 목록 · 이전 버전 · 삭제 · 백업</div>
+    <div className="jr-sub">전체 목록 · 복제 · 이전 버전 · 삭제 · 휴지통 · 백업</div>
   </div>);
 }
 // 내려받기 전 확인 — 탭 배지(남은 일)와 「3. 서류 · 청구서」 목록이 같이 쓴다. step = 고치러 갈 탭
@@ -2149,6 +2216,33 @@ function IpjPreflightList({items,goStep}){
     <div style={S.h2}>내려받기 전 확인 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{items.length}개 중 {done}개 완료</span></div>
     {items.map(x=><div key={x.k} className={"pf-item "+(x.ok?"ok":"todo")}><span>{x.ok?"✓":"!"} {x.l}</span><span className="pf-d">{x.d}</span>{!x.ok&&goStep&&<a onClick={()=>goStep(x.step)}>바로 가기 →</a>}</div>)}
     <div style={{fontSize:11,color:"#64748b",marginTop:6}}>남은 항목이 있어도 받을 수는 있습니다.</div>
+  </div>);
+}
+// ☁️ GitHub 자동 백업 + 💾 파일 백업 — 집건 SyncPanel과 같은 모양(📂 저장된 건 목록 아래)
+function IpjSyncPanel(){
+  const sy=IPJ_SYNC;
+  const [tok,setTok]=useState("");
+  const [st,setSt]=useState(sy?sy.getStatus():"");
+  const [busy,setBusy]=useState(false);
+  const alive=React.useRef(true);
+  useEffect(()=>{alive.current=true;if(sy)sy.onStatus(v=>{if(alive.current)setSt(v);});return()=>{alive.current=false;};},[]);
+  const connected=!!(sy&&sy.token());
+  const go=async t=>{if(!sy)return;setBusy(true);try{await sy.connect(t);setTok("");}catch(e){console.error("입주권 백업 연결",e);}finally{if(alive.current)setBusy(false);}};
+  return(<div className="ipj-sync" style={{borderTop:"1px solid #e2e5ea",marginTop:10,paddingTop:8}}>
+    {sy&&<><div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+      <span style={{fontSize:12,fontWeight:700,color:C.pri}}>☁️ GitHub 자동 백업</span>
+      <input type="password" autoComplete="current-password" aria-label="GitHub 토큰" style={{...S.inp,fontSize:11,width:230}} value={tok}
+        onChange={e=>setTok(e.target.value)} placeholder={connected?"연결됨 — 토큰을 바꿀 때만 붙여넣기":"GitHub 토큰 (gist 권한) — 기기당 1회"}/>
+      <button style={{...S.btn,...BTN.p,fontSize:11,padding:"4px 12px"}} disabled={busy} onClick={()=>go(tok.trim()||sy.token())}>{busy?"⏳":connected?"지금 백업":"연결"}</button>
+      {window.ArapCred&&window.ArapCred.ok()&&<button style={{...S.btn,...BTN.s,fontSize:11,padding:"4px 10px"}} disabled={busy} title="크롬 비밀번호 관리자에 저장해 둔 토큰을 불러와 연결"
+        onClick={async()=>{const t=await window.ArapCred.load();if(!t){alert("크롬에 저장된 토큰이 없습니다. 토큰을 직접 붙여넣고 「연결」을 눌러 주세요.");return;}go(t);}}>🔑 저장된 토큰으로 연결</button>}
+      <span style={{fontSize:11,color:String(st).startsWith("⚠️")?"#dc2626":"#059669"}}>{st}</span>
+    </div>
+    <div style={{fontSize:10.5,color:"#94a3b8",marginTop:3}}>
+      {connected?"저장할 때마다 GitHub(비공개)에 자동 백업돼요(1분에 한 번까지). 크롬 기록·쿠키를 지워도 「🔑 저장된 토큰으로 연결」 한 번이면 돌아와요. 집건·토건과 같은 토큰이에요.":
+        "연결해 두면 저장할 때마다 GitHub(비공개)에 자동 백업 → 크롬 기록·쿠키를 지워도 복구되고 다른 기기에서도 보여요. 집건·토건에서 이미 연결했으면 같은 토큰이라 따로 안 넣어도 됩니다."}
+    </div></>}
+    <div ref={el=>{if(el&&window.ArapFileBak)window.ArapFileBak.mount(el);}}/>{/* 💾 파일 백업(arap_filebak.js) */}
   </div>);
 }
 // 탭 위 요약 띠 — 예전 왼쪽 「📋 대상물건(입주권)」 + 위쪽 건 관리 바를 한 줄로. 「1. 접수 · 대상물건」에서는 첫 줄만
@@ -2200,6 +2294,7 @@ function IpjTabGaeyo({ov,setOv,cases}){
   const u=(k,v)=>setOv(p=>({...p,[k]:v}));
   const uu=(i,k,v)=>setOv(p=>{const units=p.units.map((x,j)=>j===i?{...x,[k]:v}:x);return{...p,units};});
   const addUnit=()=>setOv(p=>({...p,units:[...p.units,ipjNewUnit(SYM(p.units.length))]}));
+  const crU=useColResize("ipj-units",14);   // 본건 표 열 너비
   const delUnit=i=>setOv(p=>{if(p.units.length<=1)return p;const units=p.units.filter((_,j)=>j!==i).map((x,k)=>({...x,sym:SYM(k)}));return{...p,units};});
   return(<div>
     <Card title="사업 · 조합 정보">
@@ -2226,14 +2321,14 @@ function IpjTabGaeyo({ov,setOv,cases}){
     </Card>
     <Card title={`본건 (${ov.units.length}호수)`}
       right={<button style={{...S.btn,...BTN.p}} onClick={addUnit}>+ 호수 추가</button>}>
-      <div style={{overflowX:"auto"}}><table style={S.tbl}><thead><tr>
-        {["기호","동","층","호","타입","배정평형","전유(㎡)","공용(㎡)","공급(㎡)","분양면적(㎡)","계약면적(㎡)","대지지분(㎡)","조합원분양가(원)",""].map((h,hi)=><th key={hi} style={S.th}>{h}</th>)}
+      <div style={{overflowX:"auto"}}><table ref={crU.ref} className={crU.cls} style={{...S.tbl,...crU.style}}>{crU.cols}<thead><tr>
+        {["기호","동","층","호","타입","배정평형","전유(㎡)","공용(㎡)","공급(㎡)","분양면적(㎡)","계약면적(㎡)","대지지분(㎡)","조합원분양가(원)",""].map((h,hi)=><th key={hi} style={S.th}>{h}{crU.grip(hi)}</th>)}
       </tr></thead><tbody>
         {ov.units.map((x,i)=>(<tr key={i}>
           <td style={{...S.td,fontWeight:700,background:"#eff6ff"}}>{x.sym}</td>
           {["dong","floor","ho","type","baejeong","jeonyu","gongyong","gonggeup","bunyangMyeon","gyeyak","daeji"].map(k=>
-            <td key={k} style={S.td}><input value={x[k]||""} onChange={e=>uu(i,k,e.target.value)} style={{...S.inp,width:k==="baejeong"?90:64,textAlign:"center"}}/></td>)}
-          <td style={S.td}><input data-comma="" value={x.bunyangga||""} onChange={e=>uu(i,"bunyangga",fmtComma(e.target.value))} style={{...S.inp,width:120,textAlign:"right"}}/></td>
+            <td key={k} style={{...S.td,padding:0}}><input className="ipj-cell" value={x[k]||""} onChange={e=>uu(i,k,e.target.value)} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:k==="baejeong"?90:64,textAlign:"center"}}/></td>)}
+          <td style={{...S.td,padding:0}}><input className="ipj-cell" data-comma="" value={x.bunyangga||""} onChange={e=>uu(i,"bunyangga",fmtComma(e.target.value))} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:120,textAlign:"right"}}/></td>
           <td style={S.td}>{ov.units.length>1&&<span title="이 호수 삭제" style={{cursor:"pointer",color:C.dng,fontWeight:700}} onClick={()=>delUnit(i)}>✕</span>}</td>
         </tr>))}
       </tbody></table></div>
@@ -2605,20 +2700,29 @@ function IpjJeonryeCard({ov,setOv}){
   const uj=(id,k,v)=>put(list.map(j=>j.id===id?{...j,[k]:v}:j));
   const add=()=>put([...list,ipjNewJeonrye()]);
   const del=id=>put(list.filter(j=>j.id!==id));
+  const crP=useColResize("ipj-precs",12);
+  const [pSort,setPSort]=useState({key:null,asc:true});
+  const sortP=k=>{const next=pSort.key===k?{key:k,asc:!pSort.asc}:{key:k,asc:true};setPSort(next);put(ipjSortRows(list.map(j=>({...j,_danga:ipjJeonryeDanga(j)})),next).map(({_danga,...j})=>j));};
+  const dropP=(f,t)=>{if(f===t)return;const a=[...list];const it=a.splice(f,1)[0];a.splice(t,0,it);put(a);};
+  const PTh=p=><IpjSortTh {...p} sort={pSort} onSort={sortP} grip={crP.grip}/>;
   return(<Card title="평가전례 (인근 유사 부동산의 감정평가사례)" sub="단가는 감정평가액 ÷ 면적 자동"
     right={<button style={{...S.btn,...BTN.p}} onClick={add}>+ 전례 추가</button>}>
     {list.length===0?<div style={{fontSize:12,color:"#94a3b8"}}>아직 없음 — 「+ 전례 추가」로 넣으세요.</div>:
-    <div style={{overflowX:"auto"}}><table style={S.tbl}><thead><tr>
-      {["기호","법정동","지번","건물명","동/층/호","면적(㎡)","목적","감정평가액","단가","기준시점",""].map(h=><th key={h} style={S.th}>{h}</th>)}
+    <div style={{overflowX:"auto"}}><table ref={crP.ref} className={crP.cls} style={{...S.tbl,...crP.style}}>{crP.cols}<thead><tr>
+      <th style={{...S.th,width:24}} title="⠿를 끌어 순서 바꾸기">{crP.grip(0)}</th><th style={{...S.th,width:40}}>기호{crP.grip(1)}</th>
+      <PTh i={2} label="법정동" k="location"/><PTh i={3} label="지번" k="jibun"/><PTh i={4} label="건물명" k="aptName"/>
+      <th style={S.th}>동/층/호{crP.grip(5)}</th><PTh i={6} label="면적(㎡)" k="area"/><PTh i={7} label="목적" k="purpose"/>
+      <PTh i={8} label="감정평가액" k="amount"/><PTh i={9} label="단가" k="_danga"/><PTh i={10} label="기준시점" k="baseDate"/>
+      <th style={{...S.th,width:28}}>{crP.grip(11)}</th>
     </tr></thead><tbody>
-      {list.map((j,i)=>(<tr key={j.id}>
+      {list.map((j,i)=>(<DragRow key={j.id} index={i} onDrop={dropP}>
         <td style={{...S.td,fontWeight:700}}>#{i+1}</td>
-        {[["location",70],["jibun",60],["aptName",130],["dongFloorHo",80],["area",60],["purpose",70]].map(([k,w])=><td key={k} style={S.td}><input aria-label={k} value={j[k]||""} onChange={e=>uj(j.id,k,e.target.value)} style={{...S.inp,width:w}}/></td>)}
-        <td style={S.td}><input data-comma="" aria-label="amount" value={fmtComma(j.amount)} onChange={e=>uj(j.id,"amount",fmtComma(e.target.value))} style={{...S.inp,width:110,textAlign:"right"}}/></td>
+        {[["location",70],["jibun",60],["aptName",130],["dongFloorHo",80],["area",60],["purpose",70]].map(([k,w])=><td key={k} style={{...S.td,padding:0}}><input className="ipj-cell" aria-label={k} value={j[k]||""} onChange={e=>uj(j.id,k,e.target.value)} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:w,textAlign:k==="area"?"right":k==="aptName"||k==="location"?"left":"center"}}/></td>)}
+        <td style={{...S.td,padding:0}}><input className="ipj-cell" data-comma="" aria-label="amount" value={fmtComma(j.amount)} onChange={e=>uj(j.id,"amount",fmtComma(e.target.value))} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:110,textAlign:"right"}}/></td>
         <td style={{...S.td,textAlign:"right",color:"#475569"}}>{ipjJeonryeDanga(j)?fmt(ipjJeonryeDanga(j)):"-"}</td>
-        <td style={S.td}><input aria-label="baseDate" value={j.baseDate||""} onChange={e=>uj(j.id,"baseDate",autoDateFmt(e.target.value))} style={{...S.inp,width:84}}/></td>
+        <td style={{...S.td,padding:0}}><input className="ipj-cell" aria-label="baseDate" value={j.baseDate||""} onChange={e=>uj(j.id,"baseDate",autoDateFmt(e.target.value))} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:84,textAlign:"center"}}/></td>
         <td style={S.td}><span style={{cursor:"pointer",color:C.dng}} onClick={()=>del(j.id)}>✕</span></td>
-      </tr>))}
+      </DragRow>))}
     </tbody></table></div>}
   </Card>);
 }
@@ -2632,27 +2736,48 @@ function IpjTabSarye({ov,setOv,cases,setCases}){
   useEffect(()=>{if(cases.some(c=>!c._orig))setCases(prev=>prev.map(c=>c._orig?c:{...c,_orig:{location:c.location,jibun:c.jibun,aptName:c.aptName,dong:c.dong,floor:c.floor,ho:c.ho,exclusiveArea:c.exclusiveArea,price:c.price,unitPrice:c.unitPrice,tradeDate:c.tradeDate,approvalDate:c.approvalDate}}));},[cases]);
   const delc=id=>setCases(prev=>prev.filter(c=>c.id!==id));
   const addc=()=>setCases(prev=>[...prev,{id:"c"+Date.now(),symbol:IPJ_CIRCLED[prev.length]||"",location:"",jibun:"",aptName:"",dong:"",floor:"",ho:"",exclusiveArea:"",price:"",unitPrice:"",tradeDate:"",approvalDate:"",timeAdj:null,timeAdjDetail:"",isShown:true}]);
+  const crC=useColResize("ipj-cases",16);
+  const [cSort,setCSort]=useState({key:null,asc:true});
+  const reNum=a=>a.map((x,i)=>({...x,symbol:IPJ_CIRCLED[i]||x.symbol}));   // 기호는 줄 순서대로(집건 reIdx와 같게) — 본건 적용 사례는 id로 이어져 있어 안 바뀜
+  const sortC=k=>{const next=cSort.key===k?{key:k,asc:!cSort.asc}:{key:k,asc:true};setCSort(next);setCases(p=>reNum(ipjSortRows(p,next)));};
+  const dropC=(f,t)=>{if(f===t)return;setCases(p=>{const a=[...p];const it=a.splice(f,1)[0];a.splice(t,0,it);return reNum(a);});};
+  const togSel=id=>setCases(p=>p.map(c=>{if(c.id!==id)return c;const nv={...c,isSelected:!c.isSelected};if(nv.isSelected)nv.isShown=true;return nv;}));
+  const selN=cases.filter(c=>c.isShown!==false&&c.isSelected).length;
+  const CTh=p=><IpjSortTh {...p} sort={cSort} onSort={sortC} grip={crC.grip}/>;
   return(<div>
-    <Card title="거래사례 입력 (KAIS)"
-      right={<button style={{...S.btn,...BTN.p}} onClick={addc}>+ 사례 추가</button>}>
+    <Card title="거래사례 (KAIS 붙여넣기 · 사례 선택)"
+      right={<span style={{display:"flex",gap:10,alignItems:"center"}}>{cases.length?<span style={{fontSize:12,fontWeight:600,color:selN?C.acc:C.dng}}>선정 {selN}건</span>:null}<button style={{...S.btn,...BTN.p}} onClick={addc}>+ 사례 추가</button></span>}>
       <div style={S.paste}><textarea placeholder="여기에 KAIS 표를 붙여넣으세요 (Ctrl+V)" onPaste={paste} style={{...S.ta,minHeight:40}}/></div>
-      <div style={{overflowX:"auto"}}><table style={S.tbl}><thead><tr>
-        {["표시","기호","법정동","지번","건물명","동/층/호","전유(㎡)","거래금액","단가","거래시점","승인일","시점수정치",""].map(h=><th key={h} style={S.th}>{h}</th>)}
+      <div style={{overflowX:"auto"}}><table ref={crC.ref} className={crC.cls} style={{...S.tbl,...crC.style}}>{crC.cols}<thead><tr>
+        <th style={{...S.th,width:24}} title="⠿를 끌어 순서 바꾸기">{crC.grip(0)}</th>
+        <th style={{...S.th,width:34}} title="체크 해제하면 서류에서 뺌">표시{crC.grip(1)}</th>
+        <th style={{...S.th,width:34}} title="본건 가격 산출에 쓰는 사례">선정{crC.grip(2)}</th>
+        <th style={{...S.th,width:36}}>기호{crC.grip(3)}</th>
+        <CTh i={4} label="법정동" k="location"/><CTh i={5} label="지번" k="jibun"/><CTh i={6} label="건물명" k="aptName"/>
+        <th style={S.th}>동/층/호{crC.grip(7)}</th>
+        <CTh i={8} label="전유(㎡)" k="exclusiveArea"/><CTh i={9} label="거래금액" k="price"/><CTh i={10} label="단가" k="unitPrice"/>
+        <CTh i={11} label="거래시점" k="tradeDate"/><CTh i={12} label="승인일" k="approvalDate"/><CTh i={13} label="시점수정치" k="timeAdj"/>
+        <th style={{...S.th,width:95}} title="단가 × 시점수정치 (화면 참고용, 서류엔 안 나감)">시점수정 단가{crC.grip(14)}</th>
+        <th style={{...S.th,width:44}}>{crC.grip(15)}</th>
       </tr></thead><tbody>
-        {cases.map((c,i)=>(<tr key={c.id} style={c.isShown===false?{opacity:.4}:{}}>
-          <td style={S.td}><input type="checkbox" checked={c.isShown!==false} onChange={e=>uc(c.id,"isShown",e.target.checked)}/></td>
+        {cases.map((c,i)=>{const up=pNum(c.unitPrice),ta=pNum(c.timeAdj),tv=up&&ta?Math.round(up*ta):null;
+          return(<DragRow key={c.id} index={i} onDrop={dropC} style={{background:c.isSelected&&c.isShown!==false?C.sel:"#fff",...(c.isShown===false?{opacity:.4}:{})}}>
+          <td style={S.td}><input type="checkbox" aria-label={"표시 "+(IPJ_CIRCLED[i]||"")} checked={c.isShown!==false} onChange={e=>uc(c.id,"isShown",e.target.checked)}/></td>
+          <td className="sel-chk" style={S.td}><input type="checkbox" aria-label={"선정 "+(IPJ_CIRCLED[i]||"")} checked={!!c.isSelected} onChange={()=>togSel(c.id)}/></td>
           <td style={{...S.td,fontWeight:700}}>{IPJ_CIRCLED[i]||c.symbol}</td>
-          {["location","jibun","aptName"].map(k=><td key={k} style={S.td}><input value={c[k]||""} onChange={e=>uc(c.id,k,e.target.value)} style={{...S.inp,width:k==="aptName"?120:70}}/></td>)}
-          <td style={S.td}><input value={`${c.dong||""}/${c.floor||""}/${c.ho||""}`} onChange={e=>{const p=e.target.value.split("/");uc(c.id,"dong",p[0]||"");uc(c.id,"floor",p[1]||"");uc(c.id,"ho",p[2]||"");}} style={{...S.inp,width:80}}/></td>
-          <td style={S.td}><input value={c.exclusiveArea||""} onChange={e=>uc(c.id,"exclusiveArea",e.target.value)} style={{...S.inp,width:60}}/></td>
-          <td style={S.td}><input data-comma="" value={fmtComma(c.price)} onChange={e=>uc(c.id,"price",fmtComma(e.target.value))} style={{...S.inp,width:110,textAlign:"right"}}/></td>
-          <td style={S.td}><input data-comma="" value={fmtComma(c.unitPrice)} onChange={e=>uc(c.id,"unitPrice",fmtComma(e.target.value))} style={{...S.inp,width:90,textAlign:"right"}}/></td>
-          <td style={S.td}><input value={c.tradeDate||""} onChange={e=>uc(c.id,"tradeDate",e.target.value)} style={{...S.inp,width:84}}/></td>
-          <td style={S.td}><input value={c.approvalDate||""} onChange={e=>uc(c.id,"approvalDate",e.target.value)} style={{...S.inp,width:84}}/></td>
-          <td style={{...S.td,cursor:"pointer",background:c.timeAdj?"#eff6ff":"#fef9c3"}} onClick={()=>setSjCase(c)}>{c.timeAdj?Number(c.timeAdj).toFixed(5):"입력"}</td>
-          <td style={S.td}>{c._orig&&<span title="KAIS 붙여넣기 원본값으로 복원" style={{cursor:"pointer",color:"#2563eb",marginRight:6}} onClick={()=>restoreCase(c.id)}>↺</span>}<span style={{cursor:"pointer",color:C.dng}} onClick={()=>delc(c.id)}>✕</span></td>
-        </tr>))}
+          {[["location",70,"left"],["jibun",60,"center"],["aptName",120,"left"]].map(([k,w,al])=><td key={k} style={{...S.td,padding:0}}><input className="ipj-cell" value={c[k]||""} title={c[k]||""} onChange={e=>uc(c.id,k,e.target.value)} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:w,textAlign:al}}/></td>)}
+          <td style={{...S.td,padding:0}}><input className="ipj-cell" value={`${c.dong||""}/${c.floor||""}/${c.ho||""}`} onChange={e=>{const p=e.target.value.split("/");uc(c.id,"dong",p[0]||"");uc(c.id,"floor",p[1]||"");uc(c.id,"ho",p[2]||"");}} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:80,textAlign:"center"}}/></td>
+          <td style={{...S.td,padding:0}}><input className="ipj-cell" value={c.exclusiveArea||""} onChange={e=>uc(c.id,"exclusiveArea",e.target.value)} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:56,textAlign:"right"}}/></td>
+          <td style={{...S.td,padding:0}}><input className="ipj-cell" data-comma="" value={fmtComma(c.price)} onChange={e=>uc(c.id,"price",fmtComma(e.target.value))} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:104,textAlign:"right"}}/></td>
+          <td style={{...S.td,padding:0}}><input className="ipj-cell" data-comma="" value={fmtComma(c.unitPrice)} onChange={e=>uc(c.id,"unitPrice",fmtComma(e.target.value))} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:86,textAlign:"right"}}/></td>
+          <td style={{...S.td,padding:0}}><input className="ipj-cell" value={c.tradeDate||""} onChange={e=>uc(c.id,"tradeDate",e.target.value)} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:84,textAlign:"center"}}/></td>
+          <td style={{...S.td,padding:0}}><input className="ipj-cell" value={c.approvalDate||""} onChange={e=>uc(c.id,"approvalDate",e.target.value)} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:84,textAlign:"center"}}/></td>
+          <td style={{...S.td,cursor:"pointer",fontWeight:700,color:c.timeAdj?C.acc:"#b45309",background:c.timeAdj?"transparent":"#fef9c3"}} title="클릭해서 시점수정치 입력" onClick={()=>setSjCase(c)}>{c.timeAdj?Number(c.timeAdj).toFixed(5):"입력"}</td>
+          <td style={{...S.tdR,textAlign:"right",color:tv?"#1e293b":"#94a3b8"}} title={tv?`${fmt(up)} × ${Number(ta).toFixed(5)} ≒ ${fmt(tv)}`:"시점수정치를 넣으면 계산"}>{tv?fmt(tv):"-"}</td>
+          <td style={{...S.td,whiteSpace:"nowrap"}}>{c._orig&&<span title="KAIS 붙여넣기 원본값으로 복원" style={{cursor:"pointer",color:"#2563eb",marginRight:6}} onClick={()=>restoreCase(c.id)}>↺</span>}<span style={{cursor:"pointer",color:C.dng}} onClick={()=>delc(c.id)}>✕</span></td>
+        </DragRow>);})}
       </tbody></table></div>
+      <div style={{fontSize:11,color:"#64748b",marginTop:6}}>머리글을 누르면 정렬, 머리글 오른쪽 끝을 끌면 열 너비(더블클릭 = 기본), 왼쪽 ⠿를 끌면 순서 — 기호는 줄 순서대로 다시 붙습니다.</div>
     </Card>
     <IpjJeonryeCard ov={ov} setOv={setOv}/>
     {sjCase&&<SijeomModal c={sjCase} ov={ov} propType="주거용"
@@ -2727,24 +2852,8 @@ function IpjTabGagyeok({ov,setOv,cases,setCases,fee,setFee,view,pf,goStep}){
   const dangaUnits=[{k:"천원",v:"1000"},{k:"만원",v:"10000"},{k:"십만원",v:"100000"},{k:"백만원",v:"1000000"}], amtUnits=[{k:"만원",v:"10000"},{k:"십만원",v:"100000"},{k:"백만원",v:"1000000"},{k:"천만원",v:"10000000"}];
   const noTa=sel.some(c=>!c.timeAdj);
   return(<div>
-    {view!=="docs"&&<>{/* 사례 선택 */}
-    <Card title="사례 선택" right={allCases.length?<span style={{fontSize:12,fontWeight:600,color:sel.length?C.acc:C.dng}}>선정 {sel.length}건</span>:null}>
-      {!allCases.length?<div style={{color:"#94a3b8",fontSize:12}}>③ 사례 등 입력에서 사례를 추가해주세요.</div>:
-      <div style={{overflowX:"auto"}}><table style={S.tbl}><thead><tr><th style={{...S.th,width:40}}>선정</th><th style={S.th}>기호</th><th style={S.th}>소재지</th><th style={S.th}>건물명</th><th style={S.th}>동/층/호</th><th style={S.th}>전유면적</th><th style={S.th}>단가</th><th style={S.th}>거래시점</th><th style={S.th}>시점수정치</th></tr></thead>
-      <tbody>{allCases.map(c=>(<tr key={c.id} style={{background:c.isSelected?C.sel:"transparent"}}>
-        <td style={S.td}><input type="checkbox" checked={!!c.isSelected} onChange={()=>togSel(c.id)}/></td>
-        <td style={{...S.td,fontWeight:600}}>{caseSym(c)}</td>
-        <td style={S.tdL}>{c.location} {c.jibun}</td>
-        <td style={S.tdL}>{c.aptName}</td>
-        <td style={S.td}>{c.dong}/{c.floor}/{c.ho}</td>
-        <td style={S.tdR}>{fmtDec(c.exclusiveArea,2)}</td>
-        <td style={S.tdR}>{fmt(pNum(c.unitPrice))}</td>
-        <td style={S.td}>{fmtDate(c.tradeDate)}</td>
-        <td style={{...S.td,cursor:"pointer",fontWeight:700,color:c.timeAdj?C.acc:"#999"}} title="클릭해서 시점수정치 입력" onClick={()=>setEditTimeId(c.id)}>{c.timeAdj?fmtDec(c.timeAdj,5):"미입력 (클릭)"}</td>
-      </tr>))}</tbody></table></div>}
-    </Card>
-    {editTimeId&&(()=>{const c=cases.find(x=>x.id===editTimeId);if(!c)return null;
-      return <SijeomModal c={c} ov={ov} propType="주거용" onApply={t=>applySijeom(editTimeId,t)} onClose={()=>setEditTimeId(null)}/>;})()}</>}
+    {/* 사례 선택은 「2. 사례 · 가격산출」 위 거래사례 표의 「선정」 칸(2026-12-08 집건처럼 한 표로) */}
+    {view!=="docs"&&!sel.length&&<Card title="가치형성요인 비교"><div style={{color:"#94a3b8",fontSize:12}}>{allCases.length?"위 거래사례 표에서 「선정」을 체크하세요.":"위 거래사례 표에 사례를 붙여넣거나 추가하세요."}</div></Card>}
 
     {view!=="calc"&&<>{pf&&<IpjPreflightList items={pf} goStep={goStep}/>}
     {/* 문서 다운로드 */}
@@ -2923,8 +3032,57 @@ function App(){
       CB.seen(PRE,id);setCurrentId(id);setStep(0);setShowList(false);setBakOpen(null);}catch(e){}
   };
   const newCase=()=>{setOv(ipjEmptyOv());setCases([]);setFee(ipjEmptyFee());setCurrentId(null);setStep(0);setShowList(false);};
-  const deleteCase=id=>{if(!confirm("이 건을 삭제할까요?"))return;ipjLS.del(ipjCaseKey(id));
-    const nl=CB.readList(PRE).filter(x=>x.id!==id);setCaseList(nl);ipjLS.set(IPJ_LIST_KEY,JSON.stringify(nl));CB.forget(PRE,id);if(currentId===id)newCase();};
+  // 🗑 휴지통 · ⧉ 복제 · ☁️ 백업 — 집건과 같은 규칙(2026-12-08)
+  const [trashVer,setTrashVer]=useState(0),[showTrash,setShowTrash]=useState(false);
+  const getTrash=()=>{try{return JSON.parse(ipjLS.get(IPJ_TRASH_KEY)||"[]")||[];}catch(e){return [];}};
+  const setTrash=list=>{list=list.slice(0,IPJ_TRASH_MAX);   // 공간이 모자라면 오래된 것부터 버리며 다시 시도
+    for(;;){try{localStorage.setItem(IPJ_TRASH_KEY,JSON.stringify(list));setTrashVer(v=>v+1);return true;}catch(e){if(!list.length)return false;list.pop();}}};
+  const syncTouch=()=>{try{IPJ_SYNC&&IPJ_SYNC.touch();}catch(e){console.warn("백업 예약 실패",e);}};
+  const deleteCase=id=>{
+    if(!confirm(`${id} 건을 휴지통으로 옮길까요?\n(📂 저장된 건 → 🗑 휴지통에서 되살릴 수 있습니다)`))return;
+    const raw=currentId===id?JSON.stringify({ov:{...ov,caseNo:id},cases,fee}):ipjLS.get(ipjCaseKey(id));
+    if(raw){const c=caseList.find(x=>x.id===id)||{};
+      const tr=getTrash().filter(x=>!(x.id===id&&x.raw===raw));tr.unshift({id,label:c.label||id,t:Date.now(),raw});
+      if(!setTrash(tr)&&!confirm("저장 공간이 부족해 휴지통에 넣지 못했습니다. 그래도 완전히 삭제할까요?"))return;}
+    if(currentId===id){flushSaveRef.current=null;newCase();}
+    ipjLS.del(ipjCaseKey(id));
+    const nl=CB.readList(PRE).filter(x=>x.id!==id);setCaseList(nl);ipjLS.set(IPJ_LIST_KEY,JSON.stringify(nl));CB.forget(PRE,id);syncTouch();};
+  const nextCopyId=id=>{let n=2,c;do{c=id+"-"+n++;}while(ipjLS.get(ipjCaseKey(c)));return c;};
+  // 건 복제 — 같은 내용을 새 접수번호로 한 벌 더 만들어 연다(원본은 그대로). 사례·단가를 바꿔 볼 때
+  const copyCase=id=>{
+    let d=null;
+    if(currentId===id){if(flushSaveRef.current)flushSaveRef.current();d={ov:{...ov,caseNo:id},cases,fee};}
+    else{try{d=JSON.parse(ipjLS.get(ipjCaseKey(id))||"null");}catch(e){}}
+    if(!d){alert("복제 실패 — 저장 데이터가 없습니다.");return;}
+    let nid=prompt(`${id} 건을 복제합니다.\n새 접수번호를 입력하세요 (원본은 그대로 남습니다).`,nextCopyId(id));
+    if(nid==null)return;nid=nid.trim();
+    if(!nid){alert("접수번호를 입력해야 복제할 수 있습니다.");return;}
+    if(ipjLS.get(ipjCaseKey(nid))){alert(`${nid} 접수번호로 저장된 건이 이미 있습니다. 다른 번호를 넣어 주세요.`);return;}
+    const nd={...d,ov:{...(d.ov||{}),caseNo:nid}};
+    const r=CB.autosave({pre:PRE,id:nid,prevId:null,raw:JSON.stringify(nd),label:caseLabel(nid,nd.ov),setFn:ipjLS.set});
+    if(!r.ok){alert(`${nid} 접수번호로 저장된 건이 이미 있습니다.`);return;}
+    setCaseList(r.list);syncTouch();loadCase(nid);
+  };
+  const restoreTrash=k=>{
+    const tr=getTrash(),it=tr[k];if(!it)return;
+    let id=it.id;
+    if(ipjLS.get(ipjCaseKey(id))){
+      id=prompt(`${it.id} 접수번호로 저장된 건이 이미 있습니다.\n되살릴 건에 쓸 새 접수번호를 입력하세요.`,nextCopyId(it.id));
+      if(id==null)return;id=id.trim();if(!id)return;
+      if(ipjLS.get(ipjCaseKey(id))){alert(`${id} 접수번호로 저장된 건이 이미 있습니다.`);return;}
+    }
+    let d=null;try{d=JSON.parse(it.raw);}catch(e){}
+    if(!d){alert("되살리기 실패 — 데이터가 손상되었습니다.");return;}
+    d={...d,ov:{...(d.ov||{}),caseNo:id}};
+    const r=CB.autosave({pre:PRE,id,prevId:null,raw:JSON.stringify(d),label:caseLabel(id,d.ov),setFn:ipjLS.set});
+    if(!r.ok){alert("되살리기 실패 — 같은 번호 건이 있습니다.");return;}
+    setCaseList(r.list);tr.splice(k,1);setTrash(tr);syncTouch();
+  };
+  const purgeTrash=k=>{
+    const tr=getTrash(),it=tr[k];if(!it)return;
+    if(!confirm(`${it.id} 건을 휴지통에서 완전히 지울까요? 되돌릴 수 없습니다.`))return;
+    tr.splice(k,1);setTrash(tr);
+  };
   const caseLabel=(id,o)=>`${o.caseNoDisplay&&o.caseNoDisplay!==id?o.caseNoDisplay+" ":""}${id} ${o.tongching||""} ${((o.units||[])[0]||{}).ho?((o.units||[])[0]).ho+"호":""}`.replace(/\s+/g," ").trim();
 
   // 「💾 저장」 — 접수번호 칸의 번호로 이 건을 확정(집건과 같은 규칙, 2026-10-15). 새 건이면 여기서부터 자동저장, 저장된 건이면 번호 바꾸기.
@@ -2937,7 +3095,7 @@ function App(){
     const d={ov:{...ov,caseNo:id},cases,fee};
     const r=CB.autosave({pre:PRE,id,prevId:prev,raw:JSON.stringify(d),label:caseLabel(id,d.ov),setFn:ipjLS.set});
     if(!r.ok){alert(`${id} 접수번호로 저장된 건이 이미 있습니다.`);return;}
-    curIdRef.current=id;setCaseList(r.list);setCurrentId(id);setSaveStatus("saved");
+    curIdRef.current=id;setCaseList(r.list);setCurrentId(id);setSaveStatus("saved");syncTouch();
   };
 
   // 자동저장 — 「💾 저장」으로 확정한 건(currentId)에만, 0.4초 멈추면. 창을 닫거나 다른 창으로 넘어갈 때는 즉시(flushSaveRef)
@@ -2956,7 +3114,7 @@ function App(){
       const r=CB.autosave({pre:PRE,id,prevId:id,raw:JSON.stringify(d),label:caseLabel(id,d.ov),setFn:ipjLS.set});
       if(r.ok)setCaseList(r.list);return r;};
     flushSaveRef.current=()=>{flushSaveRef.current=null;persist();};
-    const t=setTimeout(()=>{flushSaveRef.current=null;const r=persist();setSaveStatus(r.ok?"saved":"fail");},400);
+    const t=setTimeout(()=>{flushSaveRef.current=null;const r=persist();setSaveStatus(r.ok?"saved":"fail");if(r.ok&&!r.unchanged)syncTouch();},400);
     const tLog=setTimeout(()=>{try{if(!/^SAMPLE/i.test(id))window.arapUsageLog&&window.arapUsageLog("저장",{caseNo:ov.caseNoDisplay||id,addr:(ov.projLoc||""),kind:"입주권",amount:fmt(cal.finalDecided)});}catch(e){}},5000);
     return()=>{clearTimeout(t);clearTimeout(tLog);};
   },[ov,cases,fee,currentId]);
@@ -3007,6 +3165,7 @@ function App(){
           <td style={S.td}>{/^\d{4}-\d\d-\d\dT/.test(x.updated||"")?fmtWhen(x.updated):(x.updated||"-")}</td>
           <td style={{...S.td,whiteSpace:"nowrap"}}>
             <button style={{...S.btn,...BTN.p,fontSize:11,padding:"3px 10px",marginRight:4}} onClick={()=>loadCase(x.id)}>열기</button>
+            <button className="copy-btn" title="이 건을 새 접수번호로 복제 — 원본은 그대로 두고 사례·단가를 바꿔 볼 때" style={{...S.btn,...BTN.s,fontSize:11,padding:"3px 8px",marginRight:4}} onClick={()=>copyCase(x.id)}>⧉ 복제</button>
             {vs.length>0&&<button className="bak-btn" title="이 건이 덮어써지거나 크게 줄기 직전 내용 — 골라서 되돌릴 수 있습니다" style={{...S.btn,...(on?BTN.on:BTN.s),fontSize:11,padding:"3px 8px",marginRight:4}} onClick={()=>setBakOpen(on?null:x.id)}>↺ 이전 버전 {vs.length}</button>}
             <button style={{...S.btn,...BTN.d,fontSize:11,padding:"3px 8px"}} onClick={()=>deleteCase(x.id)}>삭제</button></td></tr>
           {on&&<tr className="bak-row"><td colSpan={5} style={{...S.td,background:"#f8fafc",textAlign:"left"}}>
@@ -3014,7 +3173,24 @@ function App(){
               <span style={{minWidth:150,whiteSpace:"nowrap"}}>{fmtWhen(v.t)}</span><span style={{flex:1}}>{v.summary}</span>
               <button className="bak-restore" style={{...S.btn,...BTN.p,fontSize:11,padding:"3px 10px"}} onClick={()=>restoreBak(x.id,v.k)}>이 버전으로 되돌리기</button></div>)}
           </td></tr>}</React.Fragment>);})}
-        </tbody></table><div ref={el=>{if(el&&window.ArapFileBak)window.ArapFileBak.mount(el);}}/>{/* 💾 파일 백업(arap_filebak.js) */}</div>}
+        </tbody></table>
+        {(()=>{const tl=getTrash();return tl.length>0&&<div style={{marginTop:8,fontSize:12}} data-v={trashVer}>
+          <button className="trash-btn" style={{...S.btn,...(showTrash?BTN.on:BTN.s),fontSize:11,padding:"3px 10px"}} onClick={()=>setShowTrash(!showTrash)}>🗑 휴지통 {tl.length}</button>
+          <span style={{color:"#94a3b8"}}> 지운 건은 최근 {IPJ_TRASH_MAX}건까지 여기 보관됩니다.</span>
+          {showTrash&&<table className="trash-tbl" style={{...S.tbl,marginTop:6}}><thead><tr>
+            <th style={S.th}>접수번호</th><th style={S.th}>물건</th><th style={S.th}>지운 시각</th><th style={{...S.th,width:"1%"}}>작업</th>
+          </tr></thead><tbody>
+            {tl.map((it,k)=><tr key={it.id+"_"+it.t} style={{background:"#fafafa"}}>
+              <td style={{...S.td,fontWeight:700,color:C.acc,whiteSpace:"nowrap"}}>{it.id}</td>
+              <td style={S.tdL}>{String(it.label||"").replace(it.id,"").replace(/\s+/g," ").trim()||"-"}</td>
+              <td style={S.td}>{fmtWhen(new Date(it.t).toISOString())}</td>
+              <td style={{...S.td,whiteSpace:"nowrap"}}>
+                <button style={{...S.btn,...BTN.p,fontSize:11,padding:"3px 10px",marginRight:4}} onClick={()=>restoreTrash(k)}>↩ 되살리기</button>
+                <button style={{...S.btn,...BTN.d,fontSize:11,padding:"3px 8px"}} onClick={()=>purgeTrash(k)}>완전히 삭제</button></td>
+            </tr>)}
+          </tbody></table>}
+        </div>;})()}
+        <IpjSyncPanel/></div>}
       <div style={{...S.steps,alignItems:"center"}}>{IPJ_LABELS.map((l,i)=><div key={i} className={"js-tab ux-tab"+(step===i?" active":"")} onClick={()=>setStep(i)}><span>{l}</span>{badge[i]?<span className={"js-badge "+badge[i].k}>{badge[i].t}</span>:null}</div>)}
         <span style={{fontSize:12,color:"#64748b",marginLeft:6}}>재건축·재개발 입주권</span></div>
       {/* 1. 접수 · 대상물건 = 감정평가 개요 | 사업·관리처분·본건·요항표·의견서 (예전 ②·①) */}

@@ -46,7 +46,7 @@ const runsOf=(xml,cp)=>[...xml.matchAll(new RegExp('<hp:run charPrIDRef="'+cp+'"
     await page.click('text=2. 사례 · 가격산출');
     // ④ 가격산출 — 집합건물과 같은 구성: 사례 선택(체크) → 가치형성요인 비교(호수별 블록) → 적용단가 → 입주권 감정평가액 결정
     for(const h of ['사례 선택','가치형성요인 비교','결정단가 · 아파트감정가 처리','입주권 감정평가액 결정'])assert.ok(await page.locator('text='+h).first().isVisible(),h);
-    const chk=page.locator('table:has(th:text-is("선정")) input[type=checkbox]');assert.equal(await chk.count(),4);
+    const chk=page.locator('td.sel-chk input[type=checkbox]');assert.equal(await chk.count(),4);
     assert.deepEqual(await chk.evaluateAll(els=>els.map(e=>e.checked)),[true,false,false,true]);
     const facT=page.locator('table:has(th:has-text("비교사례"))');assert.equal(await facT.locator('td[rowspan]').filter({hasText:/^가$/}).count(),1);assert.equal(await facT.locator('td[rowspan]').filter({hasText:/^나$/}).count(),1);assert.equal(await facT.locator('th:has-text("결정단가(원/㎡)")').count(),2);
     assert.equal(await facT.locator('input[placeholder*="대등함"], input').count()>=8,true);
