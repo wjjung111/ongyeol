@@ -45,8 +45,8 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
       assert.deepEqual(errors,[]);await ctx.close();console.log('집건',mode,'OK');
     }
     {const {ctx,page,errors}=await newPage(()=>{localStorage.setItem('arap-user-name','wdw');});
-      await page.goto(base+'/'+encodeURI('입주권.html'),{waitUntil:'domcontentloaded'});await page.waitForSelector('text=② 접수개요',{timeout:60000});
-      await page.click('text=③ 사례 등 입력');await page.locator('td:has-text("1.01500")').first().click();
+      await page.goto(base+'/'+encodeURI('입주권.html'),{waitUntil:'domcontentloaded'});await page.waitForSelector('text=1. 접수 · 대상물건',{timeout:60000});
+      await page.click('text=2. 사례 · 가격산출');await page.locator('td:has-text("1.01500")').first().click();
       const td=await page.getByLabel('시점수정 거래시점').inputValue(),bd=await page.getByLabel('시점수정 기준시점').inputValue();
       assert.match(td,/^\d{4}\.\d{2}\.\d{2}$/);assert.match(bd,/^\d{4}\.\d{2}\.\d{2}$/);
       await checkModal(page,td,bd,'입주권');

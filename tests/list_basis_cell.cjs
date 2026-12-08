@@ -41,13 +41,13 @@ function cellLines(xml){const i=xml.indexOf('>목록표시근거<');assert(i>=0,
     // ② 입주권 — 새 기본값 / 직접 고친 값
     {
       const {ctx,page,errors}=await open('/입주권.html',()=>{try{localStorage.setItem('arap-user-name','wdw');}catch(e){}});
-      await page.waitForSelector('text=② 접수개요',{timeout:60000});await page.click('text=② 접수개요');
+      await page.waitForSelector('text=1. 접수 · 대상물건',{timeout:60000});await page.click('text=1. 접수 · 대상물건');
       const inp=page.locator('div:has(> span:text-is("목록표시근거")) input').first();
       await inp.fill('공급계약서 및 귀 제시목록 등');
-      await page.click('text=④ 가격산출');
+      await page.click('text=3. 서류 · 청구서');
       let z=await save(page,()=>page.getByRole('button',{name:'2. 괄호감정표'}).click(),'ipj1.hwpx');
       assert.deepEqual(cellLines(z['Contents/section0.xml'].toString('utf8')),['공급계약서 및 귀 제시목록 등'],'입주권 괄감 칸');
-      await page.click('text=② 접수개요');await inp.fill('조합원 공급계약서, 관리처분계획서, 귀 제시목록 등');await page.click('text=④ 가격산출');
+      await page.click('text=1. 접수 · 대상물건');await inp.fill('조합원 공급계약서, 관리처분계획서, 귀 제시목록 등');await page.click('text=3. 서류 · 청구서');
       z=await save(page,()=>page.getByRole('button',{name:'2. 괄호감정표'}).click(),'ipj2.hwpx');
       assert.deepEqual(cellLines(z['Contents/section0.xml'].toString('utf8')),['조합원 공급계약서,','관리처분계획서, 귀 제시목록 등'],'입주권 두 줄');
       assert.deepEqual(errors,[]);await ctx.close();console.log('입주권 OK');

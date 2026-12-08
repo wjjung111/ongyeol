@@ -38,8 +38,8 @@ const checkText=(t,sido)=>{assert.match(t,/^연립다세대\n/,t);assert.match(t
     }
     // 입주권
     {const {ctx,page,errors}=await newPage(()=>{localStorage.setItem('arap-user-name','wdw');});
-      await page.goto(base+'/'+encodeURI('입주권.html'),{waitUntil:'domcontentloaded'});await page.waitForSelector('text=② 접수개요',{timeout:60000});
-      await page.click('text=③ 사례 등 입력');await page.locator('td:has-text("1.01500")').first().click();await page.waitForSelector('text=시점수정치 계산');
+      await page.goto(base+'/'+encodeURI('입주권.html'),{waitUntil:'domcontentloaded'});await page.waitForSelector('text=1. 접수 · 대상물건',{timeout:60000});
+      await page.click('text=2. 사례 · 가격산출');await page.locator('td:has-text("1.01500")').first().click();await page.waitForSelector('text=시점수정치 계산');
       const sel=page.locator('select[aria-label="시점수정 유형"]');
       await sel.nth(0).selectOption('연립다세대');
       // 입주권 지역 = 표 목록(집건과 같음). 연립은 연립 지역만 → 구 이름으로 찾으면 그 시도 줄(「전북 · 완산구 포함」)

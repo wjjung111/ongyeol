@@ -91,9 +91,9 @@ try{
       ['여러 시도에 있는 시군구 이름은 건드리지 않음',['','중구','명동'],'319,600'],
     ]){
       const labs=['사업위치','소재지 시군구','법정동'];
-      await tab('① 대상물건개요');
+      await tab('1. 접수 · 대상물건');
       for(let i=0;i<3;i++)await fld(labs[i]).fill(vals[i]);
-      await tab('④ 가격산출');
+      await tab('3. 서류 · 청구서');
       await page.waitForFunction(w=>{
         const tr=[...document.querySelectorAll('#root tr')].find(t=>t.textContent.includes('여　비'));
         const i=tr&&tr.querySelector('input');return !!i&&i.value===w;},want,{timeout:10000})

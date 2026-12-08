@@ -33,6 +33,17 @@
     body.rsz-dragging{cursor:col-resize;user-select:none;-webkit-user-select:none;}
     body.rsz-dragging *{cursor:col-resize!important;}
     .ipj-cell:focus{background:#eff6ff!important;}
+    /* 2. 사례 · 가격산출: 맨 위 붙여넣기 칸(한 줄 높이) / 거래사례·평가전례 표 한 카드 — 집건 s3-top · s3-card */
+    .s3-wrap{container-type:inline-size;}
+    .s3-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start;margin-bottom:10px;}
+    .s3-top>div{margin-bottom:0!important;min-width:0;padding:8px 10px!important;}
+    .s3-top textarea{height:30px!important;min-height:30px;padding:4px 8px!important;}
+    .s3-card td>input:not([type=checkbox]){min-width:56px;}
+    @container (max-width:899px){.s3-top{grid-template-columns:minmax(0,1fr);}}
+    /* 3. 서류 · 청구서: 내려받기 전 확인·서류 | 청구서 — 집건 k4-right */
+    .k4-wrap{container-type:inline-size;}
+    .k4-right{display:grid;grid-template-columns:minmax(0,480px) minmax(0,600px);gap:12px;align-items:start;min-width:0;}
+    @container (max-width:899px){.k4-right{grid-template-columns:minmax(0,1fr);gap:0;}}
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: #f5f6f8; }
     input:focus, textarea:focus, select:focus { outline: 2px solid #2563eb !important; outline-offset: -1px; background: #eff6ff !important; }
@@ -2212,10 +2223,10 @@ function ipjPreflight(ov,cases,saved,cal){
 }
 function IpjPreflightList({items,goStep}){
   const done=items.filter(x=>x.ok).length;
-  return(<div className="pf-list" style={S.card}>
+  return(<div className="pf-list">
     <div style={S.h2}>내려받기 전 확인 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{items.length}개 중 {done}개 완료</span></div>
     {items.map(x=><div key={x.k} className={"pf-item "+(x.ok?"ok":"todo")}><span>{x.ok?"✓":"!"} {x.l}</span><span className="pf-d">{x.d}</span>{!x.ok&&goStep&&<a onClick={()=>goStep(x.step)}>바로 가기 →</a>}</div>)}
-    <div style={{fontSize:11,color:"#64748b",marginTop:6}}>남은 항목이 있어도 받을 수는 있습니다.</div>
+    <div style={{fontSize:11,color:"#64748b",margin:"6px 0 12px"}}>남은 항목이 있어도 받을 수는 있습니다.</div>
   </div>);
 }
 // ☁️ GitHub 자동 백업 + 💾 파일 백업 — 집건 SyncPanel과 같은 모양(📂 저장된 건 목록 아래)
@@ -2705,9 +2716,11 @@ function IpjJeonryeCard({ov,setOv}){
   const sortP=k=>{const next=pSort.key===k?{key:k,asc:!pSort.asc}:{key:k,asc:true};setPSort(next);put(ipjSortRows(list.map(j=>({...j,_danga:ipjJeonryeDanga(j)})),next).map(({_danga,...j})=>j));};
   const dropP=(f,t)=>{if(f===t)return;const a=[...list];const it=a.splice(f,1)[0];a.splice(t,0,it);put(a);};
   const PTh=p=><IpjSortTh {...p} sort={pSort} onSort={sortP} grip={crP.grip}/>;
-  return(<Card title="평가전례 (인근 유사 부동산의 감정평가사례)" sub="단가는 감정평가액 ÷ 면적 자동"
-    right={<button style={{...S.btn,...BTN.p}} onClick={add}>+ 전례 추가</button>}>
-    {list.length===0?<div style={{fontSize:12,color:"#94a3b8"}}>아직 없음 — 「+ 전례 추가」로 넣으세요.</div>:
+  return(<>
+    <div style={{...S.h2,marginTop:16,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+      <span>평가전례 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{list.length}건 · 단가는 감정평가액 ÷ 면적 자동</span></span>
+      <button style={{...S.btn,...BTN.s,fontSize:12,padding:"4px 12px"}} onClick={add}>+ 전례 추가</button></div>
+    {list.length===0?<div style={{fontSize:12,color:"#94a3b8"}}>아직 없음 — 위 붙여넣기 칸에 카파허브 표를 붙여넣거나 「+ 전례 추가」로 넣으세요.</div>:
     <div style={{overflowX:"auto"}}><table ref={crP.ref} className={crP.cls} style={{...S.tbl,...crP.style}}>{crP.cols}<thead><tr>
       <th style={{...S.th,width:24}} title="⠿를 끌어 순서 바꾸기">{crP.grip(0)}</th><th style={{...S.th,width:40}}>기호{crP.grip(1)}</th>
       <PTh i={2} label="법정동" k="location"/><PTh i={3} label="지번" k="jibun"/><PTh i={4} label="건물명" k="aptName"/>
@@ -2724,7 +2737,7 @@ function IpjJeonryeCard({ov,setOv}){
         <td style={S.td}><span style={{cursor:"pointer",color:C.dng}} onClick={()=>del(j.id)}>✕</span></td>
       </DragRow>))}
     </tbody></table></div>}
-  </Card>);
+  </>);
 }
 function IpjTabSarye({ov,setOv,cases,setCases}){
   const [sjCase,setSjCase]=useState(null);
@@ -2744,10 +2757,23 @@ function IpjTabSarye({ov,setOv,cases,setCases}){
   const togSel=id=>setCases(p=>p.map(c=>{if(c.id!==id)return c;const nv={...c,isSelected:!c.isSelected};if(nv.isSelected)nv.isShown=true;return nv;}));
   const selN=cases.filter(c=>c.isShown!==false&&c.isSelected).length;
   const CTh=p=><IpjSortTh {...p} sort={cSort} onSort={sortC} grip={crC.grip}/>;
-  return(<div>
-    <Card title="거래사례 (KAIS 붙여넣기 · 사례 선택)"
-      right={<span style={{display:"flex",gap:10,alignItems:"center"}}>{cases.length?<span style={{fontSize:12,fontWeight:600,color:selN?C.acc:C.dng}}>선정 {selN}건</span>:null}<button style={{...S.btn,...BTN.p}} onClick={addc}>+ 사례 추가</button></span>}>
-      <div style={S.paste}><textarea placeholder="여기에 KAIS 표를 붙여넣으세요 (Ctrl+V)" onPaste={paste} style={{...S.ta,minHeight:40}}/></div>
+  // 평가전례 붙여넣기(카파허브) — 집건과 같은 파서(parseKapaRow)로 읽어 입주권 전례 칸에 맞춤
+  const pasteP=e=>{const t=e.clipboardData.getData("text");if(!t||!t.trim()||!t.includes("\t"))return;
+    e.preventDefault();try{const rows=parseKapaRow(t,(ov.jeonrye||[]).length);if(rows&&rows.length)setOv(o=>({...o,jeonrye:[...(o.jeonrye||[]),...rows.map((r,i)=>({id:"j"+Date.now()+"_"+i,location:r.location||"",jibun:r.jibun||"",aptName:r.buildingName||"",
+      dongFloorHo:[r.dong,r.floor,r.ho].filter(x=>x!=null&&x!=="").join("/"),area:r.exclusiveArea!=null?String(r.exclusiveArea):"",purpose:r.purpose||"",amount:r.appraiseAmount?fmtComma(String(r.appraiseAmount)):"",baseDate:autoDateFmt(String(r.baseDate||""))}))]}));
+    }catch(err){alert("평가전례 붙여넣기 실패: "+err.message);}};
+  const noTaN=cases.filter(c=>c.isShown!==false&&!c.timeAdj).length;
+  return(<div className="s3-wrap">
+    <div className="s3-top">
+      <div style={S.paste}><div style={{fontSize:12,fontWeight:600,marginBottom:4}}>📋 거래사례 — 카이스에서 복사 → Ctrl+V (자동 추가)</div>
+        <textarea style={{...S.ta,height:50}} onPaste={paste} placeholder="카이스에서 복사 후 여기에 Ctrl+V" value="" onChange={()=>{}}/></div>
+      <div style={S.paste}><div style={{fontSize:12,fontWeight:600,marginBottom:4}}>📋 평가전례 — 카파허브에서 복사 → Ctrl+V (자동 추가)</div>
+        <textarea className="kapa-paste" style={{...S.ta,height:50}} onPaste={pasteP} placeholder="카파허브에서 복사 후 여기에 Ctrl+V" value="" onChange={()=>{}}/></div>
+    </div>
+    <div className="s3-card" style={S.card}>
+      <div style={{...S.h2,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+        <span>거래사례 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{cases.length}건 · 선정 {selN}건{noTaN?<b style={{color:"#b45309"}}> · 시점수정치 미입력 {noTaN}건</b>:null}</span></span>
+        <button style={{...S.btn,...BTN.s,fontSize:12,padding:"4px 12px"}} onClick={addc}>+ 사례 추가</button></div>
       <div style={{overflowX:"auto"}}><table ref={crC.ref} className={crC.cls} style={{...S.tbl,...crC.style}}>{crC.cols}<thead><tr>
         <th style={{...S.th,width:24}} title="⠿를 끌어 순서 바꾸기">{crC.grip(0)}</th>
         <th style={{...S.th,width:34}} title="체크 해제하면 서류에서 뺌">표시{crC.grip(1)}</th>
@@ -2778,8 +2804,8 @@ function IpjTabSarye({ov,setOv,cases,setCases}){
         </DragRow>);})}
       </tbody></table></div>
       <div style={{fontSize:11,color:"#64748b",marginTop:6}}>머리글을 누르면 정렬, 머리글 오른쪽 끝을 끌면 열 너비(더블클릭 = 기본), 왼쪽 ⠿를 끌면 순서 — 기호는 줄 순서대로 다시 붙습니다.</div>
-    </Card>
-    <IpjJeonryeCard ov={ov} setOv={setOv}/>
+      <IpjJeonryeCard ov={ov} setOv={setOv}/>
+    </div>
     {sjCase&&<SijeomModal c={sjCase} ov={ov} propType="주거용"
       onApply={txt=>{uc(sjCase.id,"timeAdj",parseTA(txt));uc(sjCase.id,"timeAdjDetail",txt);setSjCase(null);}}
       onClose={()=>setSjCase(null)}/>}
@@ -2851,16 +2877,17 @@ function IpjTabGagyeok({ov,setOv,cases,setCases,fee,setFee,view,pf,goStep}){
     <span>단위에서</span><select style={S.sel2} value={m} onChange={e=>u(modeKey,e.target.value)}><option value="round">반올림</option><option value="floor">절사</option><option value="none">없음</option></select></div>);};
   const dangaUnits=[{k:"천원",v:"1000"},{k:"만원",v:"10000"},{k:"십만원",v:"100000"},{k:"백만원",v:"1000000"}], amtUnits=[{k:"만원",v:"10000"},{k:"십만원",v:"100000"},{k:"백만원",v:"1000000"},{k:"천만원",v:"10000000"}];
   const noTa=sel.some(c=>!c.timeAdj);
-  return(<div>
+  return(<div className="k4-wrap">
     {/* 사례 선택은 「2. 사례 · 가격산출」 위 거래사례 표의 「선정」 칸(2026-12-08 집건처럼 한 표로) */}
     {view!=="docs"&&!sel.length&&<Card title="가치형성요인 비교"><div style={{color:"#94a3b8",fontSize:12}}>{allCases.length?"위 거래사례 표에서 「선정」을 체크하세요.":"위 거래사례 표에 사례를 붙여넣거나 추가하세요."}</div></Card>}
 
-    {view!=="calc"&&<>{pf&&<IpjPreflightList items={pf} goStep={goStep}/>}
-    {/* 문서 다운로드 */}
-    <div style={{display:"flex",justifyContent:"flex-start",gap:8,marginBottom:12,alignItems:"center",flexWrap:"wrap"}}>
+    <div className={view==="docs"?"k4-right":undefined}>{/* 3탭에서만 2단: 내려받기 전 확인·서류 | 청구서 (집건 k4-right) */}
+    {view!=="calc"&&<div style={S.card}>{pf&&<IpjPreflightList items={pf} goStep={goStep}/>}
+    <div style={S.h3}>평가서 내려받기</div>
+    <div style={{display:"flex",justifyContent:"flex-start",gap:8,marginBottom:0,alignItems:"center",flexWrap:"wrap"}}>
       {IPJ_FILES.map(f=><button key={f.key} disabled={!!busy} style={{...S.btn,...BTN.s,padding:"9px 14px"}} onClick={()=>dl(f)}>{busy===f.key?"생성중…":f.label}</button>)}
       <button disabled={!!busy} style={{...S.btn,...BTN.p,fontSize:14,fontWeight:700,padding:"9px 22px"}} onClick={dlAll}>{busy==="all"?"생성중…":"📥 감정서 5종 모두"}</button>
-    </div></>}
+    </div></div>}
 
     {view==="docs"||!sel.length?null:<>
     {/* 가치형성요인 비교 — 의견서 「개별요인 비교치」 표와 같은 가로 배치: 본건 호수(가·나…)마다 비교치 한 줄 + 의견 네 줄 */}
@@ -2961,7 +2988,7 @@ function IpjTabGagyeok({ov,setOv,cases,setCases,fee,setFee,view,pf,goStep}){
         <IpjSettleResult ov={ov} cal={cal}/>
         </div>);})()}
     </Card>}
-    {view!=="calc"&&<Card title="청구서">
+    {view!=="calc"&&<div className="k4-bill" style={{...S.card,background:"#fdf4ff",border:"1px solid #f0abfc"}}><div style={S.h2}>📨 청구서</div>
       <div>
         {/* 집합건물 청구서와 같은 구성(2026-10-15 「집건처럼 알아서 자동으로」). 안내 문구는 빼고 자동 계산 값만(2026-10-15 정리) */}
         <div className="fee-auto-note" style={{fontSize:12,color:"#475569",marginBottom:6}} title="「감정평가법인등의 보수에 관한 기준」(2026.2.9.) 별표로 감정평가액에서 자동 계산. 아래에 수수료 사이트 계산서를 붙여넣으면 그 값을 씀">
@@ -2998,7 +3025,8 @@ function IpjTabGagyeok({ov,setOv,cases,setCases,fee,setFee,view,pf,goStep}){
         </table>
         <div style={{marginTop:8}}><button style={{...S.btn,...BTN.p}} onClick={dlCheonggu}>📄 청구서 hwpx 다운로드</button></div>
       </div>
-    </Card>}
+    </div>}
+    </div>
   </div>);
 }
 
