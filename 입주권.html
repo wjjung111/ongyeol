@@ -1347,11 +1347,20 @@ async function parseZip(buf){
 // CRC32 — Excel은 CRC 누락 zip을 손상 파일로 거부하므로 필수 (Word는 관대했음)
 const CRC32_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 function crc32(data){let c=0xFFFFFFFF;for(let i=0;i<data.length;i++)c=CRC32_TABLE[(c^data[i])&0xFF]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+// 쪽 나눔 문단 바로 앞의 빈 문단은 지움(2026-12-08) — 앞 쪽이 꽉 차면 빈 줄만 다음 쪽으로 넘어가 빈 쪽이 생김
+// (집건 여러 호수 대상물건 표가 길 때 Ⅲ장 앞, 입주권 평가사례 절이 들어갈 때 Ⅳ장 앞). 쪽 나눔 자체와 내용 있는 문단은 그대로
+function arapZipTrimPB(name,data){
+  if(!/^Contents\/section\d+\.xml$/.test(name)||!data||!data.length)return data;
+  const x=new TextDecoder("utf-8").decode(data);
+  const y=x.replace(/(?:<hp:p\b[^>]*\bpageBreak="0"[^>]*><hp:run charPrIDRef="\d+"\/>(?:<hp:linesegarray>(?:(?!<\/hp:p>)[\s\S])*?<\/hp:linesegarray>)?<\/hp:p>)+(?=<hp:p\b[^>]*\bpageBreak="1")/g,"");
+  return y===x?data:new TextEncoder().encode(y);
+}
 function createZipStored(entries){
   let totalSz=0;
   const processed=entries.map(e=>{
     const nameBytes=new TextEncoder().encode(e.name);
-    return{name:e.name,nameBytes,data:e.data,crc:crc32(e.data)};
+    const data=arapZipTrimPB(e.name,e.data);
+    return{name:e.name,nameBytes,data,crc:crc32(data)};
   });
   // Calculate total size
   let sz=0;
@@ -1724,10 +1733,6 @@ function ipjEmphasizeSelected(xml,header,slots){
 // 「6. 개별요인 비교」 다음, 「7. 전유면적당 단가의 결정」 앞에 제목 · 출처 · 표 · ※ 문구를 넣고 7→8, 8→9. 평가전례가 없으면 아무것도 안 함.
 // 표는 같은 의견서의 거래사례 목록표(7칸, 칸마다 두 줄)를 복제: 거래금액 → 감정평가액, 거래시점/사용승인일 → 기준시점/평가목적, 행은 전례 수만큼(최대 6)
 const IPJ_PREC_MAX=6,IPJ_PREC_SYM="①②③④⑤⑥";
-// 쪽 나눔 문단 바로 앞의 빈 문단은 지움 — 앞 쪽이 꽉 차면 빈 줄만 다음 쪽으로 넘어가 빈 쪽이 생김(평가사례 절이 들어가 Ⅳ장 앞에 빈 쪽 생기던 것, 2026-12-08)
-function ipjTrimBeforePageBreak(xml){
-  return xml.replace(/(?:<hp:p\b[^>]*\bpageBreak="0"[^>]*><hp:run charPrIDRef="\d+"\/>(?:<hp:linesegarray>(?:(?!<\/hp:p>)[\s\S])*?<\/hp:linesegarray>)?<\/hp:p>)+(?=<hp:p\b[^>]*\bpageBreak="1")/g,"");
-}
 function ipjAddPrecSection(xml,n,hasNote){
   if(!(n>0))return xml;
   const h7="7. 전유면적당 단가의 결정",h8="8. 입주권의 목적물인 아파트의 감정평가액",h6="6. 개별요인 비교(가치형성요인)",src="[출처: 등기사항전부증명서 및 감정평가정보체계(KAIS)]";
@@ -1776,7 +1781,6 @@ async function buildTokenHwpx(tplB64,tokenMap,blue2black,opts){
       if(colorOpinion)xml=ipjLabelFactorNotes(xml);
       if(opts&&opts.opinion)xml=ipjApplyOpinionDoc(xml,opts.opinion);       // 의견서 4·5·6 문단·병기·별첨·환급금 표 머리(문구 엔진)
       if(opts&&opts.opinion)xml=ipjAddPrecSection(xml,+(tokenMap["평가_건수"]||0),!!String(tokenMap["평가사례_비고"]||"").trim());   // 7. 기타 참고자료(평가사례)
-      if(opts&&opts.opinion)xml=ipjTrimBeforePageBreak(xml);
       if(opts&&opts.gwalhoCond)xml=ipjCellAfterLabel(xml,"감정평가조건",opts.gwalhoCond);
       let fixedValues={};
       if(opts&&opts.yohangText){const edited=ipjApplyYohangText(xml,opts.yohangText);xml=edited.xml;Object.assign(fixedValues,edited.values);}   // 요항표 검정 문구 수정

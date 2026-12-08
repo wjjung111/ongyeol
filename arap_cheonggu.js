@@ -155,11 +155,20 @@ const CRC32_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let 
 function crc32(data){let c=0xFFFFFFFF;for(let i=0;i<data.length;i++)c=CRC32_TABLE[(c^data[i])&0xFF]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
 
 /* === createZipStored (s3r86w8a.html L2809-2871) === */
+// 쪽 나눔 문단 바로 앞의 빈 문단은 지움(2026-12-08) — 앞 쪽이 꽉 차면 빈 줄만 다음 쪽으로 넘어가 빈 쪽이 생김
+// (집건 여러 호수 대상물건 표가 길 때 Ⅲ장 앞, 입주권 평가사례 절이 들어갈 때 Ⅳ장 앞). 쪽 나눔 자체와 내용 있는 문단은 그대로
+function arapZipTrimPB(name,data){
+  if(!/^Contents\/section\d+\.xml$/.test(name)||!data||!data.length)return data;
+  const x=new TextDecoder("utf-8").decode(data);
+  const y=x.replace(/(?:<hp:p\b[^>]*\bpageBreak="0"[^>]*><hp:run charPrIDRef="\d+"\/>(?:<hp:linesegarray>(?:(?!<\/hp:p>)[\s\S])*?<\/hp:linesegarray>)?<\/hp:p>)+(?=<hp:p\b[^>]*\bpageBreak="1")/g,"");
+  return y===x?data:new TextEncoder().encode(y);
+}
 function createZipStored(entries){
   let totalSz=0;
   const processed=entries.map(e=>{
     const nameBytes=new TextEncoder().encode(e.name);
-    return{name:e.name,nameBytes,data:e.data,crc:crc32(e.data)};
+    const data=arapZipTrimPB(e.name,e.data);
+    return{name:e.name,nameBytes,data,crc:crc32(data)};
   });
   // Calculate total size
   let sz=0;
