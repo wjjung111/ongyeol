@@ -219,12 +219,22 @@
   #bldBody tr.bld-out td input{color:var(--a-faint);font-style:italic;background:#f8fafc;}
   #bldTbl .aprCol{display:none;}#bldTbl.apr-on .aprCol{display:table-cell;min-width:92px;}
   #bldBody select.bld-ev{font-size:12px;padding:2px 4px;}
+  /* 건물 면적 묶기(2026-12-08) — 「위와 묶기」 줄은 바로 위 줄과 한 줄로 평가. 묶음 연면적·사정면적 칸에 빨간 ] 꺾쇠 */
+  #bldBody td.bm-c{position:relative;}
+  #bldBody td.bm-c::after{content:'';position:absolute;right:2px;top:0;bottom:0;width:6px;border-right:3px solid #dc2626;pointer-events:none;}
+  #bldBody td.bm-top::after{top:5px;border-top:3px solid #dc2626;border-radius:0 4px 0 0;}
+  #bldBody td.bm-bot::after{bottom:5px;border-bottom:3px solid #dc2626;border-radius:0 0 4px 0;}
+  #bldBody td.bm-top.bm-bot::after{border-radius:0 4px 4px 0;}
+  #bldBody tr.bld-mrg td{background:#fef2f2;}
   /* 건물 층 묶기 — 같은 글자끼리 재조달원가·내용연수를 공유. 묶음마다 왼쪽 색 띠 */
   td.grpsel{padding:2px;width:46px;}
   td.grpsel select{width:100%;border:1px solid #cbd5e1;border-radius:4px;font:inherit;font-size:12px;background:#fff;text-align:center;}
   td.bgrp-a{box-shadow:inset 3px 0 0 #dc2626;} td.bgrp-b{box-shadow:inset 3px 0 0 #2563eb;}
   td.bgrp-c{box-shadow:inset 3px 0 0 #16a34a;} td.bgrp-d{box-shadow:inset 3px 0 0 #ea580c;}
   td.bgrp-e{box-shadow:inset 3px 0 0 #7c3aed;}
+  /* 개별요인 같은 값 묶음(2026-12-08) — 일련번호 칸 아래 A·B·C, 묶음마다 왼쪽 색 띠(건물 층 묶기와 같은 색) */
+  select.fgrp-sel{margin-top:3px;width:40px;border:1px solid #cbd5e1;border-radius:4px;font:inherit;font-size:11px;background:#fff;text-align:center;padding:0;}
+  .fgrp-tag{font-size:11px;font-weight:700;color:var(--a-ink2);}
   input.grp-in{width:78%;text-align:center;font-weight:700;font-size:13px;}
   /* 거래사례 열별 붙여넣기 칸 (kais붙여넣기) — 작게, 한 줄 */
   td.kp-c{padding:2px 3px;background:#fafbfc;}
@@ -782,6 +792,7 @@
             <span class="hint">연면적 합계: <b id="bldSum">0</b> ㎡ <span id="bldSumDong"></span></span>
             <span class="hint" id="bldSajWrap" style="display:none">사정면적 합계: <b id="bldSajSum">0</b> ㎡</span>
             <button class="btn gh sm" id="btnAprCol" onclick="bldAprToggle()" title="증축 동처럼 동마다 사용승인일이 다르면 층 줄마다 날짜를 적습니다">동별 사용승인일</button>
+            <span class="hint" id="bldMrgHint" style="display:none;color:#b91c1c"></span>
             <span class="hint" id="bldCopyMsg" style="margin-left:auto"></span>
           </div>
         </div>
@@ -2064,7 +2075,9 @@ function addBldRow(v){v=v||{};
     return '<td data-k="bld.'+k+'"'+cls+'><input type="text" value="'+esc(v[k])+'" placeholder="'+ph+'" title="'+ti+'"></td>';}).join('')
     // 평가 — 일반/평가외(2026-12-01 사용자: 건물 일부 층만 평가). 칸에 data-k를 달지 않는다(저장·bldRows가 따로 읽음)
     +'<td><select class="bld-ev" title="평가외 = 이 층은 평가하지 않음(서류엔 단가 \'-\'·금액 「감정평가 외」, 건물가액·사정면적 합계에서 뺌)">'
-    +'<option value="">일반</option><option value="평가외"'+(v['평가']==='평가외'?' selected':'')+'>평가외</option></select></td>'
+    +'<option value="">일반</option><option value="평가외"'+(v['평가']==='평가외'?' selected':'')+'>평가외</option>'
+    // 위와 묶기(2026-12-08 사용자: 마동 4줄을 493.02㎡ 한 줄로) — 바로 위 줄(그 위 묶음)과 면적을 합쳐 한 줄로 평가
+    +'<option value="묶기"'+(v['평가']==='묶기'?' selected':'')+' title="바로 위 줄과 한 줄로 합쳐 평가(면적 합계, 재조달원가는 묶음 첫 줄)">위와 묶기</option></select></td>'
     // 동별 사용승인일(2026-12-08, 율암동 1147-3 증축 동) — 비우면 위 「사용승인일」 칸. 평가 칸처럼 data-k 없이 따로 읽는다(bldApr)
     +'<td class="aprCol"><input type="text" class="bld-apr" data-date value="'+esc(v['사용승인일'])+'" placeholder="위 날짜" title="이 층(동)의 사용승인일 — 비우면 위 「사용승인일」 칸 날짜"></td>'
     // 행 옮기기(2026-12-02 사용자: 동별로 모아 보려고) — ▲▼ 한 칸씩, ⠿ 잡고 끌어 놓기. 마지막 칸에 둔다(bldRows가 children[i]로 읽어 앞 칸을 늘리면 안 됨)
@@ -2149,6 +2162,38 @@ function bldAprSync(){
   var h=document.getElementById('bt_aprHint');if(h){var t=bldAprText();h.style.display=t?'':'none';h.textContent=t?'동별 사용승인일: '+t+' — 경과연수·의견서 건물 표는 동별 날짜를 씁니다(아래 표 「사용승인일」 칸).':'';}
 }
 function bldIsOut(r){return !!r&&r['평가']==='평가외';}
+// ── 건물 면적 묶기(2026-12-08) ──
+// 평가 칸 「위와 묶기」 줄은 바로 위 묶음(첫 줄 = 일반)에 붙는다 → 건물평가 탭·서류에선 한 줄(면적 합계).
+// 묶음 줄 = 첫 줄 값 + 연면적·사정면적 합, 층별·구조·용도는 서로 다르면 「, 」로 잇는다. 재조달원가·내용연수는 첫 줄 번호(BLD_STATE[i]).
+// 맨 위 줄이거나 바로 위가 평가외면 묶을 곳이 없어 일반 줄로 본다.
+function bldMergeGroups(rows){
+  var out=[];
+  rows.forEach(function(r,i){
+    var last=out[out.length-1];
+    if(r['평가']==='묶기'&&last&&!bldIsOut(last.rows[0])){last.rows.push(r);last.idx.push(i);return;}
+    out.push({i:i,idx:[i],rows:[r]});});
+  out.forEach(function(g){
+    if(g.rows.length<2){g.r=g.rows[0];return;}
+    var uniq=function(k){var a=[];g.rows.forEach(function(x){var v=String(x[k]||'').trim();if(v&&a.indexOf(v)<0)a.push(v);});return a.join(', ');};
+    var r=Object.assign({},g.rows[0]),ga=0,sa=0,anyS=false;
+    g.rows.forEach(function(x){ga+=num(x['연면적']);if(hasV(x['사정면적']))anyS=true;sa+=bldArea(x);});
+    ['층별','구조','용도'].forEach(function(k){r[k]=uniq(k);});
+    r['연면적']=String(roundArea(ga));r['사정면적']=anyS?String(roundArea(sa)):'';r['지분']='';r['평가']='';r['_merged']=g.rows.length;
+    g.r=r;});
+  return out;
+}
+// 대상물건 탭 표에 묶음 표시 — 연면적·사정면적 칸 꺾쇠, 묶인 줄 연한 빨강, 아래 묶음 면적 안내
+function bldMergeMark(){
+  var trs=bldTrs();
+  var gs=bldMergeGroups(bldRows()),txt=[];
+  trs.forEach(function(tr){tr.classList.remove('bld-mrg');tr.querySelectorAll('td.bm-c').forEach(function(td){td.classList.remove('bm-c','bm-top','bm-bot');});});
+  gs.forEach(function(g){if(g.idx.length<2)return;
+    g.idx.forEach(function(i,k){var tr=trs[i];if(!tr)return;tr.classList.add('bld-mrg');
+      ['연면적','사정면적'].forEach(function(c){var td=tr.querySelector('td[data-k="bld.'+c+'"]');if(!td)return;
+        td.classList.add('bm-c');if(k===0)td.classList.add('bm-top');if(k===g.idx.length-1)td.classList.add('bm-bot');});});
+    txt.push([String(g.r['동']||'').trim(),String(g.r['층별']||'').trim()].filter(Boolean).join(' ')+' '+g.idx.length+'줄 → '+fmtArea(bldArea(g.r))+'㎡');});
+  var h=document.getElementById('bldMrgHint');if(h){h.style.display=txt.length?'':'none';h.textContent=txt.length?'묶음: '+txt.join(' · ')+' (건물평가 탭·서류엔 한 줄)':'';}
+}
 function bldCell(tr,k){var td=tr.querySelector('td[data-k="bld.'+k+'"]');return td&&td.querySelector('input');}
 function recalcBldSaj(tr){
   var g=bldCell(tr,'연면적'),s=bldCell(tr,'지분'),o=bldCell(tr,'사정면적');
@@ -2174,6 +2219,7 @@ function sumBld(){var s=0,j=0,anySaj=false,out=0,byD=[];
   var bd=document.getElementById('bldSumDong');if(bd)bd.textContent=byD.length>1?'('+byD.map(function(x){return (x.d||'동 없음')+' '+fmtArea(roundArea(x.a));}).join(' · ')+')':'';
   var w=document.getElementById('bldSajWrap');
   if(w){w.style.display=anySaj?'':'none';document.getElementById('bldSajSum').textContent=fmtArea(roundArea(j))+(out?' (평가외 '+fmtArea(roundArea(out))+')':'');}
+  bldMergeMark();
   return s;}
 // 건물 표를 엑셀로 그대로 복사 — 표 위에 대지위치·구조·주용도·층수·사용승인일 머리행을 붙인다
 function copyBldExcel(){
@@ -4209,12 +4255,12 @@ function optaLock(btn){var k=btn.dataset.ok,o=optaGet(),c=o[k]||{},t=btn.parentN
 // 아직 안 적은 필지(gop 없음)는 예전 공통 의견(g_opinion)을 보여 준다.
 function landGop(L){L=L||{};if(L.gop!=null)return L.gop;var g=document.getElementById('g_opinion');return g?g.value:'';}
 function gopRow(i,span){
-  return '<tr><td colspan="'+(span||8)+'" style="text-align:left">'+optaHtml('gop','placeholder="본건은 비교표준지와 비교하여 …" aria-label="'+rowNo(i)+'번 필지 비교의견" oninput="'+rowRef(i)+'.gop=this.value;saveForm();"',landGop(rowObj(i)))+'</td></tr>';
+  return '<tr><td colspan="'+(span||8)+'" style="text-align:left">'+optaHtml('gop',(typeof i==='number'?'data-li="'+i+'" ':'')+'placeholder="본건은 비교표준지와 비교하여 …" aria-label="'+rowNo(i)+'번 필지 비교의견" oninput="'+rowRef(i)+'.gop=this.value;'+(facGrpMates(i).length?facGrpTail(i,'gop')+'facGrpOpSync(this,\'gop\');':'')+'saveForm();"',landGop(rowObj(i)))+'</td></tr>';
 }
 // 본건-거래사례 개별요인 비교의견 — 공시지가기준법과 같은 방식(LANDS[i].gaop, 없으면 예전 공통 의견 ga_opinion)
 function landGaop(L){L=L||{};if(L.gaop!=null)return L.gaop;var g=document.getElementById('ga_opinion');return g?g.value:'';}
 function gaopRow(i,span){
-  return '<tr><td colspan="'+(span||8)+'" style="text-align:left">'+optaHtml('gaop','placeholder="본건은 거래사례와 비교하여 …" aria-label="'+rowNo(i)+'번 필지 거래사례 비교의견" oninput="'+rowRef(i)+'.gaop=this.value;saveForm();"',landGaop(rowObj(i)))+'</td></tr>';
+  return '<tr><td colspan="'+(span||8)+'" style="text-align:left">'+optaHtml('gaop',(typeof i==='number'?'data-li="'+i+'" ':'')+'placeholder="본건은 거래사례와 비교하여 …" aria-label="'+rowNo(i)+'번 필지 거래사례 비교의견" oninput="'+rowRef(i)+'.gaop=this.value;'+(facGrpMates(i).length?facGrpTail(i,'gaop')+'facGrpOpSync(this,\'gaop\');':'')+'saveForm();"',landGaop(rowObj(i)))+'</td></tr>';
 }
 // 개별요인비교 표·시산가액 표(2026-11-29) 「비교표준지」 칸 — 표준지가 둘 이상이면 여기서도 고른다(대상물건 개요 「적용 표준지」와 같은 값)
 function stdPickCell(i,group){
@@ -4233,6 +4279,42 @@ function setLandStd(i,group,v){
 }
 // 본건/표준지 개별요인 표 — 표준지별로 표를 나누고, 열은 그 표준지 지대의 조건만(임야지대 = 접근·자연·행정·기타)
 function zoneHeadCell(i,span){return '<td rowspan="'+(span||1)+'" style="white-space:nowrap" title="'+groupWord()+' 중 '+esc(rowNo(i))+' 부분">'+groupWord()+'<br>'+esc(rowNo(i))+'</td>';}
+// ── 개별요인 같은 값 묶음(2026-12-08 사용자: 기호1·2는 값이 똑같고 기호3만 조금 다를 때) ──
+// 일련번호 칸에서 같은 글자(A·B·C)를 고른 필지끼리 개별요인(본건/표준지·본건/거래사례)과 비교의견을 같이 쓴다 — 한 필지만 고치면 묶음 전체가 같은 값.
+// 평가·서류는 필지마다 따로(값만 같게 채움). 표준지가 다르면 본건/표준지 값은, 쓰는 사례가 다르면 본건/거래사례 값은 옮기지 않는다. 저장은 LANDS[i].fgrp
+var FAC_GRPS=['A','B','C','D','E'];
+function facGrpOn(){return !isLandGroup()&&!zoneMode()&&evalKeys().filter(function(k){return !isZoneKey(k)&&!isOut(rowObj(k));}).length>1;}
+function facGrpOf(i){var L=typeof i==='number'?LANDS[i]:null;return (L&&!isOut(L)&&facGrpOn()&&L.fgrp)||'';}
+function facGrpMates(i){var g=facGrpOf(i),out=[];if(!g)return out;
+  LANDS.forEach(function(L,j){if(j!==i&&facGrpOf(j)===g)out.push(j);});return out;}
+// i의 값을 묶음 필지에 — kind: gf(본건/표준지 개별요인)·gop(그 의견)·gaf·gaop(거래사례)
+function facGrpPush(i,kind){var L=LANDS[i];if(!L)return;
+  facGrpMates(i).forEach(function(j){var M=LANDS[j];
+    if((kind==='gf'||kind==='gop')&&landStdOf(M)!==landStdOf(L))return;
+    if((kind==='gaf'||kind==='gaop')&&gaCaseIdx(M)!==gaCaseIdx(L))return;
+    if(kind==='gf')M.gf=landFactors(L).slice();else if(kind==='gaf')M.gaf=landGaFactors(L).slice();
+    else if(L[kind]!=null)M[kind]=L[kind];});}
+function facSetGrp(i,g){var L=LANDS[i];if(!L)return;L.fgrp=g||'';
+  if(g){
+    // 이미 값이 들어 있는 묶음 필지가 있으면 그 값을 받아 오고, 아니면 내 값을 묶음 전체에
+    var isSet=function(M){return landFactors(M).some(function(v){return num(v)!==1;})||(M.gop!=null&&String(M.gop).trim());};
+    var src=facGrpMates(i).filter(function(j){return isSet(LANDS[j]);})[0];
+    if(src!=null){var S=LANDS[src];
+      if(landStdOf(S)===landStdOf(L)){L.gf=landFactors(S).slice();if(S.gop!=null)L.gop=S.gop;}
+      if(gaCaseIdx(S)===gaCaseIdx(L)){L.gaf=landGaFactors(S).slice();if(S.gaop!=null)L.gaop=S.gaop;}}
+    else ['gf','gop','gaf','gaop'].forEach(function(k){facGrpPush(i,k);});
+  }
+  calcGongsi();try{calcGeorae();}catch(e){}saveForm();}
+function facGrpCls(i){var g=facGrpOf(i);return g?(' bgrp-'+g.toLowerCase()):'';}
+function facGrpSel(i){if(typeof i!=='number'||!facGrpOn()||isOut(LANDS[i]))return '';var g=facGrpOf(i);
+  return '<br><select class="fgrp-sel" title="같은 글자끼리 개별요인·비교의견을 같이 씁니다(본건/표준지·본건/거래사례). 한 필지만 고치면 묶음 전체가 같은 값" onchange="facSetGrp('+i+',this.value)">'
+    +'<option value="">-</option>'+FAC_GRPS.map(function(x){return '<option value="'+x+'"'+(g===x?' selected':'')+'>'+x+'</option>';}).join('')+'</select>';}
+// 표 칸 oninput 꼬리 — 묶음이면 묶음 필지에도
+// 비교의견은 글상자라 표를 다시 그리지 않고 묶음 필지 글상자 글자만 바꾼다(치는 중 커서 유지)
+function facGrpOpSync(el,kind){var i=+el.getAttribute('data-li'),L=LANDS[i];if(!L)return;
+  facGrpMates(i).forEach(function(j){if(LANDS[j][kind]!==L[kind])return;   // facGrpPush가 옮긴(표준지·사례가 같은) 필지만
+    document.querySelectorAll('textarea.opta[data-ok="'+kind+'"][data-li="'+j+'"]').forEach(function(t){if(t!==el)t.value=L[kind];});});}
+function facGrpTail(i,kind){return typeof i==='number'?'facGrpPush('+i+',\''+kind+'\');':'';}
 function renderGaebyeol(){
   var gs=facGroups();
   var parts=gs.map(function(g){
@@ -4240,9 +4322,9 @@ function renderGaebyeol(){
     g.idx.forEach(function(i){var L=rowObj(i),f=landFactors(L),group=isGrpKey(i);
       var first=group?'<td rowspan="2" style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개 공통">'+groupWord()+'</td>'
         :isZoneKey(i)?zoneHeadCell(i,2)
-        :'<td rowspan="2"'+(isSub(L)?' title="'+landParcelNo(i)+'번 필지의 나눈 줄 '+esc(subReason(L))+'"':'')+'>'+landNo(i)+'</td>';
+        :'<td rowspan="2" class="fgrp-c'+facGrpCls(i)+'"'+(isSub(L)?' title="'+landParcelNo(i)+'번 필지의 나눈 줄 '+esc(subReason(L))+'"':'')+'>'+landNo(i)+facGrpSel(i)+'</td>';
       h+='<tr>'+first+stdPickCell(i,group)+
-        sl.map(function(k){return '<td class="jud-c"><input class="fac" value="'+esc(f[k])+'" oninput="'+(group?'setGroupFac(\'\','+k+',this.value)':rowRef(i)+'.gf['+k+']=this.value')+';calcGongsi();saveForm();"></td>';}).join('')+
+        sl.map(function(k){return '<td class="jud-c"><input class="fac" value="'+esc(f[k])+'" oninput="'+(group?'setGroupFac(\'\','+k+',this.value)':rowRef(i)+'.gf['+k+']=this.value;'+facGrpTail(i,'gf'))+';calcGongsi();saveForm();"></td>';}).join('')+
         '<td class="calc-c fac">'+facProduct(f,d).toFixed(3)+'</td></tr>'+gopRow(i,sl.length+2);});
     return {cap:'표준지 '+String.fromCharCode(65+g.std)+' — '+d,html:h};});
   if(!parts.length)parts=[{cap:'',html:facHead('비교<br>표준지',stdDaegu(0))}];
@@ -4437,9 +4519,9 @@ function calcGeorae(){
   var hfParts=facGroups().map(function(g){
     var d=g.daegu,sl=facSlots(d),hf=facHead('사례',d);
     g.idx.forEach(function(i){var L=rowObj(i),f=landGaFactors(L),group=isGrpKey(i);
-      var first=group?'<td rowspan="2" style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개 공통">'+groupWord()+'</td>':isZoneKey(i)?zoneHeadCell(i,2):'<td rowspan="2">'+landNo(i)+'</td>';
+      var first=group?'<td rowspan="2" style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개 공통">'+groupWord()+'</td>':isZoneKey(i)?zoneHeadCell(i,2):'<td rowspan="2" class="fgrp-c'+facGrpCls(i)+'"'+(facGrpOf(i)?' title="개별요인 묶음 '+facGrpOf(i)+' — 2-1 탭 개별요인비교 표 일련번호 칸에서 바꿉니다"':'')+'>'+landNo(i)+(facGrpOf(i)?'<br><span class="fgrp-tag">'+facGrpOf(i)+'</span>':'')+'</td>';
       hf+='<tr>'+first+gaPickCell(i)+
-        sl.map(function(k){return '<td class="jud-c"><input class="fac" value="'+esc(f[k])+'" oninput="'+(group?'setGroupFac(\'ga\','+k+',this.value)':rowRef(i)+'.gaf['+k+']=this.value')+';calcGeorae();saveForm();"></td>';}).join('')+
+        sl.map(function(k){return '<td class="jud-c"><input class="fac" value="'+esc(f[k])+'" oninput="'+(group?'setGroupFac(\'ga\','+k+',this.value)':rowRef(i)+'.gaf['+k+']=this.value;'+facGrpTail(i,'gaf'))+';calcGeorae();saveForm();"></td>';}).join('')+
         '<td class="calc-c fac">'+facProduct(f,d).toFixed(3)+'</td></tr>'+gaopRow(i,sl.length+2);});
     return {cap:'본건 기호 '+g.idx.map(rowNo).join(', ')+' — '+d+' 조건',html:hf};});   // 거래사례는 본건과 비교 — 표준지 이름 대신 본건 기호(지대는 조건 칸 수 때문에 표를 나눔)
   setFacTables('tblGaFactors',hfParts);facToneAll();
@@ -4802,7 +4884,8 @@ function renderBldCalc(){
       +'<td colspan="'+(8+(obs?1:0))+'"></td><td class="calc-c">'+(run.amt?won(run.amt):'-')+'</td></tr>';run=null;};
   var subAdd=function(r,size,amt){var d=String(r['동']||'').trim();if(run&&run.d!==d)subFlush();
     if(!run)run={d:d,n:0,size:0,amt:0};run.n++;run.size+=size||0;run.amt+=amt||0;};
-  rows.forEach(function(r,i){
+  // 「위와 묶기」 줄은 묶음 첫 줄과 한 줄(면적 합계) — 줄 번호 i = 묶음 첫 줄(재조달원가·내용연수 BLD_STATE[i])
+  bldMergeGroups(rows).forEach(function(g){var r=g.r,i=g.i;
     elapsed=elapsedOf(r);
     // 평가외 층(2026-12-01) — 면적만, 단가·금액 없이 「감정평가 외」. 건물가액·사정면적 합계에서 빼고 공부면적엔 넣는다
     if(bldIsOut(r)){var og=num(r['연면적'])||num(r['사정면적']);gongbuSum+=og;outSum+=og;subAdd(r,0,0);
@@ -4825,7 +4908,7 @@ function renderBldCalc(){
     total+=amt;areaSum+=size||0;gongbuSum+=gongbu||0;subAdd(r,size,amt);
     docRows.push({data:r,reCost:num(reCost),life:lf,elapsed:elapsed,eff:obs?age:null,remaining:Math.max(0,lf-ec),ratio:ratio,apply:applyUnit,size:size,gongbu:gongbu,total:amt});
     h+='<tr>'+(multiDong?('<td>'+(r['동']||'')+'</td>'):'')+
-       '<td>'+(r['층별']||'')+'</td>'+areaCell(size,gongbu)+'<td>'+(r['용도']||'')+'</td><td>'+(r['구조']||'')+'</td>'+
+       '<td>'+(r['층별']||'')+(r._merged?'<br><span class="hint" style="color:#b91c1c" title="대상물건 탭 건물 표에서 「위와 묶기」한 줄">'+r._merged+'줄 묶음</span>':'')+'</td>'+areaCell(size,gongbu)+'<td>'+(r['용도']||'')+'</td><td>'+(r['구조']||'')+'</td>'+
        bldGrpCell(i)+
        '<td class="jud-c'+grpCls+'"><input id="'+key+'" value="'+reCost+'" placeholder="예 1,200,000" oninput="bldSet('+i+',\'reCost\',this.value)"></td>'+
        '<td class="jud-c'+grpCls+'"><input id="'+lifeKey+'" value="'+life+'" oninput="bldSet('+i+',\'life\',this.value)"></td>'+

@@ -156,7 +156,7 @@ const outDir=process.env.TOJI_OUT||'';   // 지정하면 만든 서류를 저장
     return {n:LANDS.length,no:LANDS.map((l,i)=>landNo(i)),saj:LANDS[0]['사정면적'],size:g.size,out:g.outSize,gongbu:g.gongbuSize,evalG:g.evalGongbu,
       total:g.total,apply:g.rows.map(r=>r.apply),parcels:landParcelCount(),addr:document.getElementById('sd_addr').textContent,
       sisan:[...document.querySelectorAll('#tblSisan tr')].map(tr=>tr.cells[0].textContent),
-      fac:[...document.querySelectorAll('#tblGaebyeol tr')].filter(tr=>tr.cells.length>2).map(tr=>tr.cells[0].textContent)};
+      fac:[...document.querySelectorAll('#tblGaebyeol tr')].filter(tr=>tr.cells.length>2).map(tr=>[...tr.cells[0].childNodes].filter(n=>n.tagName!=='SELECT').map(n=>n.textContent).join(''))};
   });
   console.log('② 양주',s2);
   assert.deepEqual(s2.no,['1','1-1','1-2','2']);

@@ -29,7 +29,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     },mode);
     const state=()=>page.evaluate(()=>({mode:SAJ_MODE.land,ild:ILDANJI,box:document.getElementById('ov_ildanji').checked,
       sel:document.getElementById('landSajMode').value,
-      facFirst:[...document.querySelectorAll('#tblGaebyeol tr')].slice(1).filter(tr=>tr.querySelector('input.fac')).map(tr=>tr.cells[0].textContent),
+      facFirst:[...document.querySelectorAll('#tblGaebyeol tr')].slice(1).filter(tr=>tr.querySelector('input.fac')).map(tr=>[...tr.cells[0].childNodes].filter(n=>n.tagName!=='SELECT').map(n=>n.textContent).join('')),
       sisanFirst:[...document.querySelectorAll('#tblSisan tr')].slice(1).map(tr=>tr.cells[0].textContent),size:GONGSI_RESULT.size}));
     const click=()=>page.click('#ov_ildanji');
 
