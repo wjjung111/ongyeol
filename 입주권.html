@@ -2206,9 +2206,15 @@ function IpjCaseRail({items,curId,onOpen,onDel,onNew,onAll,allOn,collapsed,setCo
   </div>);
 }
 // 내려받기 전 확인 — 탭 배지(남은 일)와 「3. 서류 · 청구서」 목록이 같이 쓴다. step = 고치러 갈 탭
+// 거래시점·전례 기준시점이 작성일자/기준시점보다 뒤인지 — 집건 dateAfterWarn과 같은 규칙(2026-12-08)
+const ipjDateAfterWarn=(dateStr,ov)=>{const dn=v=>{const m=String(v||"").match(/(\d{4})[.\-\/]\s*(\d{1,2})[.\-\/]\s*(\d{1,2})/);return m?(+m[1])*10000+(+m[2])*100+(+m[3]):null;};
+  const t=dn(dateStr);if(t==null)return"";const wd=dn(ov&&ov.writeDate),bd=dn(ov&&ov.baseDate);
+  if(bd!=null&&t>bd)return"기준시점("+ov.baseDate+") 이후";if(wd!=null&&t>wd)return"작성일자("+ov.writeDate+") 이후";return"";};
+const IPJ_WARN_BAR={background:"#fef2f2",border:"1px solid #fecaca",color:"#b91c1c",borderRadius:6,padding:"6px 10px",margin:"0 0 6px",fontSize:12,fontWeight:600};
 function ipjPreflight(ov,cases,saved,cal){
   const t=v=>String(v||"").trim();
   const sel=(cases||[]).filter(c=>c.isShown!==false&&c.isSelected),noTA=sel.filter(c=>!c.timeAdj);
+  const shownAll=(cases||[]).filter(c=>c.isShown!==false),lateSel=sel.filter(c=>ipjDateAfterWarn(c.tradeDate,ov));
   const U=ov.units||[],noBy=U.filter(x=>!(pNum(x.bunyangga)>0)),g=pNum(ov.gwolli),fT=(cal&&cal.finalDecided)||0;
   return [
     {k:"save",ok:!!saved,l:"접수번호 저장",d:saved?t(ov.caseNo):"접수번호를 넣고 💾 저장",step:0},
@@ -2217,6 +2223,7 @@ function ipjPreflight(ov,cases,saved,cal){
     {k:"gwolli",ok:g!=null,l:"권리가액",d:g!=null?fmt(g)+"원":"비어 있음",step:0},
     {k:"bunyang",ok:U.length>0&&!noBy.length,l:"조합원분양가",d:!U.length?"본건 호수 없음":noBy.length?noBy.map(x=>"("+x.sym+")").join(" ")+" 비어 있음":"입력됨",step:0},
     {k:"sel",ok:sel.length>0,l:"사례 선정",d:sel.length?sel.length+"건":"선정된 사례 없음",step:1},
+    {k:"late",ok:!lateSel.length,l:"선정 사례 거래시점",d:lateSel.length?lateSel.map(c=>(IPJ_CIRCLED[shownAll.indexOf(c)]||"")+" "+c.tradeDate).join(", ")+" — 기준시점 이후":"기준시점 이전",step:1},
     {k:"ta",ok:sel.length>0&&!noTA.length,l:"선정 사례 시점수정치",d:!sel.length?"-":noTA.length?noTA.length+"건 미입력":sel.map(c=>fmtDec(c.timeAdj,5)).join(", "),step:1},
     {k:"amt",ok:fT>0,l:"감정평가액",d:fT>0?fmt(fT)+"원":"아직 없음",step:1},
   ];
@@ -2716,24 +2723,25 @@ function IpjJeonryeCard({ov,setOv}){
   const sortP=k=>{const next=pSort.key===k?{key:k,asc:!pSort.asc}:{key:k,asc:true};setPSort(next);put(ipjSortRows(list.map(j=>({...j,_danga:ipjJeonryeDanga(j)})),next).map(({_danga,...j})=>j));};
   const dropP=(f,t)=>{if(f===t)return;const a=[...list];const it=a.splice(f,1)[0];a.splice(t,0,it);put(a);};
   const PTh=p=><IpjSortTh {...p} sort={pSort} onSort={sortP} grip={crP.grip}/>;
+  const lateP=list.filter(j=>ipjDateAfterWarn(j.baseDate,ov)).length;
   return(<>
     <div style={{...S.h2,marginTop:16,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
       <span>평가전례 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{list.length}건 · 단가는 감정평가액 ÷ 면적 자동</span></span>
       <button style={{...S.btn,...BTN.s,fontSize:12,padding:"4px 12px"}} onClick={add}>+ 전례 추가</button></div>
     {list.length===0?<div style={{fontSize:12,color:"#94a3b8"}}>아직 없음 — 위 붙여넣기 칸에 카파허브 표를 붙여넣거나 「+ 전례 추가」로 넣으세요.</div>:
-    <div style={{overflowX:"auto"}}><table ref={crP.ref} className={crP.cls} style={{...S.tbl,...crP.style}}>{crP.cols}<thead><tr>
+    <div style={{overflowX:"auto"}}>{lateP>0&&<div className="ipj-late-bar" style={IPJ_WARN_BAR}>⚠️ 작성일자/기준시점 이후 평가전례 {lateP}건 — 기준시점을 확인하세요</div>}<table ref={crP.ref} className={crP.cls} style={{...S.tbl,...crP.style}}>{crP.cols}<thead><tr>
       <th style={{...S.th,width:24}} title="⠿를 끌어 순서 바꾸기">{crP.grip(0)}</th><th style={{...S.th,width:40}}>기호{crP.grip(1)}</th>
       <PTh i={2} label="법정동" k="location"/><PTh i={3} label="지번" k="jibun"/><PTh i={4} label="건물명" k="aptName"/>
       <th style={S.th}>동/층/호{crP.grip(5)}</th><PTh i={6} label="면적(㎡)" k="area"/><PTh i={7} label="목적" k="purpose"/>
       <PTh i={8} label="감정평가액" k="amount"/><PTh i={9} label="단가" k="_danga"/><PTh i={10} label="기준시점" k="baseDate"/>
       <th style={{...S.th,width:28}}>{crP.grip(11)}</th>
     </tr></thead><tbody>
-      {list.map((j,i)=>(<DragRow key={j.id} index={i} onDrop={dropP}>
+      {list.map((j,i)=>(<DragRow key={j.id} index={i} onDrop={dropP} style={ipjDateAfterWarn(j.baseDate,ov)?{background:"#fee2e2"}:undefined}>
         <td style={{...S.td,fontWeight:700}}>#{i+1}</td>
         {[["location",70],["jibun",60],["aptName",130],["dongFloorHo",80],["area",60],["purpose",70]].map(([k,w])=><td key={k} style={{...S.td,padding:0}}><input className="ipj-cell" aria-label={k} value={j[k]||""} onChange={e=>uj(j.id,k,e.target.value)} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:w,textAlign:k==="area"?"right":k==="aptName"||k==="location"?"left":"center"}}/></td>)}
         <td style={{...S.td,padding:0}}><input className="ipj-cell" data-comma="" aria-label="amount" value={fmtComma(j.amount)} onChange={e=>uj(j.id,"amount",fmtComma(e.target.value))} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:110,textAlign:"right"}}/></td>
         <td style={{...S.td,textAlign:"right",color:"#475569"}}>{ipjJeonryeDanga(j)?fmt(ipjJeonryeDanga(j)):"-"}</td>
-        <td style={{...S.td,padding:0}}><input className="ipj-cell" aria-label="baseDate" value={j.baseDate||""} onChange={e=>uj(j.id,"baseDate",autoDateFmt(e.target.value))} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:84,textAlign:"center"}}/></td>
+        <td style={{...S.td,padding:0,position:"relative"}}><input className="ipj-cell" aria-label="baseDate" value={j.baseDate||""} onChange={e=>uj(j.id,"baseDate",autoDateFmt(e.target.value))} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:84,textAlign:"center",...(ipjDateAfterWarn(j.baseDate,ov)?{color:"#b91c1c",fontWeight:700}:{})}}/>{ipjDateAfterWarn(j.baseDate,ov)?<span className="ipj-late" title={ipjDateAfterWarn(j.baseDate,ov)} style={{position:"absolute",right:2,top:"50%",transform:"translateY(-50%)",color:"#dc2626",cursor:"help",pointerEvents:"auto"}}>⚠️</span>:null}</td>
         <td style={S.td}><span style={{cursor:"pointer",color:C.dng}} onClick={()=>del(j.id)}>✕</span></td>
       </DragRow>))}
     </tbody></table></div>}
@@ -2763,6 +2771,7 @@ function IpjTabSarye({ov,setOv,cases,setCases}){
       dongFloorHo:[r.dong,r.floor,r.ho].filter(x=>x!=null&&x!=="").join("/"),area:r.exclusiveArea!=null?String(r.exclusiveArea):"",purpose:r.purpose||"",amount:r.appraiseAmount?fmtComma(String(r.appraiseAmount)):"",baseDate:autoDateFmt(String(r.baseDate||""))}))]}));
     }catch(err){alert("평가전례 붙여넣기 실패: "+err.message);}};
   const noTaN=cases.filter(c=>c.isShown!==false&&!c.timeAdj).length;
+  const lateC=cases.filter(c=>ipjDateAfterWarn(c.tradeDate,ov)).length;
   return(<div className="s3-wrap">
     <div className="s3-top">
       <div style={S.paste}><div style={{fontSize:12,fontWeight:600,marginBottom:4}}>📋 거래사례 — 카이스에서 복사 → Ctrl+V (자동 추가)</div>
@@ -2772,8 +2781,9 @@ function IpjTabSarye({ov,setOv,cases,setCases}){
     </div>
     <div className="s3-card" style={S.card}>
       <div style={{...S.h2,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-        <span>거래사례 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{cases.length}건 · 선정 {selN}건{noTaN?<b style={{color:"#b45309"}}> · 시점수정치 미입력 {noTaN}건</b>:null}</span></span>
+        <span>거래사례 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{cases.length}건 · 선정 {selN}건{noTaN?<b style={{color:"#b45309"}}> · 시점수정치 미입력 {noTaN}건</b>:null}{lateC?<b style={{color:"#b91c1c"}}> · 기준시점 이후 {lateC}건</b>:null}</span></span>
         <button style={{...S.btn,...BTN.s,fontSize:12,padding:"4px 12px"}} onClick={addc}>+ 사례 추가</button></div>
+      {lateC>0&&<div className="ipj-late-bar" style={IPJ_WARN_BAR}>⚠️ 작성일자/기준시점 이후 거래사례 {lateC}건 — 시점수정 불가, 거래시점을 확인하세요(기준시점 {ov.baseDate||"미입력"})</div>}
       <div style={{overflowX:"auto"}}><table ref={crC.ref} className={crC.cls} style={{...S.tbl,...crC.style}}>{crC.cols}<thead><tr>
         <th style={{...S.th,width:24}} title="⠿를 끌어 순서 바꾸기">{crC.grip(0)}</th>
         <th style={{...S.th,width:34}} title="체크 해제하면 서류에서 뺌">표시{crC.grip(1)}</th>
@@ -2787,7 +2797,7 @@ function IpjTabSarye({ov,setOv,cases,setCases}){
         <th style={{...S.th,width:44}}>{crC.grip(15)}</th>
       </tr></thead><tbody>
         {cases.map((c,i)=>{const up=pNum(c.unitPrice),ta=pNum(c.timeAdj),tv=up&&ta?Math.round(up*ta):null;
-          return(<DragRow key={c.id} index={i} onDrop={dropC} style={{background:c.isSelected&&c.isShown!==false?C.sel:"#fff",...(c.isShown===false?{opacity:.4}:{})}}>
+          return(<DragRow key={c.id} index={i} onDrop={dropC} style={{background:ipjDateAfterWarn(c.tradeDate,ov)?"#fee2e2":c.isSelected&&c.isShown!==false?C.sel:"#fff",...(c.isShown===false?{opacity:.4}:{})}}>
           <td style={S.td}><input type="checkbox" aria-label={"표시 "+(IPJ_CIRCLED[i]||"")} checked={c.isShown!==false} onChange={e=>uc(c.id,"isShown",e.target.checked)}/></td>
           <td className="sel-chk" style={S.td}><input type="checkbox" aria-label={"선정 "+(IPJ_CIRCLED[i]||"")} checked={!!c.isSelected} onChange={()=>togSel(c.id)}/></td>
           <td style={{...S.td,fontWeight:700}}>{IPJ_CIRCLED[i]||c.symbol}</td>
@@ -2796,7 +2806,7 @@ function IpjTabSarye({ov,setOv,cases,setCases}){
           <td style={{...S.td,padding:0}}><input className="ipj-cell" value={c.exclusiveArea||""} onChange={e=>uc(c.id,"exclusiveArea",e.target.value)} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:56,textAlign:"right"}}/></td>
           <td style={{...S.td,padding:0}}><input className="ipj-cell" data-comma="" value={fmtComma(c.price)} onChange={e=>uc(c.id,"price",fmtComma(e.target.value))} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:104,textAlign:"right"}}/></td>
           <td style={{...S.td,padding:0}}><input className="ipj-cell" data-comma="" value={fmtComma(c.unitPrice)} onChange={e=>uc(c.id,"unitPrice",fmtComma(e.target.value))} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:86,textAlign:"right"}}/></td>
-          <td style={{...S.td,padding:0}}><input className="ipj-cell" value={c.tradeDate||""} onChange={e=>uc(c.id,"tradeDate",e.target.value)} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:84,textAlign:"center"}}/></td>
+          <td style={{...S.td,padding:0,position:"relative"}} title={ipjDateAfterWarn(c.tradeDate,ov)||undefined}><input className="ipj-cell" value={c.tradeDate||""} onChange={e=>uc(c.id,"tradeDate",e.target.value)} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:84,textAlign:"center",...(ipjDateAfterWarn(c.tradeDate,ov)?{color:"#b91c1c",fontWeight:700}:{})}}/>{ipjDateAfterWarn(c.tradeDate,ov)?<span className="ipj-late" title={ipjDateAfterWarn(c.tradeDate,ov)} style={{position:"absolute",right:2,top:"50%",transform:"translateY(-50%)",color:"#dc2626",cursor:"help"}}>⚠️</span>:null}</td>
           <td style={{...S.td,padding:0}}><input className="ipj-cell" value={c.approvalDate||""} onChange={e=>uc(c.id,"approvalDate",e.target.value)} onKeyDown={ipjGridNav} style={{...IPJ_CELL,minWidth:84,textAlign:"center"}}/></td>
           <td style={{...S.td,cursor:"pointer",fontWeight:700,color:c.timeAdj?C.acc:"#b45309",background:c.timeAdj?"transparent":"#fef9c3"}} title="클릭해서 시점수정치 입력" onClick={()=>setSjCase(c)}>{c.timeAdj?Number(c.timeAdj).toFixed(5):"입력"}</td>
           <td style={{...S.tdR,textAlign:"right",color:tv?"#1e293b":"#94a3b8"}} title={tv?`${fmt(up)} × ${Number(ta).toFixed(5)} ≒ ${fmt(tv)}`:"시점수정치를 넣으면 계산"}>{tv?fmt(tv):"-"}</td>
