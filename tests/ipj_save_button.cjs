@@ -19,11 +19,11 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
   const caseOf=async id=>JSON.parse(await ls('ipj:case:'+id)||'null');
   const fld=label=>page.locator(`div:has(> span:text-is("${label}")) input`).first();
   try{
-    await page.goto(url+'/입주권.html',{waitUntil:'domcontentloaded'});await page.waitForSelector('text=④ 가격산출',{timeout:60000});
+    await page.goto(url+'/입주권.html',{waitUntil:'domcontentloaded'});await page.waitForSelector('text=3. 서류 · 청구서',{timeout:60000});
     // ① 새 평가서 — 번호를 쳐도 저장 안 함
     await page.getByRole('button',{name:'+ 새 평가서'}).click();
     assert(await page.locator('.unsaved-msg').isVisible(),'저장 안 됨 안내');
-    await page.click('text=② 접수개요');
+    await page.click('text=1. 접수 · 대상물건');
     await fld('접수번호').fill('ON1');await fld('의뢰인').fill('홍길동');
     await page.waitForTimeout(1200);
     assert.equal(await ls('ipj:case:ON1'),null,'💾 전엔 저장 안 함');
@@ -46,7 +46,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
     console.log('② OK');
     // ③ 이미 있는 번호 거절
     await page.getByRole('button',{name:'+ 새 평가서'}).click();
-    await page.click('text=② 접수개요');
+    await page.click('text=1. 접수 · 대상물건');
     await fld('접수번호').fill('ON12');await fld('의뢰인').fill('덮어쓰면안됨');
     dialogs.length=0;await page.getByRole('button',{name:'💾 저장 (ON12)'}).click();await page.waitForTimeout(600);
     assert(dialogs.some(m=>m.includes('이미 있습니다')),'거절 안내');
@@ -56,7 +56,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
     await page.getByRole('button',{name:/📂 저장된 건/}).click();
     await page.locator('tr:has-text("ON12") >> text=열기').click();
     await page.evaluate(()=>{const k='ipj:case:ON12',o=JSON.parse(localStorage.getItem(k));o.ov.client='다른창';o.ov.owner='다른창 소유자';o.ov.projName='다른 사업';localStorage.setItem(k,JSON.stringify(o));});
-    await page.click('text=② 접수개요');await fld('의뢰인').fill('이 화면');
+    await page.click('text=1. 접수 · 대상물건');await fld('의뢰인').fill('이 화면');
     await page.waitForTimeout(800);
     assert.equal((await caseOf('ON12')).ov.client,'이 화면');
     const ring=JSON.parse(await ls('ipj:appraisal-bak:ON12')||'[]');
@@ -68,7 +68,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
     assert.equal((await caseOf('ON12')).ov.client,'다른창','되돌리기 → 저장소');
     console.log('④ OK');
     // 새로 열어도 마지막 건 복원
-    await page.reload({waitUntil:'domcontentloaded'});await page.waitForSelector('text=④ 가격산출',{timeout:60000});
+    await page.reload({waitUntil:'domcontentloaded'});await page.waitForSelector('text=3. 서류 · 청구서',{timeout:60000});
     await page.waitForTimeout(800);
     assert.equal(await page.locator('.unsaved-msg').count(),0,'새로고침 뒤 마지막 건(ON12) 복원 — 저장 안 됨 안내 없음');
     assert.equal((await caseOf('ON12')).ov.client,'다른창','열기만 해도 내용 그대로');

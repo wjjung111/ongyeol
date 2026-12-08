@@ -23,14 +23,14 @@ const bodyAfter=(xml,h)=>{const T=texts(xml),i=T.indexOf(h);assert(i>=0,h);retur
     page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());page.setDefaultTimeout(20000);
     await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});return u.startsWith(url)?r.continue():r.abort();});
     await page.addInitScript(()=>{try{localStorage.setItem('arap-user-name','wdw');}catch(e){}});
-    await page.goto(url+'/입주권.html',{waitUntil:'domcontentloaded'});await page.waitForSelector('text=② 접수개요',{timeout:60000});
-    await page.click('text=② 접수개요');
+    await page.goto(url+'/입주권.html',{waitUntil:'domcontentloaded'});await page.waitForSelector('text=1. 접수 · 대상물건',{timeout:60000});
+    await page.click('text=1. 접수 · 대상물건');
     const ta=l=>page.getByRole('textbox',{name:l,exact:true});
     // 기본: 양식 문구가 칸에 들어 있고 Ⅱ. 건물상황도 보임
     assert.equal(await ta('요항표 4. 접면도로 상황').inputValue(),'아파트단지 내 포장도로를 통해 외곽 공도와 연계될 예정임.');
     assert.equal(await ta('요항표 1. 건물의 구조').inputValue(),'기준시점 현재 신축예정임.');
     // 사업 단계 준공·입주 → 4개 문구가 기본값으로
-    await page.click('text=① 대상물건개요');await page.locator('.stage-btn',{hasText:'준공'}).click();await page.click('text=② 접수개요');
+    await page.click('text=1. 접수 · 대상물건');await page.locator('.stage-btn',{hasText:'준공'}).click();await page.click('text=1. 접수 · 대상물건');
     assert.equal(await ta('요항표 4. 접면도로 상황').inputValue(),'아파트단지 내 포장도로를 통해 외곽 공도와 연계되어 있음.');
     assert.equal(await page.locator('.yh-item[data-k="1-4"]').getByText(/기본 문구:/).count(),0,'단계 기본값이면 고친 것 아님');
     await ta('요항표 4. 접면도로 상황').fill('아파트단지 내 도로를 통해 공도와 연계되어 있음.');
@@ -40,7 +40,7 @@ const bodyAfter=(xml,h)=>{const T=texts(xml),i=T.indexOf(h);assert(i>=0,h);retur
     await ta('요항표 5. 토지이용계획 및 공법상제한사항').fill('기준시점 현재 이전고시 전으로 지적 미정리된 상태임.');
     await ta('요항표 1. 지리적 위치 3').fill(' 인근에 소재함.');
     await page.waitForTimeout(300);
-    const [dl]=await Promise.all([page.waitForEvent('download',{timeout:60000}),page.click('text=④ 가격산출').then(()=>page.getByRole('button',{name:'5. 요항표'}).click())]);
+    const [dl]=await Promise.all([page.waitForEvent('download',{timeout:60000}),page.click('text=3. 서류 · 청구서').then(()=>page.getByRole('button',{name:'5. 요항표'}).click())]);
     const f=path.join(tmp,'yh.hwpx');await dl.saveAs(f);const z=unzip(fs.readFileSync(f));const xml=z['Contents/section0.xml'].toString('utf8');
     assert(!xml.includes('{{'),'미치환 토큰 없음');
     assert.equal(bodyAfter(xml,'4. 접면도로 상황'),'아파트단지 내 도로를 통해 공도와 연계되어 있음.');
@@ -54,7 +54,7 @@ const bodyAfter=(xml,h)=>{const T=texts(xml),i=T.indexOf(h);assert(i>=0,h);retur
     assert(xml.includes('<hp:footer'),'꼬리말 유지');
     const T=texts(xml),i1=T.indexOf('1. 지리적 위치 ');assert.equal(T.slice(i1+1,T.indexOf('2. 부근상황')).join(''),"대상물건은 서울특별시 서초구 방배동 소재 지하철 7호선 '이수역' 동측 인근에 소재함.",'Ⅰ-1 조각 수정 + 파란 칸 값');
     // ↺ 기본 문구로
-    await page.click('text=② 접수개요');
+    await page.click('text=1. 접수 · 대상물건');
     await page.locator('.yh-item[data-k="1-4"]').locator('xpath=preceding-sibling::div[1]').getByText('↺ 기본 문구로').click();
     assert.equal(await ta('요항표 4. 접면도로 상황').inputValue(),'아파트단지 내 포장도로를 통해 외곽 공도와 연계되어 있음.','↺ = 단계 기본값');
     await page.locator('.yh-item[data-k="1-4"]').locator('xpath=preceding-sibling::div[1]').locator('.yh-undo').click();

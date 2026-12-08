@@ -17,8 +17,8 @@ function unzip(buf){const files={};let p=0;
     const ctx=await browser.newContext({acceptDownloads:true,viewport:{width:1500,height:900}}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
     await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});return u.startsWith(base)?r.continue():r.abort();});
     await page.addInitScript(()=>{try{localStorage.setItem('arap-user-name','wdw');}catch(e){}});
-    await page.goto(base+'/'+encodeURI('입주권.html'),{waitUntil:'domcontentloaded'});await page.waitForSelector('text=② 접수개요',{timeout:60000});
-    const opinion=async name=>{await page.click('text=④ 가격산출');
+    await page.goto(base+'/'+encodeURI('입주권.html'),{waitUntil:'domcontentloaded'});await page.waitForSelector('text=1. 접수 · 대상물건',{timeout:60000});
+    const opinion=async name=>{await page.click('text=3. 서류 · 청구서');
       const [d]=await Promise.all([page.waitForEvent('download',{timeout:60000}),page.click('button:text-is("3. 의견서")')]);
       const f=path.join(out,name);await d.saveAs(f);return unzip(fs.readFileSync(f))['Contents/section0.xml'].toString('utf8');};
     // 산출내역 문단(「× 100」 든 문단)에서 첫 줄바꿈 앞 글자 — 값 칸은 글자색 때문에 런이 나뉘어 있어 태그를 걷어 내고 읽음
@@ -28,8 +28,8 @@ function unzip(buf){const files={};let p=0;
     assert.deepEqual([...new Set(cellsOf(x))],['서울 &gt; 강남지역 &gt; 동남권 &gt; 서초구'],'샘플 산출내역');
     assert.doesNotMatch(x,/\{\{[^}]+\}\}/,'미치환 토큰');
     // ② 시점수정 지역 비우고 사례 시점수정을 전주 완산구 지수로
-    await page.click('text=① 대상물건개요');await page.locator('div:has(> span:text-is("시점수정 지역")) input').first().fill('');
-    await page.click('text=④ 가격산출');
+    await page.click('text=1. 접수 · 대상물건');await page.locator('div:has(> span:text-is("시점수정 지역")) input').first().fill('');
+    await page.click('text=2. 사례 · 가격산출');
     const tds=page.locator('td[title="클릭해서 시점수정치 입력"]:visible');const n=await tds.count();assert.ok(n>0);
     for(let i=0;i<n;i++){await tds.nth(i).click();await page.waitForSelector('text=시점수정치 계산');
       await page.getByLabel('시점수정 지역 검색').fill('완산');await page.locator('tr[data-key="완산구"]').click();   // 지역 = 표 목록

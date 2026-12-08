@@ -39,20 +39,21 @@ const flat=(apt,ov,unit)=>({ov:{rndAmt:'100000',finalRndMode:'none',...ov},unit:
     await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});return u.startsWith(url)?r.continue():r.abort();});
     if(spec){const s=seed(spec);await page.addInitScript(([id,d])=>{try{localStorage.setItem('arap-user-name','wdw');localStorage.setItem('ipj:case-list',JSON.stringify([{id,label:id,updated:'2026.10.15'}]));localStorage.setItem('ipj:case:'+id,d);}catch(e){}},[s.id,s.data]);}
     else await page.addInitScript(()=>{try{localStorage.setItem('arap-user-name','wdw');}catch(e){}});
-    await page.goto(url+'/입주권.html',{waitUntil:'domcontentloaded'});await page.waitForSelector('text=④ 가격산출',{timeout:60000});return {ctx,page,errors,dialogs};};
+    await page.goto(url+'/입주권.html',{waitUntil:'domcontentloaded'});await page.waitForSelector('text=3. 서류 · 청구서',{timeout:60000});return {ctx,page,errors,dialogs};};
   let n=0;const saveZ=async(page,name)=>{const [dl]=await Promise.all([page.waitForEvent('download',{timeout:60000}),page.getByRole('button',{name}).click()]);const f=path.join(tmp,(n++)+'.hwpx');await dl.saveAs(f);return unzip(fs.readFileSync(f));};
   const save=async(page,name)=>(await saveZ(page,name))['Contents/section0.xml'].toString('utf8');
   // 글자모양 id → 굵게/밑줄 여부
   const charPrs=hdr=>Object.fromEntries((hdr.match(/<hh:charPr\b[\s\S]*?<\/hh:charPr>/g)||[]).map(c=>[c.match(/\bid="(\d+)"/)[1],{bold:/<hh:bold\/>/.test(c),under:/<hh:underline type="BOTTOM"/.test(c)}]));
   const runCpr=(xml,text)=>{const i=xml.indexOf('<hp:t>'+text+'</hp:t>');assert(i>=0,text);const r=xml.lastIndexOf('<hp:run ',i);return xml.slice(r,i).match(/charPrIDRef="(\d+)"/)[1];};
-  const sidebar=async page=>(await page.getByText('📋 대상물건(입주권)',{exact:true}).locator('xpath=../..').innerText()).replace(/\s+/g,' ');
+  const sidebar=async page=>{await page.click('text=2. 사례 · 가격산출');return (await page.locator('.js-bar').innerText()).replace(/\s+/g,' ');};   // 요약 띠 「지금 결과」(2026-12-08 왼쪽 요약 → 요약 띠)
   try{
     // A. 광명 ① 미수령 포함 + 병기(기본) — [별첨] 1,287,870,000
     {
       const {ctx,page,errors,dialogs}=await open({});
-      await page.click('text=④ 가격산출');
+      await page.click('text=2. 사례 · 가격산출');
       assert(await page.locator('.appendix-preview').isVisible(),'별첨 미리보기');
       assert((await page.locator('.appendix-preview').innerText()).includes('1,287,870,000'),'미리보기 금액');
+      await page.click('text=3. 서류 · 청구서');
       const ps=paras(await save(page,'3. 의견서')),all=ps.join('\n');
       assert.deepEqual(dialogs,[],'확인창 없음');
       assert(!all.includes('{{'),'미치환 토큰 없음');
@@ -90,7 +91,7 @@ const flat=(apt,ov,unit)=>({ov:{rndAmt:'100000',finalRndMode:'none',...ov},unit:
     // A-2. 「귀 의뢰인 확인 완료」 체크, 바항에도 병기 문단
     {
       const {ctx,page,errors}=await open({ov:{clientConfirmed:true,altInBody:true}});
-      await page.click('text=④ 가격산출');
+      await page.click('text=3. 서류 · 청구서');
       const ps=paras(await save(page,'3. 의견서'));
       assert(ps.some(t=>t.includes('(비례율 109.83% 기준, 귀 의뢰인 확인 완료)')),'확인 완료 문구');
       assert(item(ps,'바').includes('미수령 환급금(342,130,000원)을 고려하지 않은 경우의 입주권 가액을 금 1,287,870,000원으로 병기하오니'),'바항 병기 문단');
@@ -100,11 +101,11 @@ const flat=(apt,ov,unit)=>({ov:{rndAmt:'100000',finalRndMode:'none',...ov},unit:
     {
       const {ctx,page,errors,dialogs}=await open({ov:{refundMode:'exclude'}});
       assert(await page.locator('.exclude-warn').isVisible(),'② 경고');
-      await page.click('text=④ 가격산출');
+      await page.click('text=2. 사례 · 가격산출');
       assert((await page.locator('.op-checks').innerText()).includes('매매계약서'),'검증 안내');
-      let ps=paras(await save(page,'3. 의견서'));
+      await page.click('text=3. 서류 · 청구서');let ps=paras(await save(page,'3. 의견서'));
       assert(dialogs.some(m=>m.includes('매매계약서')),'확인창');
-      await page.click('text=① 대상물건개요');await page.locator('.contract-chk input').check();await page.click('text=④ 가격산출');
+      await page.click('text=1. 접수 · 대상물건');await page.locator('.contract-chk input').check();await page.click('text=3. 서류 · 청구서');
       dialogs.length=0;ps=paras(await save(page,'3. 의견서'));assert.deepEqual(dialogs,[],'확보 후 확인창 없음');
       const all=ps.join('\n'),ba=item(ps,'바');
       assert(ba.startsWith('바. 본건은 매매계약상 조합 제시자료(조합원 분담금 통지문 및 입주정산금 통지문)상 환급금 342,130,000원의 수령권이 원조합원에게 귀속되는 바'),'바항 7-4');
@@ -123,10 +124,10 @@ const flat=(apt,ov,unit)=>({ov:{rndAmt:'100000',finalRndMode:'none',...ov},unit:
     ]){
       const {ctx,page,errors}=await open(spec);
       const sb=await sidebar(page);
-      assert(sb.includes(want+' 원'),name+' 감정평가액 '+want+' / '+sb);
-      assert(sb.includes(alt+' 원'),name+' 병기 '+alt+' / '+sb);
+      assert(sb.includes(want),name+' 감정평가액 '+want+' / '+sb);
+      assert(sb.includes(alt),name+' 병기 '+alt+' / '+sb);
       if(name==='헤리스톤'){
-        await page.click('text=④ 가격산출');
+        await page.click('text=3. 서류 · 청구서');
         const ps=paras(await save(page,'3. 의견서'));
         assert(item(ps,'바').startsWith('바. 본건 입주권의 분담금은 191,848,476원이며, 의뢰인 요청에 의한 바 분담금 완납을 전제로 평가하였음.'),'바항 7-2');
         assert.deepEqual(after(ps,'5. 감정평가조건',2),['가. 감정평가조건 부가의 근거','「감정평가에 관한 규칙」 제6조 제2항 제2호 및 제3항에 따라 의뢰인이 요청한 감정평가조건의 합리성, 적법성 및 실현가능성을 검토하여 다음과 같은 조건을 붙여 감정평가하였음.'],'조건 8-2');
@@ -140,8 +141,8 @@ const flat=(apt,ov,unit)=>({ov:{rndAmt:'100000',finalRndMode:'none',...ov},unit:
     // E. 방배 이상기(분담, 샘플) — 6,313,565,001, 바항 7-1, 6.다 분담금형, 표 머리 종전
     {
       const {ctx,page,errors}=await open(null);
-      assert((await sidebar(page)).includes('6,313,565,001 원'),'이상기 금액');
-      await page.click('text=④ 가격산출');
+      assert((await sidebar(page)).includes('6,313,565,001'),'이상기 금액');
+      await page.click('text=3. 서류 · 청구서');
       const ps=paras(await save(page,'3. 의견서')),all=ps.join('\n');
       assert.equal(item(ps,'바'),'바. 본건 입주권의 분담금은 31,434,999원이며, 조합 제시자료(조합원 분담금 통지문 및 입주정산금 통지문)에 의하면 기준시점 현재까지 납부된 금액은 0원인 바, 이를 고려하여 감정평가하였음.','바항 7-1');
       assert(!item(ps,'다').includes('다만,'),'다항 환급금 문장 없음');
@@ -153,7 +154,7 @@ const flat=(apt,ov,unit)=>({ov:{rndAmt:'100000',finalRndMode:'none',...ov},unit:
     // G. 사업 단계 「준공·입주(이전고시 전)」 — 나·라·6.다 문구, 요항표 접면도로
     {
       const {ctx,page,errors}=await open({ov:{stage:'done'}});
-      await page.click('text=④ 가격산출');
+      await page.click('text=3. 서류 · 청구서');
       const ps=paras(await save(page,'3. 의견서'));
       assert(item(ps,'나').startsWith('나. 본건 광명제1R구역 주택재개발정비사업은 관리처분계획인가 후 공사가 완료되어 입주가 진행되었으나'),'나항 준공');
       assert(item(ps,'라').startsWith('라. 본건은 2025년 12월경부터 입주가 진행된 아파트에 대한 입주권으로, 기준시점 현재 재개발사업의 이전고시가'),'라항 준공');
@@ -164,19 +165,19 @@ const flat=(apt,ov,unit)=>({ov:{rndAmt:'100000',finalRndMode:'none',...ov},unit:
     // H. 옛 수정값 옮기기 — 마항(숫자 키 7:0)·나항(opProjectStatus) 그대로, 화면에서 ↺로 기본 문구
     {
       const {ctx,page,errors}=await open({ov:{opMethodText:{'7:0':'사용자가 고친 마항 문구.'},opProjectStatus:'사용자 나항 앞부분,'}});
-      await page.click('text=④ 가격산출');
+      await page.click('text=3. 서류 · 청구서');
       let ps=paras(await save(page,'3. 의견서'));
       assert.equal(item(ps,'마'),'마. 사용자가 고친 마항 문구.','마항 옛 수정값');
       assert(item(ps,'나').startsWith('나. 사용자 나항 앞부분, 도시 및 주거환경정비법제 81조'),'나항 옛 수정값');
-      await page.click('text=① 대상물건개요');
+      await page.click('text=1. 접수 · 대상물건');
       await page.locator('.op-item[data-k="4마"]').getByText('↺ 기본 문구로').click();
-      await page.click('text=④ 가격산출');ps=paras(await save(page,'3. 의견서'));
+      await page.click('text=3. 서류 · 청구서');ps=paras(await save(page,'3. 의견서'));
       assert(item(ps,'마').startsWith('마. 부동산을 취득할 수 있는 권리'),'↺ 복원');
       // ↩ 고친 문구로 — 기본 문구로 갔다가 다시 고친 문구로
-      await page.click('text=① 대상물건개요');
+      await page.click('text=1. 접수 · 대상물건');
       await page.locator('.op-item[data-k="4마"] .op-undo').click();
       assert.equal(await page.locator('.op-item[data-k="4마"] .op-undo').count(),0,'↩ 버튼 사라짐');
-      await page.click('text=④ 가격산출');ps=paras(await save(page,'3. 의견서'));
+      await page.click('text=3. 서류 · 청구서');ps=paras(await save(page,'3. 의견서'));
       assert.equal(item(ps,'마'),'마. 사용자가 고친 마항 문구.','↩ 고친 문구로');
       assert.deepEqual(errors,[]);await ctx.close();console.log('H 옛 수정값 OK');
     }
@@ -184,7 +185,7 @@ const flat=(apt,ov,unit)=>({ov:{rndAmt:'100000',finalRndMode:'none',...ov},unit:
     {
       const {ctx,page,errors}=await open({ov:{paid:'342,130,000'}});
       assert(await page.getByText('받은 환급금(기준일)',{exact:true}).count()>0,'칸 이름');
-      await page.click('text=④ 가격산출');
+      await page.click('text=3. 서류 · 청구서');
       const ps=paras(await save(page,'3. 의견서')),all=ps.join('\n');
       assert(item(ps,'바').includes('기준시점 현재까지 수령한 환급금은 342,130,000원인 바'),'바항 기수령');
       assert.deepEqual(iv2(ps),['1,003,430,000','342,130,000','628,700,000','1,290,000,000','1,290,000,000'],'Ⅳ-2(수령완료)');
@@ -205,7 +206,7 @@ const flat=(apt,ov,unit)=>({ov:{rndAmt:'100000',finalRndMode:'none',...ov},unit:
     // K. 병기 끔 — 별첨·6.라·Ⅳ 병기 줄 없음
     {
       const {ctx,page,errors}=await open({ov:{refundShowAlt:false}});
-      await page.click('text=④ 가격산출');
+      await page.click('text=3. 서류 · 청구서');
       const all=paras(await save(page,'3. 의견서')).join('\n');
       assert(!all.includes('병기')&&!all.includes('[ 별첨 ]')&&all.includes('1,630,000,000'),'병기 없음');
       assert.deepEqual(errors,[]);await ctx.close();console.log('K 병기 끔 OK');

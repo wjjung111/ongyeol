@@ -24,8 +24,8 @@ const runsOf=(xml,cp)=>[...xml.matchAll(new RegExp('<hp:run charPrIDRef="'+cp+'"
     await ctx.route('**/*',r=>{const u=r.request().url();if((u.includes('arap_access.js')||u.includes('arap_user.js')))return r.fulfill({body:'',contentType:'text/javascript'});if(u.startsWith(base))return r.continue();if(u.includes('pretendard'))return r.fulfill({body:'',contentType:'text/css'});return r.abort();});
     await page.addInitScript(()=>{try{localStorage.setItem('arap-user-name','wdw');}catch(e){}});
     await page.goto(base+'/입주권.html',{waitUntil:'domcontentloaded'});
-    await page.waitForSelector('text=② 접수개요',{timeout:60000});
-    await page.click('text=② 접수개요');
+    await page.waitForSelector('text=1. 접수 · 대상물건',{timeout:60000});
+    await page.click('text=1. 접수 · 대상물건');
     await page.locator('div:has(> span:text-is("평가구분")) input').first().fill('증여');
     // 카드: Ⅰ. 입지조건 1~6 모두 보이고 파란 칸 3개(샘플 값)
     for(const h of ['Ⅰ. 입지조건','1. 지리적 위치','2. 부근상황','3. 교통상황','4. 접면도로 상황','5. 토지이용계획 및 공법상제한사항','6. 기타사항'])assert.ok(await page.locator('text='+h).first().isVisible(),h);
@@ -37,13 +37,13 @@ const runsOf=(xml,cp)=>[...xml.matchAll(new RegExp('<hp:run charPrIDRef="'+cp+'"
     // 직접 입력 → 파일에 그대로
     await blanks.nth(0).fill('경기도 성남시 수정구 여수동');await blanks.nth(1).fill('성남시청 북서측');await blanks.nth(2).fill('지하철 8호선 \'모란역\'');
     // 시점수정 창: 본건(방배동, 시군구 '서초구')이면 지역이 서초구로 자동 선택(집합건물과 같은 동작), 구 목록은 가나다순
-    await page.click('text=③ 사례 등 입력');await page.locator('td:has-text("1.01500")').first().click();await page.waitForSelector('text=시점수정치 계산');
+    await page.click('text=2. 사례 · 가격산출');await page.locator('td:has-text("1.01500")').first().click();await page.waitForSelector('text=시점수정치 계산');
     // 지역 = 표 목록: 서초구면 「서울 > 강남지역 > 동남권 > 서초구」 줄이 선택
     const sjSel=page.locator('select[aria-label="시점수정 유형"]');assert.equal(await sjSel.nth(0).inputValue(),'아파트');
     assert.equal(await page.locator('[data-region]').getAttribute('data-region'),'서초구');
     assert.equal(await page.locator('[data-region]').textContent(),'서울 > 강남지역 > 동남권 > 서초구');
     await page.click('button:has-text("취소")');
-    await page.click('text=④ 가격산출');
+    await page.click('text=2. 사례 · 가격산출');
     // ④ 가격산출 — 집합건물과 같은 구성: 사례 선택(체크) → 가치형성요인 비교(호수별 블록) → 적용단가 → 입주권 감정평가액 결정
     for(const h of ['사례 선택','가치형성요인 비교','결정단가 · 아파트감정가 처리','입주권 감정평가액 결정'])assert.ok(await page.locator('text='+h).first().isVisible(),h);
     const chk=page.locator('table:has(th:text-is("선정")) input[type=checkbox]');assert.equal(await chk.count(),4);
@@ -61,7 +61,8 @@ const runsOf=(xml,cp)=>[...xml.matchAll(new RegExp('<hp:run charPrIDRef="'+cp+'"
     assert.equal(await facT.locator('td:has-text("(㉣)")').count(),2);
     await chk.nth(0).check();await page.waitForTimeout(200);
     const dl=async(label,name)=>{const [d]=await Promise.all([page.waitForEvent('download',{timeout:60000}),page.click('button:has-text("'+label+'")')]);const f=path.join(out,name);await d.saveAs(f);return f;};
-    const yf=await dl('4. 요항표','4. 요항표.hwpx');
+    await page.click('text=3. 서류 · 청구서');
+    const yf=await dl('5. 요항표','5. 요항표.hwpx');
     const y=unzip(fs.readFileSync(yf));const yx=y['Contents/section0.xml'].toString('utf8');
     assert.equal((yx.match(/\{\{[^}]+\}\}/g)||[]).length,0,'요항표 미치환 토큰');
     assert.equal(yx.includes('charPrIDRef="45"'),false,'파란 글자모양이 남음');

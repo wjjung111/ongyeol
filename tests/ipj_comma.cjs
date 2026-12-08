@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
     const ctx=await browser.newContext({viewport:{width:1500,height:900}}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());page.setDefaultTimeout(20000);
     await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('arap_access.js')||u.includes('arap_user.js'))return r.fulfill({body:'',contentType:'text/javascript'});return u.startsWith(url)?r.continue():r.abort();});
     await page.addInitScript(()=>{try{localStorage.setItem('arap-user-name','wdw');}catch(e){}});
-    await page.goto(url+'/입주권.html',{waitUntil:'domcontentloaded'});await page.waitForSelector('text=④ 가격산출',{timeout:60000});
+    await page.goto(url+'/입주권.html',{waitUntil:'domcontentloaded'});await page.waitForSelector('text=3. 서류 · 청구서',{timeout:60000});
     const box=page.getByLabel('종전자산평가액',{exact:true});
     if(!(await box.isVisible().catch(()=>false))){for(const t of ['② 사업개요','② 사업 개요','②']){const b=page.getByText(t).first();if(await b.count()){await b.click().catch(()=>{});if(await box.isVisible().catch(()=>false))break;}}}
     await box.click();await box.press('Control+a');await box.press('Backspace');await box.type('913624810');

@@ -45,7 +45,7 @@
 | `arap_user.js` / `arap_name.js` (접속코드와 같이 쓰면 코드 통과 뒤 이름 창 — `arap-unlocked`) | 이름 게이트 — 허용 목록 드롭다운(토지건물) / 자유 입력(건축물대장·시점수정·기준시가). 저장키 `arap-user-name` 공유 |
 | `arap_block.js` | 관리자 지정 사용자 차단(이름·IP **해시** 목록, 걸리면 브라우저에 `arap-blk` 표시). 시점수정만. 추가: 해시 만들어 `NAMES`/`IPS`에 한 줄 |
 | `arap_visit.js` | 접속 기록 전송(위치도·건축물대장·기준시가·아파트시점수정). 관리자 화면 탭은 `data-pg`=페이지 이름(관리자.html·test.html 둘 다) |
-| `arap_app.css` | **집건·토건 공통 모양**(2026-12-07) — 색 토큰 `--a-*`(글씨 #1e293b/#64748b/#94a3b8, 테두리 #e2e5ea/#cbd5e1) + 왼쪽 최근 평가서 `.jr-*`·요약 띠 `.js-*`·탭 `.ux-tab`·배지 `.js-badge`·내려받기 전 확인 `.pf-item`. 두 앱 `<style>`에 같은 규칙을 다시 만들지 말 것(`tests/jiphap_color_unify.cjs`가 검사). 테스트 서버는 `.css`를 `text/css`로 보내야 적용됨 |
+| `arap_app.css` | **집건·토건·입주권 공통 모양**(2026-12-07, 입주권 12-08) — 색 토큰 `--a-*`(글씨 #1e293b/#64748b/#94a3b8, 테두리 #e2e5ea/#cbd5e1) + 왼쪽 최근 평가서 `.jr-*`·요약 띠 `.js-*`·탭 `.ux-tab`·배지 `.js-badge`·내려받기 전 확인 `.pf-item`. 두 앱 `<style>`에 같은 규칙을 다시 만들지 말 것(`tests/jiphap_color_unify.cjs`가 검사). 테스트 서버는 `.css`를 `text/css`로 보내야 적용됨 |
 | `arap_tool.css` | 단독 도구 공통 모양(시점수정·기준시가·건축물대장·위치도·아파트 시점수정·인근 신축). `arap_app.css`를 @import — 색·글꼴 값은 `--a-*` 한 곳(2026-12-07), 버튼 `.t-btn`/`.t-btn.s`/`.t-btn.d`, 켜짐·꺼짐 `.t-seg button.on`(남색), 탭 `.ux-tab`. **이 화면들엔 온결 로고·글자 넣지 않음**, 다크 모드 없음 |
 | `arap_addr.js` | 도로명주소 → 지번 → PNU(`ArapAddr.resolve`). 토지건물·기준시가·집합건물_기준시가·건축물대장·토지조회 |
 | `arap_trade_old.js` | 집건 「사례선정이유」 서두 — 선정 사례가 기준시점에서 3년 넘으면 「3년 초과」 문장(토건은 `tradeScopeText`) | 집건 |
