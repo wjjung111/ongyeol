@@ -1720,6 +1720,45 @@ function ipjEmphasizeSelected(xml,header,slots){
   if(added.length)header=header.replace(block[0],block[0].replace(/itemCnt="\d+"/,'itemCnt="'+(styles.length+added.length)+'"').replace("</hh:charProperties>",added.join("")+"</hh:charProperties>"));
   return {xml,header};
 }
+// 의견서 「7. 기타 참고자료(평가사례)」(2026-12-08, 집건 비주거 의견서와 같은 자리·모양) — 서식엔 없으므로 생성할 때 끼워 넣음.
+// 「6. 개별요인 비교」 다음, 「7. 전유면적당 단가의 결정」 앞에 제목 · 출처 · 표 · ※ 문구를 넣고 7→8, 8→9. 평가전례가 없으면 아무것도 안 함.
+// 표는 같은 의견서의 거래사례 목록표(7칸, 칸마다 두 줄)를 복제: 거래금액 → 감정평가액, 거래시점/사용승인일 → 기준시점/평가목적, 행은 전례 수만큼(최대 6)
+const IPJ_PREC_MAX=6,IPJ_PREC_SYM="①②③④⑤⑥";
+// 쪽 나눔 문단 바로 앞의 빈 문단은 지움 — 앞 쪽이 꽉 차면 빈 줄만 다음 쪽으로 넘어가 빈 쪽이 생김(평가사례 절이 들어가 Ⅳ장 앞에 빈 쪽 생기던 것, 2026-12-08)
+function ipjTrimBeforePageBreak(xml){
+  return xml.replace(/(?:<hp:p\b[^>]*\bpageBreak="0"[^>]*><hp:run charPrIDRef="\d+"\/>(?:<hp:linesegarray>(?:(?!<\/hp:p>)[\s\S])*?<\/hp:linesegarray>)?<\/hp:p>)+(?=<hp:p\b[^>]*\bpageBreak="1")/g,"");
+}
+function ipjAddPrecSection(xml,n,hasNote){
+  if(!(n>0))return xml;
+  const h7="7. 전유면적당 단가의 결정",h8="8. 입주권의 목적물인 아파트의 감정평가액",h6="6. 개별요인 비교(가치형성요인)",src="[출처: 등기사항전부증명서 및 감정평가정보체계(KAIS)]";
+  const i7=xml.indexOf("<hp:t>"+h7+"</hp:t>"),i6=xml.indexOf("<hp:t>"+h6+"</hp:t>"),iS=xml.indexOf(src),iT=xml.indexOf("{{사례2_");
+  if(i7<0||i6<0||iS<0||iT<0)return xml;   // 서식이 바뀌었으면 건드리지 않음
+  const paraAt=i=>{const a=xml.lastIndexOf("<hp:p ",i);return xml.slice(a,xml.indexOf("</hp:p>",i)+7);};
+  const noSeg=t=>t.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g,"");
+  const head=noSeg(paraAt(i6)).replace(h6,"7. 기타 참고자료(평가사례)");
+  const srcP=noSeg(paraAt(iS)).replace(src,"[출처: 한국감정평가사협회 감정평가정보]");
+  // 목록표가 든 문단(표 하나만 든 문단)
+  const t0=xml.lastIndexOf("<hp:tbl ",iT),t1=xml.indexOf("</hp:tbl>",iT)+9,pa=xml.lastIndexOf("<hp:p ",t0),pb=xml.indexOf("</hp:p>",t1)+7;
+  let tblP=noSeg(xml.slice(pa,pb));
+  let tbl=tblP.slice(tblP.indexOf("<hp:tbl "),tblP.indexOf("</hp:tbl>")+9);
+  const rows=tbl.match(/<hp:tr\b[\s\S]*?<\/hp:tr>/g);if(!rows||rows.length<2)return xml;
+  const hdr=rows[0].replace("<hp:t>거래금액</hp:t>","<hp:t>감정평가액</hp:t>").replace("<hp:t>거래시점</hp:t>","<hp:t>기준시점</hp:t>").replace("<hp:t>사용승인일</hp:t>","<hp:t>평가목적</hp:t>");
+  const base=rows[1],cnt=Math.min(n,IPJ_PREC_MAX),rowH=r=>+((r.match(/<hp:cellSz width="\d+" height="(\d+)"/)||[])[1]||0);
+  const body=[];for(let k=1;k<=cnt;k++){
+    body.push(base.replace(/<hp:t>㉠<\/hp:t>/,"<hp:t>"+IPJ_PREC_SYM[k-1]+"</hp:t>")
+      .split("{{사례1_거래금액}}").join("{{평가"+k+"_감정평가액}}").split("{{사례1_거래시점}}").join("{{평가"+k+"_기준시점}}").split("{{사례1_승인일}}").join("{{평가"+k+"_목적}}")
+      .split("{{사례1_").join("{{평가"+k+"_")
+      .replace(/(<hp:cellAddr\b[^>]*\browAddr=")\d+(")/g,(_,p,q)=>p+k+q));}
+  const all=[hdr,...body],H=all.reduce((a,r)=>a+rowH(r),0);
+  const zMax=Math.max(0,...[...xml.matchAll(/\bzOrder="(\d+)"/g)].map(m=>+m[1]));
+  const first=tbl.indexOf("<hp:tr"),last=tbl.lastIndexOf("</hp:tr>")+8;
+  const newTbl=tbl.slice(0,first).replace(/\bid="\d+"/,'id="'+(1700000000+Math.floor(Math.random()*400000000))+'"').replace(/\bzOrder="\d+"/,'zOrder="'+(zMax+1)+'"')
+    .replace(/(rowCnt=")\d+(")/,(_,p,q)=>p+all.length+q).replace(/(<hp:sz width="\d+" widthRelTo="\w+" height=")\d+(")/,(_,p,q)=>p+(H||25329)+q)+all.join("")+tbl.slice(last);
+  tblP=tblP.replace(tbl,newTbl);
+  const noteP=hasNote?'<hp:p id="0" paraPrIDRef="40" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="39"><hp:t>{{평가사례_비고}}</hp:t></hp:run></hp:p>':"";
+  const at=xml.lastIndexOf("<hp:p ",i7);
+  return (xml.slice(0,at)+head+srcP+tblP+noteP+xml.slice(at)).replace("<hp:t>"+h7+"</hp:t>","<hp:t>8. 전유면적당 단가의 결정</hp:t>").replace("<hp:t>"+h8+"</hp:t>","<hp:t>9. 입주권의 목적물인 아파트의 감정평가액</hp:t>");
+}
 async function buildTokenHwpx(tplB64,tokenMap,blue2black,opts){
   const bin=atob(tplB64);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
   const entries=await parseZip(arr.buffer);
@@ -1736,11 +1775,13 @@ async function buildTokenHwpx(tplB64,tokenMap,blue2black,opts){
       if(colorOpinion)xml=xml.replace(/서울 &gt; 강남지역 &gt; 동남권 &gt; \{\{시점_지역\}\}(<hp:lineBreak\/>\(\{\{시점_(가|나)_)/g,"{{시점_$2_지역}}$1");
       if(colorOpinion)xml=ipjLabelFactorNotes(xml);
       if(opts&&opts.opinion)xml=ipjApplyOpinionDoc(xml,opts.opinion);       // 의견서 4·5·6 문단·병기·별첨·환급금 표 머리(문구 엔진)
+      if(opts&&opts.opinion)xml=ipjAddPrecSection(xml,+(tokenMap["평가_건수"]||0),!!String(tokenMap["평가사례_비고"]||"").trim());   // 7. 기타 참고자료(평가사례)
+      if(opts&&opts.opinion)xml=ipjTrimBeforePageBreak(xml);
       if(opts&&opts.gwalhoCond)xml=ipjCellAfterLabel(xml,"감정평가조건",opts.gwalhoCond);
       let fixedValues={};
       if(opts&&opts.yohangText){const edited=ipjApplyYohangText(xml,opts.yohangText);xml=edited.xml;Object.assign(fixedValues,edited.values);}   // 요항표 검정 문구 수정
       xml=ipjStripValueLineSeg(xml);                     // 값 문단 줄배치 캐시 제거 (치환 전) → 글자 겹침·문서손상 경고 방지
-      if(opts&&opts.stripTokenLines)xml=ipjStripTokenParaLineSeg(xml);  // 요항표: 문장 속 토큰 문단도 캐시 제거
+      xml=ipjStripTokenParaLineSeg(xml);                 // 글과 값이 섞인 문단도 캐시 제거(전 서류, 2026-12-08: 의견서 시점수정 표 「산출내역」 칸의 낡은 두 줄 캐시 때문에 한글이 9쪽에서 배치를 멈추고 뒤가 사라지던 것)
       if(opts&&opts.listBasis)xml=hwpxListBasisCell(xml,opts.listBasis);   // 괄호감정표 목록표시근거 칸 = 접수개요 입력값
       xml=ipjRetargetSelTables(xml);                     // 선정요약표·개별요인표·산정표 토큰을 '선정 사례' 기준으로 개명 (항상)
       if(opts&&opts.naEmpty){xml=ipjPruneNaBlock(xml);xml=ipjPruneNaRows(xml);xml=ipjPruneNaSummaryRow(xml);}  // 1호수: 명세표 '나' 블록 + 의견서 각 표 '나' 행 + 선정요약표 나행·'각각' 제거
@@ -2038,6 +2079,13 @@ function buildIpjMap(ov,cases){
     m[p+"전유"]=c?pStr(c.exclusiveArea):""; m[p+"거래금액"]=c?ipjMoney(pNum(c.price)):"";
     m[p+"단가"]=c?ipjMoney(pNum(c.unitPrice)):""; m[p+"거래시점"]=c?fmtDate(c.tradeDate):""; m[p+"승인일"]=c?fmtDate(c.approvalDate):"";
   }
+  // 의견서 — 「7. 기타 참고자료(평가사례)」 = 화면 평가전례(내용 있는 줄, 위에서부터 6건). 절은 ipjAddPrecSection이 끼워 넣음
+  const precs=(ov.jeonrye||[]).filter(j=>[j.location,j.jibun,j.aptName,j.amount].some(v=>String(v||"").trim())).slice(0,IPJ_PREC_MAX);
+  m["평가_건수"]=String(precs.length); m["평가사례_비고"]=String(ov.precNote||"").replace(/\s*\n\s*/g," ").trim();
+  precs.forEach((j,i)=>{const p="평가"+(i+1)+"_",dg=ipjJeonryeDanga(j);
+    m[p+"법정동"]=String(j.location||"").trim().split(/\s+/).pop()||""; m[p+"지번"]=j.jibun||""; m[p+"건물명"]=j.aptName||"";
+    m[p+"동층호"]=String(j.dongFloorHo||"").trim()||"-"; m[p+"전유"]=pStr(j.area); m[p+"감정평가액"]=pNum(j.amount)?ipjMoney(pNum(j.amount)):"";
+    m[p+"단가"]=dg?ipjMoney(dg):""; m[p+"기준시점"]=fmtDate(j.baseDate); m[p+"목적"]=j.purpose||"";});
   // 의견서 — 선정 기호: 앱 입력 순서 기준 실제 기호 (예: ㉢ 선택 → 문서에도 ㉢)
   const symOf=c=>{const i=shown.indexOf(c);return i>=0?(IPJ_CIRCLED[i]||""):"";};
   const gaSym=symOf(gaCaseUse)||"㉠", naSym=symOf(naCaseUse)||"㉣";
@@ -2709,7 +2757,7 @@ function IpjOpinionCard({ov,u,cal}){
 }
 
 // ─────────────────────── ③ 사례 등 입력 (거래사례) ───────────────────────
-// 평가전례(인근 유사 부동산의 감정평가사례) — ov.jeonrye에 저장. 단가는 감정평가액 ÷ 면적으로 자동(2026-12-08 추가, 문서 배선은 아직)
+// 평가전례(인근 유사 부동산의 감정평가사례) — ov.jeonrye에 저장. 단가는 감정평가액 ÷ 면적으로 자동(2026-12-08 추가). 의견서 「7. 기타 참고자료(평가사례)」로 나감(ipjAddPrecSection)
 const ipjNewJeonrye=()=>({id:"j"+Date.now(),location:"",jibun:"",aptName:"",dongFloorHo:"",area:"",purpose:"",amount:"",baseDate:""});
 const ipjJeonryeDanga=j=>{const a=pNum(j.amount),m=pNum(j.area);return a&&m?Math.round(a/m):0;};
 function IpjJeonryeCard({ov,setOv}){
@@ -2726,7 +2774,7 @@ function IpjJeonryeCard({ov,setOv}){
   const lateP=list.filter(j=>ipjDateAfterWarn(j.baseDate,ov)).length;
   return(<>
     <div style={{...S.h2,marginTop:16,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-      <span>평가전례 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{list.length}건 · 단가는 감정평가액 ÷ 면적 자동</span></span>
+      <span>평가전례 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{list.length}건 · 단가는 감정평가액 ÷ 면적 자동 · 의견서 「7. 기타 참고자료(평가사례)」에 위에서부터 {IPJ_PREC_MAX}건까지(없으면 절째 빠짐)</span></span>
       <button style={{...S.btn,...BTN.s,fontSize:12,padding:"4px 12px"}} onClick={add}>+ 전례 추가</button></div>
     {list.length===0?<div style={{fontSize:12,color:"#94a3b8"}}>아직 없음 — 위 붙여넣기 칸에 카파허브 표를 붙여넣거나 「+ 전례 추가」로 넣으세요.</div>:
     <div style={{overflowX:"auto"}}>{lateP>0&&<div className="ipj-late-bar" style={IPJ_WARN_BAR}>⚠️ 작성일자/기준시점 이후 평가전례 {lateP}건 — 기준시점을 확인하세요</div>}<table ref={crP.ref} className={crP.cls} style={{...S.tbl,...crP.style}}>{crP.cols}<thead><tr>
@@ -2745,6 +2793,9 @@ function IpjJeonryeCard({ov,setOv}){
         <td style={S.td}><span style={{cursor:"pointer",color:C.dng}} onClick={()=>del(j.id)}>✕</span></td>
       </DragRow>))}
     </tbody></table></div>}
+    {list.length>0&&<div style={{marginTop:8}}>
+      <div style={{fontSize:12,fontWeight:700,marginBottom:4}}>의견서 「7. 기타 참고자료(평가사례)」 표 아래 ※ 문구 <span style={{fontWeight:400,color:"#64748b"}}>(비우면 그 줄은 빠짐)</span></div>
+      <textarea className="prec-note" style={{...S.ta,height:44}} value={ov.precNote||""} onChange={e=>setOv(o=>({...o,precNote:e.target.value}))} placeholder="예: ※ 평가사례 ①은 본건과 같은 단지의 담보 목적 감정평가 사례로 참고함."/></div>}
   </>);
 }
 function IpjTabSarye({ov,setOv,cases,setCases}){
