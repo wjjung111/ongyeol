@@ -1713,7 +1713,7 @@ const ipjNewUnit=sym=>({
 
 const ipjEmptyOv=()=>({
   // 접수·공통
-  caseNo:"", caseNoDisplay:"", client:"", owner:"",
+  caseNo:"", caseNoDisplay:"", client:"", owner:"", deskPrice:"",
   purpose:"일반거래(시가참고)", evalCategory:"", submitTo:"국세청 및 관할 세무서", baseValue:"시장가치", listBasis:"공급계약서 및 귀 제시목록 등",
   baseDate:"", surveyDate:"", writeDate:today(),
   appraiserName:"", reviewerName:"이선우", corpName:"온결 감정평가법인",
@@ -2106,6 +2106,10 @@ function IpjSidebar({ov,cal,collapsed,setCollapsed}){
       <div style={{marginTop:8,padding:"6px 8px",background:"#0f1c33",borderRadius:6}}>
         <div style={{color:"#94a3b8",fontSize:11}}>입주권 감정평가액</div>
         <div style={{fontSize:15,fontWeight:700,color:"#86efac"}}>{fmt(cal.finalDecided)} 원</div></div>
+      {pNum(ov.deskPrice)>0&&<div className="ipj-desk-side" style={{marginTop:6,padding:"6px 8px",background:"#0f1c33",borderRadius:6}}>
+        <div style={{color:"#94a3b8",fontSize:11}}>탁상가격</div>
+        <div style={{fontSize:13,fontWeight:700,color:"#e9d5ff"}}>{fmt(pNum(ov.deskPrice))} 원</div>
+        {cal.finalDecided>0&&<div style={{fontSize:11,color:"#cbd5e1"}}>탁상 대비 {((cal.finalDecided/pNum(ov.deskPrice)-1)*100).toFixed(2)}% ({fmt(cal.finalDecided-pNum(ov.deskPrice))})</div>}</div>}
       {(cal.refund.showAlt||cal.contrib.showAlt)&&<div style={{marginTop:6,padding:"6px 8px",background:"#0f1c33",borderRadius:6}}>
         <div style={{color:"#94a3b8",fontSize:11}}>병기({cal.refund.isRefund?(cal.refund.exclude?"미수령 환급금 수령권리 포함":"미지급 환급금 미고려"):"현황 — 미납 분담금 차감"})</div>
         <div style={{fontSize:13,fontWeight:700,color:"#fcd34d"}}>{fmt(cal.refund.showAlt?cal.refund.altAmt:cal.contrib.altAmt)} 원</div></div>}
@@ -2285,6 +2289,7 @@ function IpjTabJeopsu({ov,setOv}){
       <DateF label="작성일자" value={ov.writeDate} onChange={v=>u("writeDate",v)} w={140}/>
       <Fld label="감정평가사" value={ov.appraiserName} onChange={v=>u("appraiserName",v)} w={140}/>
       <Fld label="심사자" value={ov.reviewerName} onChange={v=>u("reviewerName",v)} w={140}/>
+      <CommaF label="탁상가격" value={ov.deskPrice} onChange={v=>u("deskPrice",v)} w="180px" placeholder="직접입력 (원)"/>
     </div></Card>
     <IpjYohangCard ov={ov} u={u}/></div>);
 }
@@ -2771,6 +2776,7 @@ function IpjTabGagyeok({ov,setOv,cases,setCases,fee,setFee}){
           <span style={{fontSize:12,color:"#64748b"}}>단위</span>
         </div>
         <div style={{fontSize:12,color:"#166534",marginTop:8}}>金 {numberToKoreanMoney(cal.finalDecided)}원整</div>
+        {pNum(ov.deskPrice)>0&&<div className="ipj-desk-ref" style={{marginTop:12,padding:10,background:"#faf5ff",borderRadius:4,fontSize:12}}>참고) 탁상가: <b>{fmt(pNum(ov.deskPrice))}원</b>{cal.finalDecided>0?<> | 차이: <b>{fmt(cal.finalDecided-pNum(ov.deskPrice))}원</b> ({((cal.finalDecided/pNum(ov.deskPrice)-1)*100).toFixed(2)}%)</>:null}</div>}
         <IpjSettleResult ov={ov} cal={cal}/>
         </div>);})()}
     </Card>
