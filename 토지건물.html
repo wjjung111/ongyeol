@@ -257,6 +257,17 @@
   .chk-n:hover{text-decoration:underline;}
   .chk-ok{display:block;font-size:10px;line-height:1.25;color:#15803d;white-space:nowrap;}
   .chk-e{display:block;font-size:10px;line-height:1.25;color:#b91c1c;white-space:nowrap;}
+  /* 거래사례 대장·토지특성 조회 중(2026-12-08 사용자 「잘 안 보여 — 소재지 옆에서 뱅글뱅글」) — 소재지 칸 옆 도는 원 + 칸 파란 테두리 깜빡임 + 아래 「조회 중…」.
+     차례를 기다리는 사례는 회색으로 천천히 「조회 대기」 */
+  @keyframes chkSpin{to{transform:rotate(360deg);}}
+  @keyframes chkPulse{0%,100%{box-shadow:0 0 0 2px rgba(37,99,235,.45);}50%{box-shadow:0 0 0 6px rgba(37,99,235,.12);}}
+  .spin{display:inline-block;flex:0 0 auto;width:13px;height:13px;border:2.5px solid #bfdbfe;border-top-color:#2563eb;border-radius:50%;animation:chkSpin .7s linear infinite;vertical-align:-2px;box-sizing:border-box;}
+  .spin.big{width:20px;height:20px;border-width:3px;}
+  .spin.wait{border-color:#e2e8f0;border-top-color:#94a3b8;animation-duration:1.6s;}
+  .chk-busy{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:3px;font-size:11px;line-height:1.3;font-weight:700;color:#1d4ed8;white-space:nowrap;}
+  .chk-busy.wait{color:#64748b;font-weight:600;}
+  #tblTrade td.chk-run .loc-w input{border-color:#2563eb;animation:chkPulse 1.1s ease-in-out infinite;}
+  .pst .spin{margin-right:5px;}
   /* 의견서 표시 — 끈 사례(의견서·위치도에서 빠짐)는 열·행을 흐리게 */
   td.op-c{text-align:center;white-space:nowrap;font-size:11px;color:var(--a-ink);}
   td.op-c label{cursor:pointer;display:inline-flex;align-items:center;gap:3px;}
@@ -3138,7 +3149,7 @@ function tradeCell(c,i,r){
   if(t==='auto'){var cal=tradeCalc(c),ov=manualNum(c[k]);
     return '<td class="calc-c'+(ov?' ovr':'')+'"><input data-i="'+i+'" data-k="'+k+'" value="'+(ov?attr(c[k]):fmtAuto(k,cal))+'" title="'+attr(tradeTitle(k,c,cal))+'" oninput="tradeIn('+i+',\''+k+'\',this.value)" onblur="refreshTradeCol('+i+')"></td>';}
   var dv=c[k]||'',cn=CHK_KEYS[k]?chkNote(c,i,k):null,cd=cn&&cn.diff?' chk-d':'',ch=cn?cn.html:'';
-  if(k==='loc')return '<td><div class="loc-w"><input value="'+attr(dv)+'" oninput="tradeIn('+i+',\'loc\',this.value,this)">'+relBtn('t',i,c)+'</div>'+chkLocNote(c)+'</td>';
+  if(k==='loc')return '<td'+(chkBusy(c)==='run'?' class="chk-run"':'')+'><div class="loc-w"><input value="'+attr(dv)+'" oninput="tradeIn('+i+',\'loc\',this.value,this)">'+locSpin(c)+relBtn('t',i,c)+'</div>'+chkLocNote(c)+'</td>';
   if(k==='road')return '<td class="'+cd+'"><input value="'+attr(dv)+'" placeholder="예: 세로(가)" oninput="tradeIn('+i+',\'road\',this.value,this)">'+ch+'</td>';
   if(k==='reCost'&&dv){var dd=String(dv).replace(/[^\d]/g,'');if(dd)dv=Number(dd).toLocaleString('ko-KR');}   // 옛 저장값(콤마 없음)도 표시할 때 콤마
   if(k==='date')return '<td class="dt-c'+cd+'" data-i="'+i+'"><input data-date value="'+attr(dv)+'" oninput="tradeIn('+i+',\'date\',this.value,this)" onblur="markFutureCases()">'+ch+'</td>';
@@ -3461,12 +3472,12 @@ async function roadAutoFill(kind){
   var arr=caseArr(kind),msg=document.getElementById(kind==='t'?'pTradeMsg':'pApprMsg'),ok=0,bad=[];
   var todo=arr.map(function(o,i){return i;}).filter(function(i){return hasV(arr[i].loc)&&!hasV(arr[i].road);});
   if(!todo.length){msg.className='pst';msg.textContent='채울 도로교통 칸이 없습니다(소재지가 있고 도로교통이 빈 사례만 채웁니다).';return;}
-  msg.className='pst';msg.textContent='도로교통 조회 중… (0/'+todo.length+')';
+  msg.className='pst';msg.innerHTML='<span class="spin"></span>도로교통 조회 중… (0/'+todo.length+')';
   for(var k=0;k<todo.length;k++){
     var i=todo[k],o=arr[i];
     try{var v=extract(await queryParcel(caseQuery(o.loc),getKey()));if(hasV(v.도로교통)&&!hasV(o.road)){o.road=v.도로교통;ok++;}else bad.push(i);}
     catch(err){console.warn('도로교통 조회',err);bad.push(i);}
-    msg.textContent='도로교통 조회 중… ('+(k+1)+'/'+todo.length+')';
+    msg.innerHTML='<span class="spin"></span>도로교통 조회 중… ('+(k+1)+'/'+todo.length+')';
   }
   if(kind==='t')renderTrade();else renderAppr();
   saveForm();if(MAPV)mapRestyle();
@@ -3592,21 +3603,26 @@ async function tradeLookup(cols){
   var msg=document.getElementById('pTradeMsg');
   var todo=(cols||TRADES.map(function(c,i){return i;})).filter(function(i){return TRADES[i]&&hasV(stripOe(TRADES[i].loc));});
   if(!todo.length){if(!cols){msg.className='pst';msg.textContent='조회할 거래사례가 없습니다(소재지가 있는 사례만 조회합니다).';}return;}
-  var filled={},bad=[];
+  var filled={},bad=[],busy=todo.map(function(i){return TRADES[i];});
+  busy.forEach(function(c){chkSetBusy(c,'wait');});   // 조회할 사례 전부 「조회 대기」 → 차례가 오면 「조회 중」(소재지 칸 옆 도는 원)
+  try{
   for(var k=0;k<todo.length;k++){
     var i=todo[k],c=TRADES[i];
-    msg.className='pst';msg.textContent='🔎 건축물대장·토지특성 조회 중… ('+(k+1)+'/'+todo.length+')';
+    msg.className='pst';msg.innerHTML='<span class="spin"></span>🔎 건축물대장·토지특성 조회 중… ('+(k+1)+'/'+todo.length+')';
+    chkSetBusy(c,'run');
     var r;
     try{r=await chkFetch(chkQueries(c),chkJibunOf(c.loc),chkNeed(c));}
     catch(err){console.warn('거래사례 대장 조회',err);
-      var j=TRADES.indexOf(c);if(j>=0){c._chk={err:err.message||'조회 실패',tried:err.tried||null};bad.push('#'+(j+1));}continue;}
+      var j=TRADES.indexOf(c);if(j>=0){c._chk={err:err.message||'조회 실패',tried:err.tried||null};bad.push('#'+(j+1));}chkSetBusy(c,'');continue;}
     var j=TRADES.indexOf(c);if(j<0)continue;   // 조회하는 사이 붙여넣기로 열이 바뀌었으면 건너뜀
     var hasBld=hasV(c.bldA)||hasV(c.appr)||hasV(c.struct);
     c._chk={pnu:r.pnu,addr:r.addr,land:r.land,bld:hasBld?r.bld:null,bldErr:hasBld?(r.bldErr||''):'',noBld:!hasBld};
     var fill=function(f,v,lab){if(hasV(v)&&!hasV(c[f])){c[f]=v;filled[lab]=(filled[lab]||0)+1;}};
     fill('road',r.land.road,'도로교통');fill('jimok',r.land.jimok,'지목');fill('use',r.land.use,'용도지역');
     if(hasBld&&r.bld){fill('struct',r.bld.strct,'주구조');fill('appr',r.bld.appr,'사용승인일');}
+    chkSetBusy(c,'');   // 이 사례 끝 — 바로 ✓/⚠ 표시
   }
+  }finally{busy.forEach(function(c){CHK_BUSY.delete(c);});}
   // 조회하는 동안 표 안 칸에 있던 커서(붙여넣기 칸·입력 칸)는 다시 그린 뒤 같은 칸으로 돌려놓는다
   var ae=document.activeElement,tb=document.getElementById('tblTrade'),fsel=null,fpos=null;
   if(ae&&tb&&tb.contains(ae)){fsel=ae.classList.contains('kp')?'.kp[data-i="'+ae.getAttribute('data-i')+'"]':(ae.getAttribute('oninput')?ae.tagName.toLowerCase()+'[oninput="'+ae.getAttribute('oninput').replace(/"/g,'\\"')+'"]':null);
@@ -3646,7 +3662,15 @@ function chkNote(c,i,k){
   var src=(k==='landA'||k==='jimok'||k==='use'||k==='road')?'토지특성':'건축물대장';
   return {diff:true,html:'<span class="chk-n" title="'+attr(src+' 값: '+ref+' — 붙여넣은(적은) 값과 다릅니다. 누르면 이 값으로 바꿉니다.')+'" onclick="chkApply('+i+',\''+k+'\')">'+(src==='토지특성'?'토지특성 ':'대장 ')+attr(chkFmt(k,ref))+' ↵</span>'};
 }
+// 조회 중 표시 — 사례 객체 → 'run'(지금 조회 중) / 'wait'(차례 대기). 건 저장에 안 들어가게 사례 밖(WeakMap)에 둔다
+var CHK_BUSY=new WeakMap();
+function chkBusy(c){return c?CHK_BUSY.get(c)||'':'';}
+function locSpin(c){var b=chkBusy(c);return b?'<span class="spin big loc-spin'+(b==='wait'?' wait':'')+'" title="'+(b==='run'?'건축물대장·토지특성 조회 중':'조회 차례를 기다리는 중')+'"></span>':'';}
+function chkSetBusy(c,v){if(!c)return;if(v)CHK_BUSY.set(c,v);else CHK_BUSY.delete(c);var i=TRADES.indexOf(c);if(i>=0)chkSyncLoc(i);}
 function chkLocNote(c){
+  var b=chkBusy(c);
+  if(b==='run')return '<span class="chk-busy"><span class="spin"></span>대장 조회 중…</span>';
+  if(b==='wait')return '<span class="chk-busy wait"><span class="spin wait"></span>조회 대기</span>';
   var x=c&&c._chk;if(!x)return '';
   var ci=TRADES.indexOf(c),again=function(lab){return ci>=0?' <button type="button" class="btn sm" style="padding:0 6px;font-size:10px;line-height:1.5" onclick="tradeLookup(['+ci+'])">'+lab+'</button>':'';};
   if(x.stale)return hasV(stripOe(c.loc))?'<span class="chk-e chk-s" style="color:#475569" title="소재지를 바꿨습니다 — 누르면 바꾼 소재지로 건축물대장·토지특성을 다시 조회합니다">'+again('🔄 바꾼 소재지로 조회')+'</span>':'';
@@ -3669,7 +3693,8 @@ function chkSyncCell(el,i,k){
 }
 function chkSyncLoc(i){var tbl=document.getElementById('tblTrade');if(!tbl)return;
   var inp=tbl.querySelector('.loc-w input[oninput*="tradeIn('+i+',"]');var td=inp&&inp.closest('td');if(!td)return;
-  td.querySelectorAll('.chk-ok,.chk-e').forEach(function(e){e.remove();});td.insertAdjacentHTML('beforeend',chkLocNote(TRADES[i]));}
+  td.querySelectorAll('.chk-ok,.chk-e,.chk-busy,.loc-spin').forEach(function(e){e.remove();});td.insertAdjacentHTML('beforeend',chkLocNote(TRADES[i]));
+  var c=TRADES[i];td.classList.toggle('chk-run',chkBusy(c)==='run');inp.insertAdjacentHTML('afterend',locSpin(c));}
 function chkSyncCol(i){var tbl=document.getElementById('tblTrade');if(!tbl)return;
   tbl.querySelectorAll('input[oninput*="tradeIn('+i+',"]').forEach(function(inp){var m=/tradeIn\(\d+,'(\w+)'/.exec(inp.getAttribute('oninput')||'');
     if(m&&CHK_KEYS[m[1]])chkSyncCell(inp,i,m[1]);});
