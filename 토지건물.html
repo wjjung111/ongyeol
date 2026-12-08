@@ -2396,7 +2396,9 @@ bindQuery('btnStd','stdQuery','stdStatus',function(v){
   if(STDS[si].jb)STDS[si].jb={};      // 다른 표준지로 바뀌었으면 시점수정도 다시
   renderStds();renderLands();
   if(!document.getElementById('jb_region').value)document.getElementById('jb_region').value=v.시군구||'';
-  if(!document.getElementById('jb_use').value){var u=v.용도지역||'';document.getElementById('jb_use').value=/주거|전주|일주/.test(u)?'주거지역':/상업/.test(u)?'상업지역':/공업/.test(u)?'공업지역':/녹지/.test(u)?'녹지지역':'';}
+  // 시점수정 용도 = 표준지 용도지역(2026-12-08 — 계획관리 표준지인데 주거지역으로 잡히던 것: 관리·농림·자연환경을 못 읽었고, 비어 있을 때만 채웠음)
+  if(!document.getElementById('jb_use').value)document.getElementById('jb_use').value=jbUseName(v.용도지역);
+  if(jbSyncStdUse()&&hasV(document.getElementById('jb_factor').value))jbCompute();   // 이미 계산해 둔 시점수정은 새 용도로 다시
 });
 
 // ================= 건축물대장 (표제부 + 층별개요) =================
@@ -2771,6 +2773,18 @@ function jbUseGroup(v){v=String(v||'').replace(/\s/g,'');
   if(/주/.test(v))return '주거';return '';}
 function jbPickUse(uses,hint){var h=jbUseGroup(hint)||String(hint||'').replace(/지역$/,'');if(!h)return -1;
   return uses.findIndex(function(u){return u.indexOf(h)>=0;});}
+// 용도지역 문구 → 지가변동률 표 용도 이름(「계관」·「계획관리지역」 → 계획관리지역). 못 읽으면 ''
+function jbUseName(v){var g=jbUseGroup(v);if(!g)return '';return g==='자연환경'?'자연환경보전지역':g+'지역';}
+// 표준지가 하나일 때 시점수정 용도(jb_selUse)를 그 표준지 용도지역에 맞춘다(2026-12-08). 표준지 용도를 못 읽으면 그대로 둔다.
+// 자동조회 버튼과 표준지 조회가 부른다 — 용도 드롭다운을 손으로 바꾸면(onchange → jbCompute) 다시 덮지 않는다.
+function jbSyncStdUse(){
+  if(stdJbOn())return false;   // 표준지가 둘 이상이면 줄마다(jbStdKeys)
+  var a=stdAct(),hint='';for(var k=0;k<a.length&&!hint;k++)hint=S0(a[k]);
+  var nu=jbUseName(hint);if(!nu)return false;
+  document.getElementById('jb_use').value=nu;
+  var uses=jbState.uses||[],ui=jbPickUse(uses,hint);
+  if(ui>=0){var sel=document.getElementById('jb_selUse');if(sel.selectedIndex!==ui){sel.selectedIndex=ui;return true;}}
+  return false;}
 function jbRegLabel(reg){return String(reg||'').split('>').map(function(p){return p.trim();}).filter(Boolean).join(' ');}
 function ymdShort(d){return d?(String(d.y).slice(-2)+'.'+String(d.mo).padStart(2,'0')+'.'+String(d.d).padStart(2,'0')):'';}
 
@@ -2983,6 +2997,7 @@ document.getElementById('btnJb').onclick=async function(){
   btn.disabled=true;st.className='status';
   try{
     await jbPrepare(st,e.y*100+e.mo);
+    jbSyncStdUse();   // 용도 = 표준지 용도지역(계획관리 표준지 → 계획관리지역)
     await jbCompute();
   }catch(err){console.error('지가변동률',err);st.className='status err';st.textContent='실패: '+err.message;}
   finally{btn.disabled=false;}
