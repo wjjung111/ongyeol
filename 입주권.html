@@ -1690,7 +1690,7 @@ const MYEONGSE_B2B={"44":"42","47":"43"};
 // [입주권] 코어 — 데이터모델 · 방배 샘플 · 계산엔진(§3) · 토큰맵 · 다운로드
 // (템플릿 base64/blue2black, 공용엔진, 유틸은 위 블록에서 주입)
 // ══════════════════════════════════════════════════════════════════════
-const IPJ_CIRCLED=["㉠","㉡","㉢","㉣","㉤","㉥"];
+const IPJ_CIRCLED=["㉠","㉡","㉢","㉣","㉤","㉥","㉦","㉧","㉨","㉩","㉪","㉫","㉬","㉭"];
 const IPJ_HO_SYMS=["가","나"];
 
 // ── 결정단가 십만·아파트감정가 백만 반올림 (골든테스트 기준 고정) ──
@@ -2520,7 +2520,33 @@ function IpjOpinionCard({ov,u,cal}){
 }
 
 // ─────────────────────── ③ 사례 등 입력 (거래사례) ───────────────────────
-function IpjTabSarye({ov,cases,setCases}){
+// 평가전례(인근 유사 부동산의 감정평가사례) — ov.jeonrye에 저장. 단가는 감정평가액 ÷ 면적으로 자동(2026-12-08 추가, 문서 배선은 아직)
+const ipjNewJeonrye=()=>({id:"j"+Date.now(),location:"",jibun:"",aptName:"",dongFloorHo:"",area:"",purpose:"",amount:"",baseDate:""});
+const ipjJeonryeDanga=j=>{const a=pNum(j.amount),m=pNum(j.area);return a&&m?Math.round(a/m):0;};
+function IpjJeonryeCard({ov,setOv}){
+  const list=(ov.jeonrye||[]).map((j,i)=>j.id?j:{...j,id:"j"+i});
+  const put=nl=>setOv(o=>({...o,jeonrye:nl}));
+  const uj=(id,k,v)=>put(list.map(j=>j.id===id?{...j,[k]:v}:j));
+  const add=()=>put([...list,ipjNewJeonrye()]);
+  const del=id=>put(list.filter(j=>j.id!==id));
+  return(<Card title="평가전례 (인근 유사 부동산의 감정평가사례)" sub="단가는 감정평가액 ÷ 면적 자동"
+    right={<button style={{...S.btn,background:C.acc,color:"#fff"}} onClick={add}>+ 전례 추가</button>}>
+    {list.length===0?<div style={{fontSize:12,color:"#888"}}>아직 없음 — 「+ 전례 추가」로 넣으세요.</div>:
+    <div style={{overflowX:"auto"}}><table style={S.tbl}><thead><tr>
+      {["기호","법정동","지번","건물명","동/층/호","면적(㎡)","목적","감정평가액","단가","기준시점",""].map(h=><th key={h} style={S.th}>{h}</th>)}
+    </tr></thead><tbody>
+      {list.map((j,i)=>(<tr key={j.id}>
+        <td style={{...S.td,fontWeight:700}}>#{i+1}</td>
+        {[["location",70],["jibun",60],["aptName",130],["dongFloorHo",80],["area",60],["purpose",70]].map(([k,w])=><td key={k} style={S.td}><input aria-label={k} value={j[k]||""} onChange={e=>uj(j.id,k,e.target.value)} style={{...S.inp,width:w}}/></td>)}
+        <td style={S.td}><input data-comma="" aria-label="amount" value={fmtComma(j.amount)} onChange={e=>uj(j.id,"amount",fmtComma(e.target.value))} style={{...S.inp,width:110,textAlign:"right"}}/></td>
+        <td style={{...S.td,textAlign:"right",color:"#475569"}}>{ipjJeonryeDanga(j)?fmt(ipjJeonryeDanga(j)):"-"}</td>
+        <td style={S.td}><input aria-label="baseDate" value={j.baseDate||""} onChange={e=>uj(j.id,"baseDate",autoDateFmt(e.target.value))} style={{...S.inp,width:84}}/></td>
+        <td style={S.td}><span style={{cursor:"pointer",color:C.dng}} onClick={()=>del(j.id)}>✕</span></td>
+      </tr>))}
+    </tbody></table></div>}
+  </Card>);
+}
+function IpjTabSarye({ov,setOv,cases,setCases}){
   const [sjCase,setSjCase]=useState(null);
   const paste=e=>{const t=e.clipboardData.getData("text");if(!t||!t.includes("\t"))return;
     e.preventDefault();try{const rows=parseKaisRow(t,cases.length);if(rows&&rows.length){setCases(prev=>[...prev,...rows.map((r,i)=>({...r,symbol:IPJ_CIRCLED[prev.length+i]||"",isShown:true,_orig:{location:r.location,jibun:r.jibun,aptName:r.aptName,dong:r.dong,floor:r.floor,ho:r.ho,exclusiveArea:r.exclusiveArea,price:r.price,unitPrice:r.unitPrice,tradeDate:r.tradeDate,approvalDate:r.approvalDate}}))]);}}catch(err){alert("붙여넣기 인식 실패");}};
@@ -2552,6 +2578,7 @@ function IpjTabSarye({ov,cases,setCases}){
         </tr>))}
       </tbody></table></div>
     </Card>
+    <IpjJeonryeCard ov={ov} setOv={setOv}/>
     {sjCase&&<SijeomModal c={sjCase} ov={ov} propType="주거용"
       onApply={txt=>{uc(sjCase.id,"timeAdj",parseTA(txt));uc(sjCase.id,"timeAdjDetail",txt);setSjCase(null);}}
       onClose={()=>setSjCase(null)}/>}
@@ -2869,7 +2896,7 @@ function App(){
   const typedNo=String(ov.caseNo||"").trim();
 
   const tabProps={0:<IpjTabGaeyo ov={ov} setOv={setOv} cases={cases}/>,1:<IpjTabJeopsu ov={ov} setOv={setOv}/>,
-    2:<IpjTabSarye ov={ov} cases={cases} setCases={setCases}/>,3:<IpjTabGagyeok ov={ov} setOv={setOv} cases={cases} setCases={setCases} fee={fee} setFee={setFee}/>};
+    2:<IpjTabSarye ov={ov} setOv={setOv} cases={cases} setCases={setCases}/>,3:<IpjTabGagyeok ov={ov} setOv={setOv} cases={cases} setCases={setCases} fee={fee} setFee={setFee}/>};
   return(<div style={{...S.app,display:"flex",minHeight:"calc(100vh - 46px)"}}>
     <IpjSidebar ov={ov} cal={cal} collapsed={leftCollapsed} setCollapsed={setLeftCollapsed}/>
     <div style={{flex:1,padding:"14px 18px",maxWidth:1180}}>
