@@ -75,11 +75,21 @@ const runsOf=(xml,cp)=>[...xml.matchAll(new RegExp('<hp:run charPrIDRef="'+cp+'"
     assert.ok(yx.includes('<hp:t>기준시점 현재 지적 미정리된 상태임.</hp:t>'),'5번 고정 문구');
     // 의견서
     const uf=await dl('3. 의견서','3. 의견서.hwpx');const u=unzip(fs.readFileSync(uf));const ux=u['Contents/section0.xml'].toString('utf8'),uh=u['Contents/header.xml'].toString('utf8');
-    const ids=[...uh.matchAll(/<hh:charPr id="(\d+)"/g)].map(m=>+m[1]);assert.deepEqual(ids,[...Array(57).keys()]);assert.ok(uh.includes('<hh:charProperties itemCnt="57"'));
+    const ids=[...uh.matchAll(/<hh:charPr id="(\d+)"/g)].map(m=>+m[1]);
+    // 서식 원본은 57개(0~56). 내려받을 때 선정 사례 굵게·밑줄(2026-10-15)과 값 색칠용 글자모양이 뒤에 붙으므로 개수는 늘 수 있음 → 빈 번호 없이 이어지고 itemCnt가 맞는지만 확인
+    assert.ok(ids.length>=57,'의견서 글자모양 '+ids.length+'개');assert.deepEqual(ids,[...Array(ids.length).keys()],'글자모양 번호가 빈 번호 없이 이어짐');assert.ok(uh.includes('<hh:charProperties itemCnt="'+ids.length+'"'),'itemCnt = 글자모양 개수');
+    const cps=uh.match(/<hh:charPr id="\d+"[\s\S]*?<\/hh:charPr>/g),colorOf=id=>(cps[+id].match(/textColor="([^"]+)"/)||[])[1],boldOf=id=>cps[+id].includes('<hh:bold/>');
+    const plain=ux.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g,'').replace(/<[^>]+>/g,''),runIdOf=t=>{const i=ux.indexOf('<hp:t>'+t+'</hp:t>');return i<0?null:(ux.slice(ux.lastIndexOf('<hp:run ',i),i).match(/charPrIDRef="(\d+)"/)||[])[1];};
+    // 선정 사례 줄은 굵게(2026-10-15): 뒤에 붙은 글자모양 가운데 굵은 것이 거래사례 목록표의 선정 줄(방배동)에 쓰임
+    const addedBold=ids.filter(i=>i>=57&&boldOf(i));assert.ok(addedBold.some(i=>runsOf(ux,String(i)).some(t=>t.includes('방배동'))),'선정 사례 줄 굵게');
     for(const b of ['50','51','52'])assert.equal(ux.includes('charPrIDRef="'+b+'"'),false,'의견서 파란 글자모양 '+b);
     assert.equal(ux.includes('charPrIDRef="53"'),false,'평가구분 빨강이 검정으로');
-    assert.ok(ux.includes('「상속세 및 증여세법」상 </hp:t></hp:run><hp:run charPrIDRef="54"><hp:t>증여</hp:t></hp:run><hp:run charPrIDRef="39"><hp:t>재산에 대한 일반거래(시가참고) 목적의 감정평가임.'),'평가구분·평가목적 문장');
-    assert.ok(ux.includes('본건은 일반거래(시가참고) 목적의 감정평가로서'),'나. 평가목적');
+    // 본문에 들어간 값은 파랑, 표 안 값은 검정(2026-09-21) — 문장은 태그를 걷어 낸 글로 확인하고, 값 조각의 글자색을 따로 확인
+    assert.ok(plain.includes('「상속세 및 증여세법」상 증여재산에 대한 일반거래(시가참고) 목적의 감정평가임.'),'평가구분·평가목적 문장');
+    assert.ok(plain.includes('본건은 일반거래(시가참고) 목적의 감정평가로서'),'나. 평가목적');
+    // 가·나가 같은 사례(㉣)를 쓰는 상태 → 선정사유 문장에 기호가 한 번만
+    assert.ok(plain.includes('사례 ㉣')&&!plain.includes('㉣, ㉣'),'선정 기호 중복 없음');
+    assert.equal(colorOf(runIdOf('증여')),'#0000FF','본문 값(평가구분)은 파랑');assert.equal(colorOf(runIdOf('일반거래(시가참고)')),'#0000FF','본문 값(평가목적)은 파랑');
     const gf=await dl('2. 괄호감정표','2. 괄호감정표.hwpx');const gx=unzip(fs.readFileSync(gf))['Contents/section0.xml'].toString('utf8');
     assert.ok(gx.includes('<hp:t>일반거래(시가참고)</hp:t>'),'괄호감정표 평가목적');assert.deepEqual(gx.match(/\{\{[^}]+\}\}/g)||[],[]);
     assert.ok(runsOf(ux,'55').some(t=>t.includes('방배')),'의견서 값이 검정 쌍둥이(55)로');

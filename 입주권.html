@@ -11,8 +11,8 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-<script src="arap_comma.js"></script><!-- 금액 칸 천 단위 콤마 — 치는 동안 커서 유지(data-comma 칸만) -->
 <script src="arap_storage.js"></script><!-- 저장공간 가득 참 대비: 임시 칸·옛 이전 버전을 비우고 다시 저장, 그래도 안 되면 빨간 띠+파일로 받기 -->
+<script src="arap_comma.js"></script><!-- 금액 칸 천 단위 콤마 — 치는 동안 커서 유지(data-comma 칸만) -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ongyeol 입주권 v1.0</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔑</text></svg>">
@@ -2043,7 +2043,7 @@ function buildIpjMap(ov,cases){
   const gaSym=symOf(gaCaseUse)||"㉠", naSym=symOf(naCaseUse)||"㉣";
   m["선정_가_기호"]=gaSym; m["선정_나_기호"]=naSym;
   m["선정_가_기호괄호"]="("+gaSym+")"; m["선정_나_기호괄호"]="("+naSym+")";
-  m["선정_기호문구"]=naCaseUse?(gaSym+", "+naSym):gaSym;
+  m["선정_기호문구"]=naCaseUse&&naSym!==gaSym?(gaSym+", "+naSym):gaSym; // 가·나가 같은 사례를 쓰면 기호는 한 번만
   // 의견서 — 선정사례 데이터 (선정요약표·개별요인표·산정표용. 생성 시 해당 표의 사례1_/사례4_ 토큰이 이 이름으로 개명됨)
   const selFill=(c,pre)=>{
     m[pre+"법정동"]=c?(c.location||""):""; m[pre+"지번"]=c?(c.jibun||""):""; m[pre+"건물명"]=c?(c.aptName||""):"";
