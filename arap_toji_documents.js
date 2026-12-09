@@ -196,6 +196,7 @@ function splitUsestate(doc){
   var p=t.parentNode;while(p&&p.localName!=='p')p=p.parentNode;
   if(!p)return;
   var L='가나다라마바사아자차카타파하';
+  var noL=typeof yhUseDongItems==='function'&&yhUseDongItems(items);   // 「○동 : 」 항목이면 가)·나) 없이(2026-12-09)
   var make=function(fill){
     var c=p.cloneNode(true),ts=Array.from(c.getElementsByTagNameNS('*','t')),k=ts.findIndex(function(n){return n.textContent.indexOf(tok)>=0;});
     ts.forEach(function(n,i){n.textContent=fill(n.textContent,i,k);});
@@ -205,7 +206,7 @@ function splitUsestate(doc){
   make(function(txt,i,k){return i===0&&i<k?txt.replace(/\s+$/,''):'';});
   items.forEach(function(v,j){
     make(function(txt,i,k){
-      if(i<k)return i===0?L[j%L.length]+') ':'';
+      if(i<k)return i===0?(noL?'':L[j%L.length]+') '):'';
       if(i===k)return txt.split(tok).join(v);
       return j===items.length-1?txt:'';
     });

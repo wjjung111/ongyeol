@@ -80,6 +80,8 @@
   .y-land .y-width{width:4em;}
   .y-land .y-roadcnt{width:auto;min-width:7em;}
   .y-bld .y-struct{width:15em;}
+  .y-bld select.y-join{width:auto!important;min-width:0;padding:2px 22px 2px 6px;font-size:12px;height:auto;margin-left:4px;color:#475569;vertical-align:baseline;}
+  .y-bld .y-joined{color:#64748b;}
   .y-bld .y-wall{width:12em;}
   .y-bld .y-window{width:7em;}
   .y-bld .y-usestate{width:16em;}
@@ -6042,14 +6044,19 @@ function yohangStructAuto(groundOnly,noRoof){
 var Y_LETTERS='가나다라마바사아자차카타파하';
 function usestateMoreList(){try{var a=JSON.parse(document.getElementById('y_usestateMore').value||'[]');return Array.isArray(a)?a.map(String):[];}catch(e){return [];}}
 function setUsestateMore(a){document.getElementById('y_usestateMore').value=a.length?JSON.stringify(a):'';}
+// 이용상태 항목이 모두 「○동 : 」(동 이름)으로 시작하는가 — 그러면 가)·나) 글자 없이
+function yhUseDongItems(a){a=(a||[]).map(function(v){return String(v||'').trim();}).filter(Boolean);return a.length>1&&a.every(function(v){return /^[^:]*동 : /.test(v);});}
 function renderUsestate(){
   var items=usestateMoreList(),list=document.getElementById('y_usestateList');if(!list)return;
   list.innerHTML='';
+  // 항목이 모두 「○동 : 」로 시작하면 가)·나) 글자를 붙이지 않는다(평가외 동이 빠지면 「다) 마동」처럼 어긋나 보였음 — 2026-12-09)
+  var noL=yhUseDongItems([cgVal('y_usestate')].concat(items));
+  document.getElementById('y_usestateBr').innerHTML='<br>'+(noL?'':'가) ');
   document.getElementById('y_usestateBr').hidden=!items.length;
   document.getElementById('y_usestateTail').hidden=!!items.length;
   items.forEach(function(v,i){
     var p=document.createElement('p');
-    p.innerHTML=Y_LETTERS[(i+1)%Y_LETTERS.length]+') <input type="text" class="y-inline y-usestate" aria-label="이용상태 추가 항목">'+(i===items.length-1?'<span class="y-ro" data-base="로">로</span><span> 이용 중임.</span>':'')+' <span class="del" title="이 항목 삭제">✕</span>';
+    p.innerHTML=(noL?'':Y_LETTERS[(i+1)%Y_LETTERS.length]+') ')+'<input type="text" class="y-inline y-usestate" aria-label="이용상태 추가 항목">'+(i===items.length-1?'<span class="y-ro" data-base="로">로</span><span> 이용 중임.</span>':'')+' <span class="del" title="이 항목 삭제">✕</span>';
     var inp=p.querySelector('input');inp.value=v;
     inp.addEventListener('input',function(){var a=usestateMoreList();a[i]=inp.value;setUsestateMore(a);saveForm();});
     p.querySelector('.del').onclick=function(){var a=usestateMoreList();a.splice(i,1);setUsestateMore(a);renderUsestate();saveForm();};
@@ -6063,15 +6070,19 @@ function addUsestateItem(){var a=usestateMoreList();a.push('');setUsestateMore(a
 function usestateBldItems(){
   var rows=bldRows().filter(function(r){return String(r['용도']||'').trim()&&r['평가']!=='평가외';});
   if(!rows.length)return [];
+  // 동이 둘 이상이면 요항표 「묶기」대로 묶음마다 한 항목(가,나,마동 : 공장), 순서는 동 순서(2026-12-09 — 주 먼저 모으면 마동이 라동 앞으로 밀렸음)
+  var L=yohangBldDongs().length>1?yhDongLeaders():null,roots=L?Object.keys(L).map(function(k){return L[k].root;}).filter(function(v,i,a){return a.indexOf(v)===i;}).length:0;
   var groups=[],byKey={},dongs=[];
   rows.forEach(function(r){
-    var d=String(r['동']||'').trim(),g=/부/.test(r['구분']||'')?'부':'주',k=g+'|'+d,u=String(r['용도']).trim();
+    var d=String(r['동']||'').trim();if(L&&L[d])d=L[d].root;
+    var g=/부/.test(r['구분']||'')?'부':'주',k=g+'|'+d,u=String(r['용도']).trim();
     if(d&&dongs.indexOf(d)<0)dongs.push(d);
-    if(!byKey[k]){byKey[k]={g:g,d:d,uses:[]};groups.push(byKey[k]);}
+    if(!byKey[k]){byKey[k]={g:g,d:d,uses:[],at:groups.length};groups.push(byKey[k]);}
     if(byKey[k].uses.indexOf(u)<0)byKey[k].uses.push(u);
   });
-  groups=groups.filter(function(x){return x.g==='주';}).concat(groups.filter(function(x){return x.g==='부';}));
-  return groups.map(function(x){var d=yhDongLabel(x.d);return (dongs.length>1&&d?d+' : ':'')+x.uses.join(' 및 ');});
+  if(L)groups.sort(function(a,b){var ia=L[a.d]?L[a.d].idx:99,ib=L[b.d]?L[b.d].idx:99;return ia-ib||(a.g==='주'?0:1)-(b.g==='주'?0:1)||a.at-b.at;});
+  else groups=groups.filter(function(x){return x.g==='주';}).concat(groups.filter(function(x){return x.g==='부';}));
+  return groups.map(function(x){var d=L&&L[x.d]?L[x.d].label:yhDongLabel(x.d);return ((L?roots>1:dongs.length>1)&&d?d+' : ':'')+x.uses.join(' 및 ');});
 }
 function usestateFromBld(){
   var items=usestateBldItems();
@@ -6103,14 +6114,28 @@ function yohangDongStructAuto(g,first){
 function yhDongMore(){try{var o=JSON.parse(cgVal('y_bldDongMore')||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch(e){return {};}}
 function setYhDongMore(o){var el=document.getElementById('y_bldDongMore');if(el)el.value=Object.keys(o).length?JSON.stringify(o):'';}
 // 요항표 출력(arap_toji_documents.js)용 — 동이 둘 이상일 때만 [{label:'가동',struct,wall,window}], 아니면 []
-function yohangBldList(){var gs=yohangBldDongs();if(gs.length<2)return [];var o=yhDongMore();
-  return gs.map(function(g,i){var v=i?(o[g.dong]||{}):{struct:cgVal('y_struct'),wall:cgVal('y_wall'),window:cgVal('y_window')};
-    return {label:yhDongLabel(g.dong),struct:v.struct||'',wall:v.wall||'',window:v.window||''};});}
+// 동 묶기(2026-12-09 사용자: 「요항표에서도 이렇게 묶을 수 있게」 — 전례 「일련번호(가,나,마): 공히 철근콘크리트조 …」)
+// o[동].join = 함께 쓸 앞 동. 반환 {동:{root(묶음 대표 = 맨 앞 동), idx(묶음 순번 0..), label('가,나,마동')}}
+function yhDongLeaders(){var gs=yohangBldDongs(),o=yhDongMore(),at={},out={},roots=[];
+  gs.forEach(function(g,i){at[g.dong]=i;});
+  gs.forEach(function(g){var d=g.dong,s=0;while(o[d]&&o[d].join!=null&&at[o[d].join]!=null&&at[o[d].join]<at[d]&&s++<30)d=o[d].join;
+    out[g.dong]={root:d};if(roots.indexOf(d)<0)roots.push(d);});
+  roots.forEach(function(r,i){var mem=gs.filter(function(g){return out[g.dong].root===r;}).map(function(g){return g.dong;});
+    var lb=mem.length>1&&mem.every(function(m){return /^(\d+|[가-힣])$/.test(m);})?mem.join(',')+'동':mem.map(yhDongLabel).join(', ');
+    mem.forEach(function(m){out[m].idx=i;out[m].label=lb;});});
+  return out;}
+function yhDongJoin(el){var o=yhDongMore(),x=o[el.dataset.d]||(o[el.dataset.d]={});
+  if(el.value)x.join=el.value;else delete x.join;setYhDongMore(o);saveForm();el.blur();renderYohangBld();}
+function yohangBldList(){var gs=yohangBldDongs();if(gs.length<2)return [];var o=yhDongMore(),L=yhDongLeaders();
+  var list=gs.map(function(g,i){var v=i?(o[g.dong]||{}):{struct:cgVal('y_struct'),wall:cgVal('y_wall'),window:cgVal('y_window')};
+    return L[g.dong].root!==g.dong?null:{label:L[g.dong].label,struct:v.struct||'',wall:v.wall||'',window:v.window||''};}).filter(Boolean);
+  return list.length>1?list:[];}   // 전부 한 묶음이면 동 없이 한 건물처럼
 function renderYohangBld(){
   var box=document.getElementById('y_bldMore'),pre=document.getElementById('y_dongPre1'),st=document.getElementById('y_struct');if(!box||!pre||!st)return;
   if(box.contains(document.activeElement))return;   // 동 칸에 쓰는 중이면 다시 그리지 않는다
-  var gs=yohangBldDongs(),multi=gs.length>1,o=yhDongMore(),before=JSON.stringify(o);
-  pre.hidden=!multi;pre.textContent=multi?'(1) '+yhDongLabel(gs[0].dong)+' : ':'';
+  var gs=yohangBldDongs(),multi=gs.length>1,o=yhDongMore(),before=JSON.stringify(o),L=multi?yhDongLeaders():{};
+  var nRoot=multi?gs.filter(function(g){return L[g.dong].root===g.dong;}).length:0;
+  pre.hidden=!multi;pre.textContent=multi?(nRoot>1?'(1) '+L[gs[0].dong].label+' : ':L[gs[0].dong].label+' : '):'';
   var autos=Object.keys(o).map(function(k){return o[k]&&o[k].auto;}).filter(Boolean);
   if(multi){
     var a0=yohangDongStructAuto(gs[0],true),e0=o[gs[0].dong]||(o[gs[0].dong]={});
@@ -6129,14 +6154,19 @@ function renderYohangBld(){
   if(JSON.stringify(o)!==before)setYhDongMore(o);
   box.innerHTML='';
   if(!multi)return;
-  gs.slice(1).forEach(function(g,j){var e=o[g.dong]||{},n=j+2,lb=yhDongLabel(g.dong);
+  gs.slice(1).forEach(function(g,j){var e=o[g.dong]||{},me=L[g.dong],lb=me.label,isRoot=me.root===g.dong;
+    // 묶기 — 앞쪽 대표 동 중에서 고른다
+    var opts='<option value="">따로</option>'+gs.slice(0,j+1).filter(function(x){return L[x.dong].root===x.dong;}).map(function(x){
+      return '<option value="'+esc(x.dong)+'"'+(!isRoot&&me.root===x.dong?' selected':'')+'>'+esc(L[x.dong].label)+'과 함께</option>';}).join('');
+    var sel='<select class="y-join" data-d="'+esc(g.dong)+'" onchange="yhDongJoin(this)" aria-label="'+esc(yhDongLabel(g.dong))+' 묶기" title="구조·외벽·창호가 같은 앞 동과 한 항목으로 — 요항표에 「(1) 가,나,마동 : …」, 이용상태도 같이 묶임">'+opts+'</select>';
+    if(!isRoot){box.insertAdjacentHTML('beforeend','<p class="y-joined">'+esc(yhDongLabel(g.dong))+' : '+sel+' <span class="hint">— 위 「'+esc(lb)+'」 항목에 함께 들어갑니다</span></p>');return;}
     var inp=function(k,cls,label,ph){return '<input type="text" class="y-inline '+cls+'" data-d="'+esc(g.dong)+'" data-k="'+k+'" aria-label="'+esc(lb)+' '+label+'" placeholder="'+ph+'" value="'+esc(e[k]||'')+'">';};
-    box.insertAdjacentHTML('beforeend','<p>('+n+') '+esc(lb)+' : '+inp('struct','y-struct','건물 구조','철근콘크리트구조 지상 1층')+' 건물로서</p>'
+    box.insertAdjacentHTML('beforeend','<p>('+(me.idx+1)+') '+esc(lb)+' : '+inp('struct','y-struct','건물 구조','철근콘크리트구조 지상 1층')+' 건물로서 '+sel+'</p>'
       +'<p>- 외벽 : '+inp('wall','y-wall','외벽','몰탈위 페인팅 마감')+' 등</p>'
       +'<p>- 창호 : '+inp('window','y-window','창호','샷시')+'창호 등임.</p>');
   });
 }
-function yohangBldInput(e){var el=e.target;if(!el||!el.dataset||el.dataset.d==null)return;
+function yohangBldInput(e){var el=e.target;if(!el||!el.dataset||el.dataset.d==null||!el.dataset.k)return;
   var o=yhDongMore(),x=o[el.dataset.d]||(o[el.dataset.d]={});x[el.dataset.k]=el.value;setYhDongMore(o);saveForm();}
 function applyRoadCnt(){
   var sel=document.getElementById('y_roadCnt');if(!sel)return;

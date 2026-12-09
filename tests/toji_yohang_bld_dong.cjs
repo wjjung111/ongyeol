@@ -42,7 +42,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     console.log('①②',ui);
     assert.equal(ui.hidden,false);assert.equal(ui.pre,'(1) 가동 : ');
     assert.equal(ui.struct,'철근콘크리트구조(철근콘크리트) 스라브지붕 지상 2층');
-    assert.deepEqual(ui.more,['(2) 나동 :  건물로서|철근콘크리트구조(철근콘크리트) 지상 1층','- 외벽 :  등|','- 창호 : 창호 등임.|']);
+    assert.deepEqual(ui.more,['(2) 나동 :  건물로서 따로가동과 함께|철근콘크리트구조(철근콘크리트) 지상 1층','- 외벽 :  등|','- 창호 : 창호 등임.|']);
     assert.deepEqual(ui.use,['가동 : 일반음식점 및 기타학교(기숙사)','나동 : 일반음식점(화장실)']);
     // 나동 외벽·창호 입력 → 저장
     await page.evaluate(()=>{document.getElementById('y_wall').value='몰탈위 페인팅 마감';document.getElementById('y_window').value='샷시';
@@ -53,8 +53,8 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     assert.ok(i>=0,'가동 문단');
     assert.deepEqual(ps.slice(i,i+6).map(t=>t.trim()),['(1) 가동 : 철근콘크리트구조(철근콘크리트) 스라브지붕 지상 2층 건물로서','- 외벽 : 몰탈위 페인팅 마감 등','- 창호 : 샷시창호 등임.',
       '(2) 나동 : 철근콘크리트구조(철근콘크리트) 지상 1층 건물로서','- 외벽 : 판넬 등','- 창호 : 알루미늄창호 등임.']);
-    assert.ok(ps.some(t=>t.includes('가) 가동 : 일반음식점 및 기타학교(기숙사)')),'이용상태 가');
-    assert.ok(ps.some(t=>t.includes('나) 나동 : 일반음식점(화장실)으로 이용 중임.')),'이용상태 나');
+    assert.ok(ps.some(t=>t.trim()==='가동 : 일반음식점 및 기타학교(기숙사)'),'이용상태 가');
+    assert.ok(ps.some(t=>t.trim()==='나동 : 일반음식점(화장실)으로 이용 중임.'),'이용상태 나');
     // 나동 창호를 비우면 양식 표시
     await page.evaluate(()=>{const ins=document.querySelectorAll('#y_bldMore input');ins[2].value='';ins[2].dispatchEvent(new Event('input',{bubbles:true}));});
     ps=await yh();assert.ok(ps.some(t=>t.trim()==='- 창호 : {{요항_창호}}창호 등임.'),'빈 칸 양식 표시');
