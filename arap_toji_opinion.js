@@ -192,6 +192,30 @@ function markAgedCol(table,n){
 function bldNoteText(){var s=window.BLD_STATE;return text(s&&s._note).trim();}
 // 건물 「2) 보정단가」 문단(부대설비 보정단가 문장) 아래에 화면에서 적은 보완 문구를 줄마다 한 문단으로 붙인다.
 // 그 문단을 복제해 글자 모양·문단 모양을 그대로 쓴다. 문단을 못 찾으면(양식이 바뀜) 아무것도 하지 않는다.
+// 증축 문구(2026-12-09 사용자 문안) — 증축 표시 줄·증축분 줄이 있으면 산출개요 감가수정 문장 뒤에 한 문단
+// 「본건 건물 중 2층(163.8㎡)는 증축(2001.12.21) 되었으며 증축 내용연수 보정등을 고려하여 감정평가 하였음.」
+function bldExtText(rows){
+  rows=rows||[];var ex=rows.filter(function(r){return (r.ext||r.split)&&!r.out;});if(!ex.length)return '';
+  var dongs={};rows.forEach(function(r){dongs[text(r.data['동'])]=1;});var multi=Object.keys(dongs).length>1;
+  var items=ex.map(function(r){var d=r.data,dn=text(d['동']).trim();
+    return (multi&&dn?dn+(/동$/.test(dn)?'':'동')+' ':'')+text(d['층별'])+'('+area(r.size)+'㎡)';});
+  var dates=[];ex.forEach(function(r){var s=docDot(text(r.data['사용승인일']));if(s&&dates.indexOf(s)<0)dates.push(s);});
+  return '본건 건물 중 '+items.join(', ')+'는 증축'+(dates.length?'('+dates.join(', ')+')':'')+' 되었으며 증축 내용연수 보정등을 고려하여 감정평가 하였음.';
+}
+function insertExtNote(doc,note){
+  if(!note)return;
+  var ps=children(doc.documentElement,'p').filter(function(p){return !descendants(p,'tbl').length;});
+  var at=ps.find(function(p){return p.textContent.indexOf('관찰감가법을 병용')>=0;})||ps.find(function(p){return p.textContent.indexOf('정액법을 기준')>=0;});
+  if(!at)return;
+  var p=at.cloneNode(true);
+  children(p,'run').slice(1).forEach(function(r){r.remove();});
+  var run=children(p,'run')[0];if(!run)return;
+  var ts=descendants(run,'t');
+  if(ts.length)ts.forEach(function(t,i){t.textContent=i?'':note;});
+  else{var t=doc.createElementNS(HP,'hp:t');t.textContent=note;run.appendChild(t);}
+  p.setAttribute('pageBreak','0');p.setAttribute('columnBreak','0');
+  clearLines(p);at.parentNode.insertBefore(p,at.nextSibling);
+}
 function insertBldNote(doc,note){
   if(!note)return;
   var at=children(doc.documentElement,'p').find(function(p){return !descendants(p,'tbl').length&&p.textContent.indexOf('부대설비 보정단가')>=0;});
@@ -256,7 +280,7 @@ function appraisalMap(a){
 function floorMap(r){
   // 면적 두 가지 — 재조달원가 표는 공부(연)면적, 건물가액 산출 표는 평가에 쓴 사정면적
   // 증축분으로 나눈 층(2026-12-09)은 줄마다 제 몫 면적, 해당층 끝에 「(증축)」
-  var d=r.data;return {'층1_번호':text(d['동'])||'가','층1_해당층':text(d['층별'])+(r.split?'(증축)':''),'층1_면적':area(r.size),
+  var d=r.data;return {'층1_번호':text(d['동'])||'가','층1_해당층':text(d['층별'])+(r.split||r.ext?'(증축)':''),'층1_면적':area(r.size),
     '층1_공부면적':area(r.split||r.splitBase?r.size:(r.gongbu!=null?r.gongbu:r.size)),
     // 구조는 한 줄만 쓴다 — 빈 둘째 줄({{층N_구조2}})은 지우는 손이 가서 템플릿에서 뺐다.
     '층1_이용상황':text(d['용도']),'층1_구조':text(d['구조']),'층1_재조달':money(r.reCost),
@@ -335,7 +359,7 @@ function bldOnlyData(br){
   };
   return {global:m,detail:m,parcels:[],subject:[],landGroup:false,landOnly:false,bldOnly:true,bldRoad:bldRoad(),standards:[],
     buildings:buildingMaps(br.rows||[]),appraisals:[],floors:(br.rows||[]).filter(function(r){return !r.out;}).map(floorMap),newCosts:newCostMaps(),trades:[],
-    tradeNote:'',observed:!!br.observed,bldNote:bldNoteText(),
+    tradeNote:'',observed:!!br.observed,bldNote:bldNoteText(),extNote:bldExtText(br.rows),
     etcItems:Array.isArray(window.ETC_ITEMS)?window.ETC_ITEMS.map(function(s){return {text:text(s).trim(),user:typeof etcIsUser==='function'&&etcIsUser(s)};}).filter(function(x){return x.text;}):null};
 }
 function newCostMaps(){
@@ -551,6 +575,8 @@ function opinionData(){
     observed:!!br.observed,
     // 건물 재조달원가 보완 문구 — 「2) 보정단가」 문단 아래에 줄마다 한 문단
     bldNote:bldNoteText(),
+    // 증축 문구 — 증축 표시 줄이 있으면 산출개요 감가수정 문장 뒤에
+    extNote:bldExtText(br.rows),
     // 그 밖의 사항(6항) — 첫 탭 목록. 화면이 없으면(null) 양식 문단을 그대로 둔다. 빈 항목은 뺀다.
     // user = 양식 기본 문구가 아닌 것(끼워 넣었거나 고친 것) → 한글에서 빨간 글씨로 나가 검토하기 쉽게
     etcItems:Array.isArray(window.ETC_ITEMS)?window.ETC_ITEMS.map(function(s){return {text:text(s).trim(),user:typeof etcIsUser==='function'&&etcIsUser(s)};}).filter(function(x){return x.text;}):null};
@@ -1027,6 +1053,7 @@ function opinionXml(xml,data){
   // 산출개요의 관찰감가 문장 — 체크 안 했으면 문단째 뺀다
   if(!data.observed)children(doc.documentElement,'p').forEach(function(p){
     if(!descendants(p,'tbl').length&&p.textContent.indexOf('관찰감가법을 병용')>=0)p.remove();});
+  insertExtNote(doc,data.extNote);   // 증축 문구 — 관찰감가 문장(없으면 감가수정 문장) 뒤
   // 토큰으로 표를 식별한다. 표 번호나 XML 문자열 위치에 의존하지 않는다.
   tables.forEach(function(tbl){
     var rows=children(tbl,'tr');

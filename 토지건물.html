@@ -236,7 +236,9 @@
   /* 건물 층 평가외(2026-12-01) — 회색 기울임 */
   #bldBody tr.bld-out td input{color:var(--a-faint);font-style:italic;background:#f8fafc;}
   #bldTbl .aprCol{display:none;}#bldTbl.apr-on .aprCol{display:table-cell;min-width:92px;}
-  #bldTbl tr.bld-split td:first-child{border-left:3px solid #f59e0b;}#bldTbl tr.bld-split input:disabled{background:#f8fafc;}
+  .bld-extck{display:block;font-size:11px;color:#64748b;margin-top:3px;white-space:nowrap;cursor:pointer}
+.bld-extck input{width:auto!important;margin:0 2px 0 0;vertical-align:-1px}
+#bldTbl tr.bld-split td:first-child{border-left:3px solid #f59e0b;}#bldTbl tr.bld-split input:disabled{background:#f8fafc;}
   #bldTbl .jbCol{display:none;}#bldTbl.jb-on .jbCol{display:table-cell;min-width:80px;}
   /* 층별·구조·용도는 건축물대장 표기(「일반철골구조(철골조)」「일반공장(공장)」)가 다 보이게 (2026-12-09) */
   #bldTbl td[data-k="bld.층별"]{min-width:76px;}#bldTbl td[data-k="bld.구조"],#bldTbl td[data-k="bld.용도"]{min-width:150px;}#bldTbl td[data-k="bld.동"],#bldTbl td[data-k="bld.구분"]{min-width:38px;}
@@ -1109,8 +1111,8 @@
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2 style="margin-right:4px">위치도 — 본건 · 비교표준지 · 사례</h2>
           <!-- 🔄 새로고침은 제목 바로 옆(2026-12-09 사용자: 화면을 반으로 나눠 쓰면 오른쪽 끝 버튼이 잘려 안 보임) -->
-          <button class="btn gh sm" id="btnMapReload" onclick="mapReload()" title="표준지·사례를 다시 읽어 위치도를 새로 그립니다(옮긴 핀·말풍선 자리는 그대로). 같은 건을 연 다른 크롬 창에서 저장한 내용도 가져옵니다(평소엔 저절로 따라옵니다)">🔄 새로고침</button>
-          <span id="mapSyncMsg" style="font-size:11px;color:#15803d;margin-right:auto"></span>
+          <button class="btn gh sm" id="btnMapReload" onclick="mapReload()" title="표준지·사례를 다시 읽어 위치도를 새로 그립니다(옮긴 핀·말풍선 자리는 그대로). 같은 건을 연 다른 크롬 창에서 저장한 내용도 가져옵니다(평소엔 저절로 따라옵니다)">🔄 새로고침</button>
+          <span id="mapSyncMsg" style="font-size:11px;color:#15803d;margin-right:auto"></span>
           <label class="mapchk"><input type="checkbox" id="mapCadastre" onchange="mapToggleOverlay()"> 지적선</label>
           <label class="mapchk"><input type="checkbox" id="mapZoning" onchange="mapToggleOverlay()"> 용도지역</label>
           <select class="box" id="mapBaseSel" style="flex:0 0 auto;width:auto" onchange="mapSetBase()">
@@ -5256,17 +5258,30 @@ function renderBldCalc(){
     var lf=num(life)||50,ec=(age!==''?Math.min(age,lf):0);
     var ratio=lf>0?Math.max(0,(lf-ec))/lf:0;
     var sp=bldIsSplit(r);
+    // 증축(2026-12-09 사용자: 「증축은 잔존연수/(잔존연수+경과연수)」 — 경신리 294-11 전례 2층 「1,000,000 × 22/46 증축」)
+    // 증축 부분은 주체 건물과 함께 멸실된다고 보아 잔존연수 = 주체 건물 잔존연수, 내용연수 = 주체 잔존 + 증축 부분 경과연수.
+    // 주체 = 증축분(위 층 나눔)이면 바로 위 줄, 「증축」 표시 줄이면 그 앞의 첫 일반 주건물 줄(없으면 첫 일반 줄).
+    var ext=sp||!!saved.ext,extBase=null;
+    if(ext&&age!==''){
+      var okB=function(x){return !x.out&&!x.split&&!x.ext;};
+      if(sp){for(var eb=docRows.length-1;eb>=0;eb--){if(!docRows[eb].split){if(okB(docRows[eb]))extBase=docRows[eb];break;}}}
+      else extBase=docRows.filter(function(x){return okB(x)&&!/부/.test(x.data['구분']||'');})[0]||docRows.filter(okB)[0]||null;
+      if(extBase){var rem=extBase.remaining;lf=rem+age;ec=age;ratio=lf>0?rem/lf:0;}
+    }
     var size=sp?num(r['사정면적']):bldArea(r),gongbu=sp?0:num(r['연면적']);   // 사정면적이 있으면 그 면적으로 평가 · 증축분은 공부면적 없음(위 층에 포함)
     var applyUnit=bldRoundApply(num(reCost)*ratio),amt=applyUnit*size;
     total+=amt;areaSum+=size||0;gongbuSum+=gongbu||0;subAdd(r,size,amt);
     var dr={data:r,reCost:num(reCost),life:lf,elapsed:elapsed,eff:obs?age:null,remaining:Math.max(0,lf-ec),ratio:ratio,apply:applyUnit,size:size,gongbu:gongbu,total:amt};
+    if(extBase){dr.ext=true;dr.remaining=extBase.remaining;}
     if(sp){dr.split=true;for(var bi=docRows.length-1;bi>=0;bi--){if(!docRows[bi].split){if(!docRows[bi].out){docRows[bi].splitBase=true;docRows[bi].splitSum=(docRows[bi].splitSum||docRows[bi].size)+size;}break;}}}
     docRows.push(dr);
     h+='<tr'+grpTr(bldGrp(i))+'>'+(multiDong?('<td>'+(r['동']||'')+'</td>'):'')+
        '<td>'+(r['층별']||'')+(sp?'<br><span class="hint" style="color:#b45309" title="대상물건 탭 건물 표에서 「증축분(위 층 나눔)」한 줄 — 공부면적은 위 줄에 포함">증축분</span>':'')+(r._merged?'<br><span class="hint" style="color:#b91c1c" title="대상물건 탭 건물 표에서 「위와 묶기」한 줄">'+r._merged+'줄 묶음</span>':'')+'</td>'+areaCell(size,gongbu)+'<td>'+(r['용도']||'')+'</td><td>'+(r['구조']||'')+'</td>'+
        bldGrpCell(i)+
        '<td class="jud-c'+grpCls+'"><input id="'+key+'" value="'+reCost+'" placeholder="예 1,200,000" oninput="bldSet('+i+',\'reCost\',this.value)"></td>'+
-       '<td class="jud-c'+grpCls+'"><input id="'+lifeKey+'" value="'+life+'" oninput="bldSet('+i+',\'life\',this.value)"></td>'+
+       '<td class="jud-c'+grpCls+'">'+(extBase?'<input id="'+lifeKey+'" value="'+lf+'" disabled title="증축 — 주체 건물 잔존연수 '+extBase.remaining+' + 이 부분 경과연수 '+age+'">':'<input id="'+lifeKey+'" value="'+life+'" oninput="bldSet('+i+',\'life\',this.value)">')+
+         (sp?'':'<label class="bld-extck" title="증축 부분 — 잔가율 = 주체 건물 잔존연수 ÷ (주체 잔존연수 + 이 부분 경과연수). 사용승인일은 대상물건 탭 건물 표에 증축일로"><input type="checkbox" class="bld-ext"'+(saved.ext?' checked':'')+' onchange="bldSet('+i+',\'ext\',this.checked?1:\'\')"> 증축</label>')+
+         (extBase?'<div class="hint" style="color:#b45309;white-space:nowrap">잔존 '+extBase.remaining+' + 경과 '+age+'</div>':'')+'</td>'+
        '<td class="calc-c">'+(elapsed!==''?elapsed:'-')+'</td>'+
        (obs?'<td class="jud-c"><input id="bld_eff_'+i+'" value="'+(hasV(saved.eff)?saved.eff:'')+'" placeholder="'+(elapsed!==''?elapsed:'')+'" inputmode="numeric" title="비우면 실제 경과연수('+(elapsed!==''?elapsed:'-')+')" oninput="bldSet('+i+',\'eff\',this.value)"></td>':'')+
        '<td class="calc-c">'+(ec&&lf?Math.round(ratio*100)/100+' ('+Math.round(lf-ec)+'/'+lf+')':'-')+'</td>'+
@@ -5300,7 +5315,7 @@ function bldSet(i,key,val){
   if(key==='reCost'){var d=String(val).replace(/[^\d]/g,'');val=d?Number(d).toLocaleString('ko-KR'):'';}   // 재조달원가: 천원 단위 콤마 자동
   window.BLD_STATE=window.BLD_STATE||{};window.BLD_STATE[i]=window.BLD_STATE[i]||{};window.BLD_STATE[i][key]=val;
   // 묶인 층은 재조달원가·내용연수를 같이 쓴다 — 한 칸만 고쳐도 그 묶음 전체가 같은 값
-  bldGrpMates(i).forEach(function(j){window.BLD_STATE[j]=window.BLD_STATE[j]||{};window.BLD_STATE[j][key]=val;});
+  if(key!=='ext')bldGrpMates(i).forEach(function(j){window.BLD_STATE[j]=window.BLD_STATE[j]||{};window.BLD_STATE[j][key]=val;});   // 증축 표시는 줄마다
   saveForm();renderBldCalc();}
 
 // ── 층 묶기(A·B·C) ──

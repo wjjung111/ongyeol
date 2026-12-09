@@ -563,7 +563,7 @@ function statementRows(){
     // 증축분(위 층 나눔, 2026-12-09) — 위 줄(공부면적)과 사정면적 꺾쇠로 묶고, 증축분 줄은 층·용도·공부면적 칸 비우고 비고 끝에 「증축」
     g.rows.forEach(function(r,k){var d=r.data,nx=g.rows[k+1],sp=!!r.split,nsp=!!(nx&&nx.split);
       if(r.out){rows.push(outRow(r,d['층별']||'',d['용도']||''));return;}
-      var note=noteOf(r)+(sp?'\n증축':''),brk=sp?(nsp?'mid':'end'):(nsp&&r.splitBase?'top':null);
+      var note=noteOf(r)+(sp||r.ext?'\n증축':''),brk=sp?(nsp?'mid':'end'):(nsp&&r.splitBase?'top':null);
       rows.push({'명세_기호':'','명세_소재지':undefined,'명세_지번':'','명세_지목용도':sp?'':(d['용도']||''),'명세_지역구조':sp?'':(d['층별']||''),'명세_공부면적':sp?null:(r.gongbu||r.size),'명세_사정면적':r.size,'명세_단가':r.apply,'명세_평가액':r.total,'명세_비고':note,minRows:3,br:brk});});   // 층별 행은 3행씩(값·비고 둘째 줄·빈 줄) — 발송 양식 간격
   });
   // 안전장치 — 명세표 건물 줄 금액 합계가 건물평가 합계와 다르면(줄이 겹치거나 빠짐) 받을 때 알린다

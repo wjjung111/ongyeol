@@ -403,7 +403,7 @@ function sheet2(wb,ctx){
   r=head(ws,r,2,heads,TH.subj);
   var top=r,cA=obs?13:12;   // 잔가율 열
   br.rows.forEach(function(x){var d=x.data||{};
-    put(ws,r,2,S(d['동']));put(ws,r,3,S(d['층별'])+(d._merged?' 외':'')+(x.split?' (증축)':''));put(ws,r,4,S(d['용도']),{al:'l'});put(ws,r,5,S(d['구조']),{al:'l'});
+    put(ws,r,2,S(d['동']));put(ws,r,3,S(d['층별'])+(d._merged?' 외':'')+(x.split||x.ext?' (증축)':''));put(ws,r,4,S(d['용도']),{al:'l'});put(ws,r,5,S(d['구조']),{al:'l'});
     put(ws,r,6,x.gongbu||null,{fmt:NF.area});
     if(x.out){put(ws,r,7,null);put(ws,r,8,'감정평가 외',{c:SUB});ws.mergeCells(r,8,r,cA+2);r++;return;}
     put(ws,r,7,x.size||null,{fmt:NF.area});
