@@ -236,6 +236,9 @@
   /* 건물 층 평가외(2026-12-01) — 회색 기울임 */
   #bldBody tr.bld-out td input{color:var(--a-faint);font-style:italic;background:#f8fafc;}
   #bldTbl .aprCol{display:none;}#bldTbl.apr-on .aprCol{display:table-cell;min-width:92px;}
+  #bldTbl .jbCol{display:none;}#bldTbl.jb-on .jbCol{display:table-cell;min-width:80px;}
+  /* 층별·구조·용도는 건축물대장 표기(「일반철골구조(철골조)」「일반공장(공장)」)가 다 보이게 (2026-12-09) */
+  #bldTbl td[data-k="bld.층별"]{min-width:76px;}#bldTbl td[data-k="bld.구조"],#bldTbl td[data-k="bld.용도"]{min-width:150px;}#bldTbl td[data-k="bld.동"],#bldTbl td[data-k="bld.구분"]{min-width:38px;}
   #bldBody select.bld-ev{font-size:12px;padding:2px 4px;}
   /* 건물 면적 묶기(2026-12-08) — 「위와 묶기」 줄은 바로 위 줄과 한 줄로 평가. 묶음 연면적·사정면적 칸에 빨간 ] 꺾쇠 */
   #bldBody td.bm-c{position:relative;}
@@ -844,7 +847,12 @@
           <h2>본건 건물</h2>
           <div class="row">
             <button class="btn" id="btnFetchBld">🏢 건축물대장 불러오기</button>
+            <span id="bldJbWrap" style="display:none;align-items:center;gap:6px">
+              <select id="bldJbSel" title="전체 필지 = 본건 필지마다 대장을 찾아 표를 새로 채움 / 한 지번 = 그 지번 건물만 불러와 표에 더함(같은 지번 줄은 바꿈)"><option value="">전체 필지</option></select>
+              <span class="hint" id="bldJbHint">필지마다 건물이 따로 있으면 동(가·나·다)을 지번별로 나눠 채웁니다</span>
+            </span>
           </div>
+          <datalist id="bldJbList"></datalist>
           <div class="status" id="bldStatus"></div>
           <div class="grid2" style="margin-top:8px;grid-template-columns:1fr 1fr;">
             <span class="fld"><label>구조</label><input type="text" id="bt_strct" placeholder="철근콘크리트조"></span>
@@ -862,7 +870,7 @@
             <table id="bldTbl">
               <thead><tr>
                 <th>동</th><th>구분</th><th>층구분</th><th>층별</th><th>구조</th><th>용도</th><th>연면적(㎡)</th>
-                <th style="min-width:96px" id="bldSajHead">사정면적(㎡)</th><th class="sajShare">지분(%)</th><th title="평가외 = 이 층은 평가하지 않음(서류엔 단가 '-'·금액 「감정평가 외」, 합계에서 뺌)">평가</th><th class="aprCol" title="동마다 사용승인일이 다를 때만 적습니다 — 비우면 위 「사용승인일」 칸 날짜. 경과연수·의견서 건물 표·기준시가가 이 날짜를 씁니다">사용승인일</th><th></th>
+                <th style="min-width:96px" id="bldSajHead">사정면적(㎡)</th><th class="sajShare">지분(%)</th><th title="평가외 = 이 층은 평가하지 않음(서류엔 단가 '-'·금액 「감정평가 외」, 합계에서 뺌)">평가</th><th class="jbCol" title="이 층(동)이 있는 필지 지번 — 명세표·의견서 건물 소재지·지번이 이 값을 씁니다(비우면 첫 필지)">지번</th><th class="aprCol" title="동마다 사용승인일이 다를 때만 적습니다 — 비우면 위 「사용승인일」 칸 날짜. 경과연수·의견서 건물 표·기준시가가 이 날짜를 씁니다">사용승인일</th><th></th>
               </tr></thead>
               <tbody id="bldBody"></tbody>
             </table>
@@ -2043,6 +2051,7 @@ function renderLands(){
       document.getElementById('landSajSum').textContent=grpSumText()+(partialGroup()?' · 따로 평가 '+(LANDS.length-grpIdx().length)+'필지':'');}
     else{w.style.display=anySaj?'':'none';w.firstChild.textContent='사정면적 합계: ';
       document.getElementById('landSajSum').textContent=fmtArea(roundArea(j))+(o?' (평가외 '+fmtArea(roundArea(o))+')':'');}}
+  if(typeof bldJbSync==='function')bldJbSync();
 }
 // ── 본건 필지 순서 바꾸기 (일련번호 칸 ⠿를 끌어서 위아래로, 2026-10-19) ──
 // 나눈 줄(구분평가·평가외)은 원 필지와 한 덩어리로 옮긴다. 필지 순서를 따라가는 것들도 같이 옮긴다:
@@ -2202,12 +2211,15 @@ function addBldRow(v){v=v||{};
     // 위와 묶기(2026-12-08 사용자: 마동 4줄을 493.02㎡ 한 줄로) — 바로 위 줄(그 위 묶음)과 면적을 합쳐 한 줄로 평가
     +'<option value="묶기"'+(v['평가']==='묶기'?' selected':'')+' title="바로 위 줄과 한 줄로 합쳐 평가(면적 합계, 재조달원가는 묶음 첫 줄)">위와 묶기</option></select></td>'
     // 동별 사용승인일(2026-12-08, 율암동 1147-3 증축 동) — 비우면 위 「사용승인일」 칸. 평가 칸처럼 data-k 없이 따로 읽는다(bldApr)
+    // 지번(2026-12-09 사용자: 토지 3필지·건물 3동이 필지마다 따로) — 평가 칸처럼 data-k 없이 따로 읽는다(bldJb)
+    +'<td class="jbCol"><input type="text" class="bld-jb" list="bldJbList" value="'+esc(v['지번'])+'" placeholder="필지" title="이 층(동)이 있는 필지 지번 — 비우면 첫 필지"></td>'
     +'<td class="aprCol"><input type="text" class="bld-apr" data-date value="'+esc(v['사용승인일'])+'" placeholder="위 날짜" title="이 층(동)의 사용승인일 — 비우면 위 「사용승인일」 칸 날짜"></td>'
     // 행 옮기기(2026-12-02 사용자: 동별로 모아 보려고) — ▲▼ 한 칸씩, ⠿ 잡고 끌어 놓기. 마지막 칸에 둔다(bldRows가 children[i]로 읽어 앞 칸을 늘리면 안 됨)
     +'<td class="bld-ctl" style="white-space:nowrap"><span class="bld-mv" draggable="true" title="잡고 끌어서 옮기기">⠿</span>'
     +'<span class="bld-up" title="위로">▲</span><span class="bld-dn" title="아래로">▼</span>'
     +'<span class="del" title="삭제">✕</span></td>';
   tr.classList.toggle('bld-out',v['평가']==='평가외');
+  if(v['_bm']&&typeof v['_bm']==='object')tr.dataset.bm=JSON.stringify(v['_bm']);
   tr.querySelector('.bld-ev').onchange=function(){tr.classList.toggle('bld-out',this.value==='평가외');sumBld();saveForm();renderBldCalc();etcSyncGubun();};
   // 지울 때 건물가액 탭 값(재조달원가·내용연수·묶음 = BLD_STATE[행번호])도 뒤 행을 한 칸씩 당긴다 — 안 당기면 아래 층 값이 한 칸씩 어긋난다
   tr.querySelector('.del').onclick=function(){var i=bldRowIdx(tr);tr.remove();if(i>=0)bldStateRemove(i);sumBld();saveForm();renderBldCalc();etcSyncGubun();};
@@ -2391,7 +2403,7 @@ function copyBldExcel(){
   else fallback(new Error('clipboard API 없음'));
 }
 function bldRows(){var out=[];document.querySelectorAll('#bldBody tr').forEach(function(tr){
-  var r={};BLD_COLS.forEach(function(k,i){r[k]=tr.children[i].querySelector('input').value;});r['평가']=bldEv(tr);r['사용승인일']=bldApr(tr);out.push(r);});return out;}
+  var r={};BLD_COLS.forEach(function(k,i){r[k]=tr.children[i].querySelector('input').value;});r['평가']=bldEv(tr);r['사용승인일']=bldApr(tr);r['지번']=bldJb(tr);Object.assign(r,bldMeta(tr));out.push(r);});return out;}
 
 // 본건 토지 표를 엑셀로 그대로 복사 — 일련번호 + 토지 특성 + 면적 합계
 function copyLandExcel(){
@@ -2580,8 +2592,11 @@ function bldPlan(titles,floors){
   var nat=function(a,b){return a.localeCompare(b,'ko',{numeric:true});};
   var tSort=function(a,b){return nat(S(a.dongNm),S(b.dongNm))||nat(S(a.bldNm),S(b.bldNm));};
   var fSort=function(a,b){var g=S(a.flrGbCd).localeCompare(S(b.flrGbCd));return g!==0?g:(Number(a.flrNo||0)-Number(b.flrNo||0));};
-  var row=function(f,dong,gb,apr){return {동:dong,구분:gb,층구분:f.flrGbCdNm||'',층별:f.flrNoNm||'',구조:f.strctCdNm||'',용도:(f.etcPurps||f.mainPurpsCdNm||''),연면적:f.area||'',사용승인일:apr||''};};
-  var plain=function(f){return row(f,'',isA(f)?'부':'주','');};
+  // 구조·용도는 건축물대장 화면과 같은 표기 — 「일반철골구조(철골조)」「일반공장(공장)」(같으면 한 번) (2026-12-09 사용자: 건축물대장 앱대로)
+  var jp=function(a,b){a=S(a);b=S(b);if(!b)return a;if(!a||b===a||b.indexOf(a)===0)return b;return a+'('+b+')';};
+  var row=function(f,dong,gb,apr,t){var o={동:dong,구분:gb,층구분:f.flrGbCdNm||'',층별:f.flrNoNm||'',구조:jp(f.strctCdNm,f.etcStrct),용도:jp(f.mainPurpsCdNm,f.etcPurps),연면적:f.area||'',사용승인일:apr||''};
+    Object.defineProperty(o,'_t',{value:t||null,enumerable:false});return o;};
+  var plain=function(f){return row(f,'',isA(f)?'부':'주','',top);};
   var mains=titles.filter(function(t){return !isA(t);}).sort(tSort),atchs=titles.filter(isA).sort(tSort);
   var top=mains[0]||titles[0]||{};
   // 층 → 동: 대장 고유번호(mgmBldrgstPk)가 다 있으면 그 번호로, 없으면 동 이름 + 주/부(겹치는 이름이 있으면 못 가름)
@@ -2602,67 +2617,143 @@ function bldPlan(titles,floors){
     return /^주\d*$/.test(n)?n:(mains.length>1?'주'+(mains.indexOf(t)+1):'주');};
   var dates={};titles.forEach(function(t){if(S(t.useAprDay)&&of(t).length)dates[S(t.useAprDay)]=1;});
   var multiApr=Object.keys(dates).length>1,used=[],rows=[];
-  var put=function(t,dong){of(t).forEach(function(f){used.push(f);rows.push(row(f,dong,gbOf(t),multiApr?dot(S(t.useAprDay)):''));});};
+  var put=function(t,dong){of(t).forEach(function(f){used.push(f);rows.push(row(f,dong,gbOf(t),multiApr?dot(S(t.useAprDay)):'',t));});};
   var hosts=atchs.map(host);
   mains.forEach(function(m){put(m,dongOf(m));atchs.forEach(function(a,i){if(hosts[i]===m)put(a,dongOf(m));});});
   atchs.forEach(function(a,i){if(!hosts[i])put(a,'');});
   floors.filter(function(f){return used.indexOf(f)<0;}).sort(fSort).forEach(function(f){rows.push(plain(f));});   // 어느 표제부에도 안 맞는 층은 맨 뒤에 그대로
   return {top:top,n:titles.length,rows:rows};
 }
-function fetchBuilding(){
-  var first=LANDS.find(function(L){return L.pnu&&L.pnu.length>=19;});
-  var pnu=first?first.pnu:'';
-  if(!pnu){alert('본건 토지를 먼저 조회하세요 — 그 지번(PNU)으로 건축물대장을 찾습니다.');return;}
-  var sigungu=pnu.slice(0,5), bjdong=pnu.slice(5,10);
-  var platGb=(pnu.charAt(10)==='2')?'1':'0';
-  var bun=pnu.slice(11,15), ji=pnu.slice(15,19);
+// ── 필지별 건물(2026-12-09 사용자: 「토지 3필지, 건물 3동이 필지마다 따로 — 일단지 아님」) ──
+// 「전체 필지」면 본건 필지(PNU)마다 대장을 찾아 표를 새로 채운다. 건물이 있는 필지가 둘 이상이면 동 = 가·나·다(필지·동 순),
+// 줄마다 지번 칸(그 필지)과 그 동 표제부의 주용도·층수·도로명(숨은 값 → 명세표·의견서 건물 머리행)을 단다.
+// 한 지번을 고르면 그 지번 건물만 불러와 표 끝에 더한다(같은 지번 줄은 바꿈) — 위 칸(구조·주용도…)은 비었을 때만 채운다.
+function bldJb(tr){var e=tr.querySelector('input.bld-jb');return e?e.value.trim():'';}
+function bldMeta(tr){try{var m=JSON.parse(tr.dataset.bm||'null');return m&&typeof m==='object'?m:{};}catch(e){return {};}}
+function bldMetaOf(t,L){t=t||{};var m={};
+  if(String(t.mainPurpsCdNm||'').trim())m['주용도']=String(t.mainPurpsCdNm).trim();
+  if(t.grndFlrCnt!=null||t.ugrndFlrCnt!=null)m['층수']=(t.grndFlrCnt||'0')+'/'+(t.ugrndFlrCnt||'0');
+  var rd=String((L&&L.roadAddr)||t.newPlatPlc||'').trim();if(rd)m['도로명']=rd;
+  return m;}
+function bldPnuParcels(){var seen={};return landParcels().filter(function(L){if(!L||!L.pnu||L.pnu.length<19||seen[L.pnu])return false;seen[L.pnu]=1;return true;});}
+function bldJbSync(){
+  var tbl=document.getElementById('bldTbl'),multi=landParcelCount()>1;
+  if(tbl)tbl.classList.toggle('jb-on',multi||bldTrs().some(function(tr){return bldJb(tr);}));
+  var w=document.getElementById('bldJbWrap'),sel=document.getElementById('bldJbSel'),dl=document.getElementById('bldJbList');
+  var ps=landParcels().filter(function(L){return String(L['지번']||'').trim();});
+  if(dl)dl.innerHTML=ps.map(function(L){return '<option value="'+esc(L['지번'])+'">';}).join('');
+  if(w)w.style.display=multi?'inline-flex':'none';
+  if(sel){var cur=sel.value;
+    sel.innerHTML='<option value="">전체 필지</option>'+bldPnuParcels().map(function(L){var j=String(L['지번']||'').trim();return '<option value="'+esc(j)+'">'+esc(j)+' 건물만 더하기</option>';}).join('');
+    if(Array.prototype.some.call(sel.options,function(o){return o.value===cur;}))sel.value=cur;}
+}
+// 필지 하나의 표제부 + 층별개요
+function bldFetchParcel(L){
+  var pnu=L.pnu,sigungu=pnu.slice(0,5),bjdong=pnu.slice(5,10),platGb=(pnu.charAt(10)==='2')?'1':'0',bun=pnu.slice(11,15),ji=pnu.slice(15,19);
   function url(op){
     return PROXY_BASE
       ? PROXY_BASE+'/bld?op='+op+'&pnu='+pnu
       : BLD_BASE+'/'+op+'?sigunguCd='+sigungu+'&bjdongCd='+bjdong+'&platGbCd='+platGb+'&bun='+bun+'&ji='+ji+'&numOfRows=100&pageNo=1&_type=json&serviceKey='+DATAGO_KEY;
   }
-  var st=document.getElementById('bldStatus'),btn=document.getElementById('btnFetchBld');
-  btn.disabled=true;st.className='status';st.textContent='건축물대장 조회 중…';
-  Promise.all([
+  var items=function(d){var x=d&&d.response&&d.response.body&&d.response.body.items&&d.response.body.items.item;return x?(Array.isArray(x)?x:[x]):[];};
+  return Promise.all([
     callApi(url('getBrTitleInfo')).catch(function(e){console.error('표제부 조회 실패',e);return null;}),
     callApi(url('getBrFlrOulnInfo'))
   ]).then(function(res){
-    var titleD=res[0],flrD=res[1];
-    // 표제부: 구조·주용도·사용승인일·층수
-    var titleItems=titleD&&titleD.response&&titleD.response.body&&titleD.response.body.items&&titleD.response.body.items.item;
-    titleItems=titleItems?(Array.isArray(titleItems)?titleItems:[titleItems]):[];
-    // 층별개요를 먼저 읽어 동(표제부)별로 묶는다 — 위 칸(구조·사용승인일 등)은 첫 주건축물 표제부 값
-    var fhead=flrD&&flrD.response&&flrD.response.header;
+    var fhead=res[1]&&res[1].response&&res[1].response.header;
     if(fhead&&fhead.resultCode&&!/^0+$/.test(fhead.resultCode))throw new Error((fhead.resultMsg||'오류')+' ('+fhead.resultCode+')');
-    var fitems=flrD&&flrD.response&&flrD.response.body&&flrD.response.body.items&&flrD.response.body.items.item;
-    fitems=fitems?(Array.isArray(fitems)?fitems:[fitems]):[];
-    var plan=bldPlan(titleItems,fitems);
-    if(titleItems.length){
-      var t=plan.top;
-      document.getElementById('bt_strct').value=t.strctCdNm||'';
-      // 대장 표제부 주구조(기타구조)·지붕(기타지붕) — 건축물대장 화면과 같은 표기(같으면 한 번, 다르면 「A(B)」) (2026-11-22)
-      var jp=function(a,b){a=String(a||'').trim();b=String(b||'').trim();if(!b)return a;if(!a||b===a||b.indexOf(a)===0)return b;return a+'('+b+')';};
-      document.getElementById('bt_mainStrct').value=jp(t.strctCdNm,t.etcStrct);
-      document.getElementById('bt_roof').value=jp(t.roofCdNm,t.etcRoof);
-      document.getElementById('bt_purps').value=t.mainPurpsCdNm||'';
-      document.getElementById('bt_flrs').value=(t.grndFlrCnt||'0')+'/'+(t.ugrndFlrCnt||'0');
-      document.getElementById('bt_useApr').value=dot(t.useAprDay||'');
-      if(t.newPlatPlcy)document.getElementById('bt_roadAddr').value=String(t.newPlatPlcy).trim();   // 표제부 도로명 대지위치 → 명세표 [도로명주소]
-    }
-    // 표제부에 도로명이 없으면(또는 표제부 실패) 브이월드 주소검색의 도로명주소로 채운다 — 배경 작업, 실패해도 조용히
-    if(!document.getElementById('bt_roadAddr').value.trim()){
-      var q=String(first.fullAddr||((first['소재지']||'')+' '+(first['지번']||''))).trim();
-      if(first.roadAddr)document.getElementById('bt_roadAddr').value=first.roadAddr;
-      else if(q)searchPnu(q,getKey()).then(function(s){if(s.road&&!document.getElementById('bt_roadAddr').value.trim()){first.roadAddr=s.road;document.getElementById('bt_roadAddr').value=s.road;saveForm();}}).catch(function(e){console.warn('도로명주소 조회',e);});
-    }
-    // 층별개요
-    var items=fitems;
-    if(!items.length){st.textContent='조회됨 · 층별 정보가 없습니다(대장 미등록이거나 지번 확인 필요).';return;}
-    document.getElementById('bldBody').innerHTML='';
-    plan.rows.forEach(function(r){addBldRow(r);});
-    bldAprSync();
+    return {L:L,titles:items(res[0]),floors:items(res[1])};
+  });
+}
+// 위 칸(구조·주용도·층수·사용승인일·주구조·지붕) ← 표제부. onlyEmpty면 빈 칸만
+function bldFillTop(t,onlyEmpty){
+  var jp=function(a,b){a=String(a||'').trim();b=String(b||'').trim();if(!b)return a;if(!a||b===a||b.indexOf(a)===0)return b;return a+'('+b+')';};
+  // 대장 표제부 주구조(기타구조)·지붕(기타지붕) — 건축물대장 화면과 같은 표기(같으면 한 번, 다르면 「A(B)」) (2026-11-22)
+  var set=function(id,v){var el=document.getElementById(id);if(onlyEmpty&&el.value.trim())return;el.value=v;};
+  set('bt_strct',t.strctCdNm||'');set('bt_mainStrct',jp(t.strctCdNm,t.etcStrct));set('bt_roof',jp(t.roofCdNm,t.etcRoof));
+  set('bt_purps',t.mainPurpsCdNm||'');set('bt_flrs',(t.grndFlrCnt||'0')+'/'+(t.ugrndFlrCnt||'0'));set('bt_useApr',dot(t.useAprDay||''));
+  if(t.newPlatPlcy)set('bt_roadAddr',String(t.newPlatPlcy).trim());   // 표제부 도로명 대지위치 → 명세표 [도로명주소]
+}
+// 표제부에 도로명이 없으면(또는 표제부 실패) 브이월드 주소검색의 도로명주소로 채운다 — 배경 작업, 실패해도 조용히
+function bldRoadFallback(first){
+  if(document.getElementById('bt_roadAddr').value.trim()||!first)return;
+  var q=String(first.fullAddr||((first['소재지']||'')+' '+(first['지번']||''))).trim();
+  if(first.roadAddr)document.getElementById('bt_roadAddr').value=first.roadAddr;
+  else if(q)searchPnu(q,getKey()).then(function(s){if(s.road&&!document.getElementById('bt_roadAddr').value.trim()){first.roadAddr=s.road;document.getElementById('bt_roadAddr').value=s.road;saveForm();}}).catch(function(e){console.warn('도로명주소 조회',e);});
+}
+// 여러 필지 건물 — 필지마다 그 필지 도로명주소를 받아 동별 숨은 값에 채운다(배경, 실패해도 조용히)
+function bldRoadEach(Ls){
+  Ls.forEach(function(L){if(L.roadAddr)return;var q=String(L.fullAddr||((L['소재지']||'')+' '+(L['지번']||''))).trim();if(!q)return;
+    searchPnu(q,getKey()).then(function(s){if(!s.road)return;L.roadAddr=s.road;var jb=String(L['지번']||'').trim();
+      bldTrs().forEach(function(tr){if(bldJb(tr)!==jb)return;var m=bldMeta(tr);m['도로명']=s.road;tr.dataset.bm=JSON.stringify(m);});saveForm();}).catch(function(e){console.warn('도로명주소 조회',e);});});
+}
+function fetchBuilding(){
+  var sel=document.getElementById('bldJbSel'),only=sel&&landParcelCount()>1?sel.value:'';
+  var all=bldPnuParcels(),targets=only?all.filter(function(L){return String(L['지번']||'').trim()===only;}):all;
+  if(!all.length){alert('본건 토지를 먼저 조회하세요 — 그 지번(PNU)으로 건축물대장을 찾습니다.');return;}
+  if(!targets.length){alert('그 지번('+only+')은 조회된 필지가 아닙니다 — 본건 토지를 먼저 조회하세요.');return;}
+  var multiParcel=landParcelCount()>1;
+  var st=document.getElementById('bldStatus'),btn=document.getElementById('btnFetchBld');
+  btn.disabled=true;st.className='status';st.textContent='건축물대장 조회 중…'+(targets.length>1?' ('+targets.length+'필지)':'');
+  // 한 필지만 조회하면 실패를 그대로 알린다(예전과 같게). 여러 필지면 실패한 필지는 건너뛰고 이름만 알림
+  Promise.all(targets.map(function(L){return targets.length>1?bldFetchParcel(L).catch(function(e){console.error('건축물대장 조회',L['지번'],e);return {L:L,titles:[],floors:[],err:e};}):bldFetchParcel(L);}))
+  .then(function(res){
+    var got=res.filter(function(x){return x.floors.length;}),fail=res.filter(function(x){return x.err;});
+    var failTxt=fail.length?' · 조회 실패: '+fail.map(function(x){return x.L['지번']+'('+x.err.message+')';}).join(', '):'';
+    if(!got.length){
+      if(!only&&res[0]&&res[0].titles.length)bldFillTop(bldPlan(res[0].titles,[]).top,false);
+      st.textContent='조회됨 · 층별 정보가 없습니다(대장 미등록이거나 지번 확인 필요).'+failTxt;return;}
+    var plans=got.map(function(x){return {x:x,plan:bldPlan(x.titles,x.floors)};});
+    var many=plans.length>1;
+    // 위 칸 = 건물이 있는 첫 필지의 첫 주건축물 표제부(한 지번 더하기면 빈 칸만)
+    var p0=plans[0];if(p0.x.titles.length)bldFillTop(p0.plan.top,!!only);
+    if(!only)bldRoadFallback(p0.x.L);
+    var body=document.getElementById('bldBody');
+    // 동 이름: 필지 하나면 예전대로(대장 동 이름 / 가·나), 둘 이상이거나 한 지번 더하기면 표 전체에서 가·나·다 이어서
+    var GA='가나다라마바사아자차카타파하',used=[],nextL=function(){for(var i=0;i<GA.length;i++){if(used.indexOf(GA.charAt(i))<0){used.push(GA.charAt(i));return GA.charAt(i);}}var n=String(used.length+1);used.push(n);return n;};
+    var putAt=-1;   // 한 지번 다시 불러오기면 그 지번 줄이 있던 자리(남은 줄 기준)에 새 줄을 넣는다
+    if(only){
+      // 같은 지번 줄과 빈 줄을 지운다(아래부터 — 건물가액 탭 값도 같이 당김)
+      var kept=0;bldTrs().forEach(function(tr){var empty=!BLD_COLS.some(function(k,ci){return String(tr.children[ci].querySelector('input').value).trim();});
+        if(!empty&&bldJb(tr)===only){if(putAt<0)putAt=kept;}else if(!empty)kept++;});
+      bldTrs().map(function(tr,i){return {tr:tr,i:i};}).reverse().forEach(function(o){
+        var empty=!BLD_COLS.some(function(k,ci){return String(o.tr.children[ci].querySelector('input').value).trim();});
+        if(empty||bldJb(o.tr)===only){o.tr.remove();bldStateRemove(o.i);}});
+      // 남은 줄 중 동 칸이 빈 줄은 「가」로(지번이 있으면 그 지번끼리 한 동)
+      var blankMap={};bldTrs().forEach(function(tr){var di=tr.children[0].querySelector('input');if(!di.value.trim()){var k=bldJb(tr);if(!blankMap[k]){blankMap[k]=1;}}});
+      bldTrs().forEach(function(tr){var v=tr.children[0].querySelector('input').value.trim();if(v&&used.indexOf(v)<0)used.push(v);});
+      var blankL={};Object.keys(blankMap).forEach(function(k){blankL[k]=nextL();});
+      bldTrs().forEach(function(tr){var di=tr.children[0].querySelector('input');if(!di.value.trim())di.value=blankL[bldJb(tr)];});
+    } else body.innerHTML='';
+    var relabel=many||!!only,n=0;
+    // 건물마다 사용승인일이 다르면(필지가 다르면 보통 다름) 줄마다 그 동 날짜 — 한 지번 더하기는 위 칸 날짜와 다를 때
+    var aprOf=function(pp,r){return dot(String((r._t||pp.plan.top||{}).useAprDay||'').trim());},aprs={};
+    plans.forEach(function(pp){pp.plan.rows.forEach(function(r){var a=aprOf(pp,r);if(a)aprs[a]=1;});});
+    var topApr=String(document.getElementById('bt_useApr').value||'').trim();
+    var perApr=many?Object.keys(aprs).length>1:!!only&&Object.keys(aprs).some(function(a){return a!==topApr;});
+    plans.forEach(function(pp){
+      var L=pp.x.L,jb=String(L['지번']||'').trim(),map={};
+      pp.plan.rows.forEach(function(r){n++;var o=Object.assign({},r);
+        if(perApr&&!String(o['사용승인일']||'').trim())o['사용승인일']=aprOf(pp,r);
+        if(relabel){var k=String(r['동']||'');if(!map[k])map[k]=nextL();o['동']=map[k];}
+        if(multiParcel)o['지번']=jb;
+        if(relabel)o['_bm']=bldMetaOf(r._t||pp.plan.top,L);
+        addBldRow(o);});
+    });
+    if(putAt>=0){var trs=bldTrs(),N=trs.length,ord=[],k;
+      if(putAt<N-n){for(k=0;k<putAt;k++)ord.push(k);for(k=N-n;k<N;k++)ord.push(k);for(k=putAt;k<N-n;k++)ord.push(k);
+        ord.forEach(function(i){body.appendChild(trs[i]);});bldStateReorder(ord);}}
+    if(relabel)bldRoadEach(plans.map(function(pp){return pp.x.L;}));
+    bldAprSync();bldJbSync();
     var aprT=bldAprText();
-    sumBld();saveForm();renderBldCalc();st.className='status';st.textContent='✅ 건축물대장 '+items.length+'개 층 불러옴'+(titleItems.length?' (표제부 포함)':'')+(plan.n>1?' · '+plan.n+'개 동(주·부속)을 동별로 모음':'')+(aprT?' · 사용승인일 '+aprT:'')+' — 필요시 수정하세요';
+    var nT=plans.reduce(function(a,pp){return a+pp.x.titles.length;},0),nD=plans.reduce(function(a,pp){return a+pp.plan.n;},0);
+    var head=many?'✅ 건축물대장 '+plans.length+'필지('+plans.map(function(pp){return pp.x.L['지번'];}).join(', ')+') '+n+'개 층 불러옴 · 필지별로 동 '+GA.slice(0,Math.min(used.length,GA.length)).split('').join('·')
+      :only?'✅ '+only+' 건축물대장 '+n+'개 층을 표에 더함'+(nD>1?' · '+nD+'개 동(주·부속)':'')
+      :'✅ 건축물대장 '+n+'개 층 불러옴'+(nT?' (표제부 포함)':'')+(nD>1?' · '+nD+'개 동(주·부속)을 동별로 모음':'');
+    var noB=!only&&multiParcel?res.filter(function(x){return !x.floors.length&&!x.err;}).map(function(x){return x.L['지번'];}):[];
+    sumBld();saveForm();renderBldCalc();if(typeof etcSyncGubun==='function')etcSyncGubun();
+    st.className='status'+(fail.length?' err':'');
+    st.textContent=head+(aprT?' · 사용승인일 '+aprT:'')+(noB.length?' · 건물 없음: '+noB.join(', '):'')+failTxt+' — 필요시 수정하세요';
   }).catch(function(e){console.error('건축물대장 조회',e);st.className='status err';st.textContent='실패: '+e.message;})
     .then(function(){btn.disabled=false;});
 }
@@ -5879,8 +5970,8 @@ function yohangLandInput(e){
 }
 // 대상물건개요의 구조·층수(지상/지하 = "4/1")로 만드는 건물 구조 자동 문구. groundOnly=true 면 예전 방식(지상만)
 // 층수(지상/지하 "4/1") → "지하 1층 지상 4층" (명세표 건물란·요항표 건물 구조가 같이 쓴다)
-function floorsText(groundOnly){
-  var f=String(cgVal('bt_flrs')||'').split('/'),up=(f[0]||'').trim(),dn=(f[1]||'').trim();
+function floorsText(groundOnly,flrs){
+  var f=String((flrs!=null?flrs:cgVal('bt_flrs'))||'').split('/'),up=(f[0]||'').trim(),dn=(f[1]||'').trim();
   return [(!groundOnly&&dn&&dn!=='0')?'지하 '+dn+'층':'',up&&up!=='0'?'지상 '+up+'층':''].filter(Boolean).join(' ');
 }
 // 요항표 1. 건물의 구조 = 주구조 + 지붕 + 층수 (예: 벽돌구조 평슬래브지붕 지하 1층 지상 2층) — 주구조·지붕은 건축물대장 표제부(2026-11-22).
@@ -6273,7 +6364,7 @@ function collect(){
   OV_IDS.forEach(function(id){o.ov[id]=document.getElementById(id).value;});
   BT_IDS.forEach(function(id){o.bt[id]=document.getElementById(id).value;});
   o.LANDS=LANDS;o.STDS=STDS;
-  document.querySelectorAll('#bldBody tr').forEach(function(tr){var r={};tr.querySelectorAll('td[data-k]').forEach(function(td){r[td.dataset.k.slice(4)]=td.querySelector('input').value;});r['평가']=bldEv(tr);var ap=bldApr(tr);if(ap)r['사용승인일']=ap;o.bld.push(r);});
+  document.querySelectorAll('#bldBody tr').forEach(function(tr){var r={};tr.querySelectorAll('td[data-k]').forEach(function(td){r[td.dataset.k.slice(4)]=td.querySelector('input').value;});r['평가']=bldEv(tr);var ap=bldApr(tr);if(ap)r['사용승인일']=ap;var jb=bldJb(tr);if(jb)r['지번']=jb;if(tr.dataset.bm)r['_bm']=bldMeta(tr);o.bld.push(r);});
   ['period','region','use','rate','factor'].forEach(function(k){o.jb[k]=document.getElementById('jb_'+k).value;});
   GONGSI_IDS.forEach(function(id){var el=document.getElementById(id);if(el)o.gongsi[id]=el.value;});
   GEORAE_IDS.forEach(function(id){var el=document.getElementById(id);if(el)o.georae[id]=el.value;});

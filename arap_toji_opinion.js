@@ -281,7 +281,8 @@ function buildingMaps(rows){
   var groups=[];
   rows.forEach(function(r){var key=text(r.data['동'])||'가',g=groups.find(function(x){return x.key===key;});
     if(!g){g={key:key,rows:[]};groups.push(g);}g.rows.push(r);});
-  var maps=[],runs=[],partial=false;
+  var maps=[],runs=[],partial=false,jbs={};
+  groups.forEach(function(g){var j=text(g.rows[0].data['지번']).trim();if(j)jbs[j]=1;});var perJb=Object.keys(jbs).length>1;
   groups.forEach(function(g){var base=groupMap(g);
     if(!bldPartial(g)){maps.push(base);return;}
     partial=true;runs.push([maps.length,g.rows.length]);
@@ -293,11 +294,13 @@ function buildingMaps(rows){
   function groupMap(g){
     var unique=function(k){return Array.from(new Set(g.rows.map(function(r){return text(r.data[k]);}).filter(Boolean))).join(', ');};
     // 건물 소재지·지번은 토지 표와 같은 표기(동명 + 지번). 층별 행에 값이 있으면 그것을, 없으면 첫 필지 토지 값을 쓴다.
-    var land=LANDS[0]||{},first=(g.rows[0]&&g.rows[0].data)||{};
+    // 필지별 건물(2026-12-09): 층 줄 지번 칸의 필지 소재지, 동별 대장 주용도·도로명 — 없으면 첫 필지·위 칸(예전대로)
+    var first=(g.rows[0]&&g.rows[0].data)||{},jb0=text(first['지번']).trim();
+    var land=(jb0&&LANDS.find(function(l){return text(l['지번']).trim()===jb0;}))||LANDS[0]||{};
     return {'건물_번호':g.key,'건물_소재지':text(first['소재지'])||text(land['소재지']),'건물_지번':text(first['지번'])||text(land['지번']),
       '건물_구조':unique('구조')||val('bt_strct'),'건물_층수':groups.length===1?val('bt_flrs'):unique('층별'),
       // 대상물건 개요의 건물 용도는 건축물대장 주용도 한 줄만(층별 용도를 다 붙이면 표가 너무 길어짐 — 상세는 요항표·명세표에)
-      '건물_용도':val('bt_purps')||unique('용도'),
+      '건물_용도':(perJb&&text(first['주용도']).trim())||val('bt_purps')||unique('용도'),
       // 물건 표는 공부(연)면적과 사정면적을 나란히 적는다
       '건물_면적':area(g.rows.reduce(function(s,r){return s+(r.gongbu!=null?r.gongbu:r.size);},0)),
       '건물_사정면적':area(g.rows.reduce(function(s,r){return s+r.size;},0)),
@@ -309,7 +312,7 @@ function buildingMaps(rows){
         return ds.length?ds.map(docDot).join(', '):docDot(top);})(),'건물_비고':(function(){var o=g.rows.filter(function(r){return r.out;});if(!o.length)return '-';
         var a=o.reduce(function(s,r){return s+(r.outSize||0);},0);return (o.length===g.rows.length?'감정평가 외':'일부 감정평가 외')+(a&&o.length<g.rows.length?'('+area(a)+'㎡)':'');})(),
       // 도로명주소 — 건물만 양식의 소재지 칸(지번 아래 [도로명주소] 줄). 칸이 비면 토지 조회 때 받은 값(명세표와 같은 규칙)
-      '건물_도로명':bldRoad()};
+      '건물_도로명':perJb?(text(first['도로명']).trim()||text(land.roadAddr).trim()):bldRoad()};
   }
 }
 function bldRoad(){return text(val('bt_roadAddr')).trim()||text((LANDS[0]||{}).roadAddr).trim();}

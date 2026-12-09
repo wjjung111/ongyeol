@@ -505,11 +505,16 @@ function statementRows(){
     if(noEval.length)warn.push('등기 층 중 건물평가에 없는 층('+noEval.join(', ')+')은 면적만 넣고 단가·금액은 비웠습니다.');
     if(extra.length)warn.push('건물평가에만 있는 층('+extra.map(function(r){return r.data['층별']||'?';}).join(', ')+')은 금액이 빠지지 않게 등기 층 뒤에 붙였습니다.');}
   var bStart=rows.length;
+  // 필지별 건물(2026-12-09): 층 줄 지번 칸이 있으면 그 필지 소재지·지번, 동별 대장 값(주용도·층수·도로명)이 있으면 그 값 — 없으면 위 칸(예전대로)
+  var jbs={};groups.forEach(function(g){var j=String(g.rows[0].data['지번']||'').trim();if(j)jbs[j]=1;});var perJb=Object.keys(jbs).length>1;
   groups.forEach(function(g,gi){
-    var d0=g.rows[0].data,bLoc=(d0['소재지']||'').trim()||loc(land),bJb=(d0['지번']||'').trim()||land['지번']||'';
+    var d0=g.rows[0].data,jb0=String(d0['지번']||'').trim(),bL=(jb0&&LANDS.find(function(l){return String(l['지번']||'').trim()===jb0;}))||land;
+    var bLoc=(d0['소재지']||'').trim()||loc(bL),bJb=jb0||land['지번']||'';
     var same=!bldOnly()&&bLoc===loc(land)&&String(bJb)===String(land['지번']||'');
-    rows.push({'명세_기호':g.dong||marks.charAt(gi)||String(gi+1),'명세_소재지':bLoc+(road?'\n\n[도로명주소]\n'+road:''),'명세_지번':same?'상동':bJb,
-      '명세_지목용도':cgVal('bt_purps').trim()||d0['용도']||'','명세_지역구조':[d0['구조']||cgVal('bt_strct'),floors].filter(Boolean).join('\n'),
+    var bRoad=perJb?(String(d0['도로명']||'').trim()||String(bL.roadAddr||'').trim()):road;
+    var bFlrs=perJb&&d0['층수']&&typeof floorsText==='function'?floorsText(false,d0['층수']):floors;
+    rows.push({'명세_기호':g.dong||marks.charAt(gi)||String(gi+1),'명세_소재지':bLoc+(bRoad?'\n\n[도로명주소]\n'+bRoad:''),'명세_지번':same?'상동':bJb,
+      '명세_지목용도':(perJb&&String(d0['주용도']||'').trim())||cgVal('bt_purps').trim()||d0['용도']||'','명세_지역구조':[d0['구조']||cgVal('bt_strct'),bFlrs].filter(Boolean).join('\n'),
       '명세_공부면적':null,'명세_사정면적':null,'명세_단가':null,'명세_평가액':0,'명세_비고':'',header:true});
     // 층별 비고는 원가법 근거 두 줄: 재조달원가 / × 잔존연수/내용연수
     var noteOf=function(r){return r.data['비고']||[won(r.reCost),'× '+r.remaining+'/'+r.life].join('\n');};
