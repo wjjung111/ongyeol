@@ -25,7 +25,8 @@ const FAKE_KAKAO=`(function(){
   function InfoWindow(){this.d=document.createElement('div');this.d.className='kinfo';}
   InfoWindow.prototype={setContent:function(h){this.d.innerHTML=h;},setPosition:function(p){this.p=p;},open:function(m){m.div.appendChild(this.d);},close:function(){if(this.d.parentNode)this.d.parentNode.removeChild(this.d);}};
   window.kakao={maps:{load:function(cb){setTimeout(cb,0);},LatLng:LatLng,Map:Map,Polygon:Polygon,CustomOverlay:CustomOverlay,InfoWindow:InfoWindow,
-    ZoomControl:function(){},ControlPosition:{RIGHT:1},MapTypeId:{ROADMAP:1,HYBRID:3,USE_DISTRICT:9},event:ev}};
+    ZoomControl:function(){},ControlPosition:{RIGHT:1},MapTypeId:{ROADMAP:1,HYBRID:3,USE_DISTRICT:9},event:ev,
+    Tileset:Object.assign(function(o){this.o=o;},{add:function(id,ts){window.kakao.maps.MapTypeId[id]=id;window.__tiles=window.__tiles||{};window.__tiles[id]=ts;}})}};
 })();`;
 const page0=`<link rel="stylesheet" href="/leaflet.css"><script src="/leaflet.js"></script>
 <input type="checkbox" id="mapCadastre" checked><input type="checkbox" id="mapZoning"><select id="mapBaseSel">${sel}</select>
@@ -49,7 +50,18 @@ const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGH
   assert.match(sdkUrl,/appkey=e87432a91ba0c8c347a82ea98805c1b5/);assert.match(sdkUrl,/autoload=false/);
   assert.equal(await page.locator('#mapBox .arap-kmap .lab').count(),1);assert.equal(await page.locator('#mapBox .arap-kmap .lab').textContent(),'[본건]');
   const k=()=>page.evaluate(()=>({polys:__kmap.polys.filter(p=>p.m).length,ov:__kmap.ov.slice(),type:__kmap.type,vis:getComputedStyle(document.querySelector('.arap-kmap')).display}));
-  assert.deepEqual(await k(),{polys:2,ov:[9],type:1,vis:'block'});
+  // 지적선(체크됨) = 브이월드 지적도를 카카오 좌표계(EPSG:5181) 타일로 — 지적편집도(9, 용도지역 색)가 아님(2026-12-09)
+  assert.deepEqual(await k(),{polys:2,ov:['ARAP_CAD'],type:1,vis:'block'});
+  const tile=await page.evaluate(()=>__tiles.ARAP_CAD.o.getTile(905,2153,3).src);   // 레벨 3 = 1m/px → 256m 칸
+  console.log('지적 타일',tile.slice(0,240));
+  assert.match(tile,/layers=lp_pa_cbnd_bubun/);assert.match(tile,/crs=EPSG:5181/);
+  assert.match(tile,/bbox=201680,491168,201936,491424/);   // -30000+905*256, -60000+2153*256
+  assert.equal(await page.evaluate(()=>__tiles.ARAP_CAD.o.getTile(1,1,9).src),'','너무 멀리서는 빈 칸');
+  // 용도지역 체크 → 카카오 지적편집도(용도지역 색), 지적선은 그 위
+  await page.evaluate(()=>{document.getElementById('mapZoning').checked=true;ArapJiphapMap.view('').toggleOverlay();});
+  assert.deepEqual((await k()).ov,[9,'ARAP_CAD']);
+  await page.evaluate(()=>{document.getElementById('mapZoning').checked=false;ArapJiphapMap.view('').toggleOverlay();});
+  assert.deepEqual((await k()).ov,['ARAP_CAD']);
   // 화살촉이 두 필지 묶음의 바깥 경계 위(가짜 투영으로 직접 계산)
   const tipCheck=()=>page.evaluate(()=>{const m=__kmap,pr=m.getProjection(),ov=document.querySelector('.arap-kmap .kov'),
     t=ov.querySelector('svg polygon').getAttribute('points').split(' ')[0].split(',').map(Number),

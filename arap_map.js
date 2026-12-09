@@ -304,7 +304,7 @@ function create(opt){
   var onSave=opt.onSave||function(){};
   var map=null,layers={},markers=[],shapes=[],tileFail=0,wmsWarned=false,items=[];
   var userChose=false;               // 사용자가 바탕지도를 직접 고른 뒤로는 멋대로 OSM으로 바꾸지 않는다
-  var kmap=null,kdiv=null,kobjs=[],kinfo=null,kcad=false;   // 카카오맵(고를 때만 만든다)
+  var kmap=null,kdiv=null,kobjs=[],kinfo=null,kcad=false,kzon=false;   // 카카오맵(고를 때만 만든다)
   var getKakaoKey=function(){return opt.kakaoKey||KAKAO_KEY;};
   var kz=null,ks=1,kguard=false,kdragOff=false,kzbox=null,kwheel=0,kpan=null;   // 카카오 세밀 확대: 줌값·CSS 배율·내부 변경 표시·끌기 잠금
   var hidden={};   // 분류(kind) → true면 지도에서 감춘다. 항목·좌표는 그대로 두고 그리기만 건너뛴다.
@@ -499,17 +499,35 @@ function create(opt){
     kdiv.addEventListener('click',function(e){if(moved){moved=false;e.stopPropagation();e.preventDefault();}},true);
   }
 
-  // 지적선 체크 → 카카오 지적편집도
+  // 카카오맵 겹자(2026-12-09 사용자: 「지적선 체크하면 용도지역이 나오고 용도지역 체크하면 아무 변화 없음」)
+  //  지적선 → 브이월드 지적도(lp_pa_cbnd_bubun) WMS를 카카오 좌표계(EPSG:5181) 그대로 카카오 타일 칸마다 받아 얹는다(선만).
+  //  용도지역 → 카카오 지적편집도(USE_DISTRICT, 용도지역 색).  전에는 지적선이 지적편집도였고 용도지역은 카카오에서 안 됐다.
+  // 카카오 타일: 원점 (-30000,-60000) EPSG:5181, 레벨 z의 1픽셀 = 2^(z-3) m, y는 아래에서 위로.
+  function kCadTileset(){
+    var K=window.kakao.maps;if(K.MapTypeId.ARAP_CAD!=null)return K.MapTypeId.ARAP_CAD;if(!K.Tileset||!K.Tileset.add)return null;
+    K.Tileset.add('ARAP_CAD',new K.Tileset({width:256,height:256,getTile:function(x,y,z){
+      var img=document.createElement('img');img.alt='';img.style.cssText='width:256px;height:256px;opacity:.9;pointer-events:none;';
+      if(z>6)return img;   // 너무 멀리서는 필지선이 안 그려진다(빈 칸)
+      var T=256*Math.pow(2,z-3),x0=-30000+x*T,y0=-60000+y*T;
+      img.onerror=function(){img.style.visibility='hidden';};
+      img.src='https://api.vworld.kr/req/wms?service=WMS&request=GetMap&version=1.3.0&layers=lp_pa_cbnd_bubun&styles=lp_pa_cbnd_bubun'+
+        '&format=image/png&transparent=true&width=256&height=256&crs=EPSG:5181&bbox='+[x0,y0,x0+T,y0+T].join(',')+
+        '&key='+encodeURIComponent(getKey())+'&domain='+encodeURIComponent(location.origin);
+      return img;}}));
+    return K.MapTypeId.ARAP_CAD;
+  }
   function kOverlay(){
     if(!kmap)return;
-    var K=window.kakao.maps,box=el(opt.cadastre),on=!!(box&&box.checked);
-    if(on!==kcad){
-      if(on)kmap.addOverlayMapTypeId(K.MapTypeId.USE_DISTRICT);
-      else if(kcad)kmap.removeOverlayMapTypeId(K.MapTypeId.USE_DISTRICT);
-      kcad=on;
-    }
-    var zb=el(opt.zoning);
-    if(zb&&zb.checked)status('용도지역 도면은 브이월드 지도(일반지도·위성)에서만 보입니다.');
+    var K=window.kakao.maps,cb=el(opt.cadastre),zb=el(opt.zoning),con=!!(cb&&cb.checked),zon=!!(zb&&zb.checked);
+    if(kcad===null){[K.MapTypeId.USE_DISTRICT,K.MapTypeId.ARAP_CAD].forEach(function(t){if(t!=null)try{kmap.removeOverlayMapTypeId(t);}catch(e){}});kcad=false;kzon=false;}
+    var zch=zon!==kzon;
+    if(zch){if(zon)kmap.addOverlayMapTypeId(K.MapTypeId.USE_DISTRICT);else kmap.removeOverlayMapTypeId(K.MapTypeId.USE_DISTRICT);kzon=zon;}
+    if(con!==kcad){var id=kCadTileset();if(id==null){kcad=con;return;}
+      // 지적선은 용도지역 색 위에 오도록 마지막에 얹는다
+      if(con){if(kzon){kmap.removeOverlayMapTypeId(K.MapTypeId.USE_DISTRICT);kmap.addOverlayMapTypeId(K.MapTypeId.USE_DISTRICT);}kmap.addOverlayMapTypeId(id);}
+      else kmap.removeOverlayMapTypeId(id);
+      kcad=con;}
+    else if(con&&zon&&zch&&K.MapTypeId.ARAP_CAD!=null){var id2=kCadTileset();kmap.removeOverlayMapTypeId(id2);kmap.addOverlayMapTypeId(id2);}
   }
   function toggleOverlay(){
     if(!map)return;
