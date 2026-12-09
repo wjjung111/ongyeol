@@ -1107,7 +1107,10 @@
     <div id="tab-jido" class="tab">
       <div class="card">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2 style="margin-right:auto">위치도 — 본건 · 비교표준지 · 사례</h2>
+          <h2 style="margin-right:4px">위치도 — 본건 · 비교표준지 · 사례</h2>
+          <!-- 🔄 새로고침은 제목 바로 옆(2026-12-09 사용자: 화면을 반으로 나눠 쓰면 오른쪽 끝 버튼이 잘려 안 보임) -->
+          <button class="btn gh sm" id="btnMapReload" onclick="mapReload()" title="표준지·사례를 다시 읽어 위치도를 새로 그립니다(옮긴 핀·말풍선 자리는 그대로). 같은 건을 연 다른 크롬 창에서 저장한 내용도 가져옵니다(평소엔 저절로 따라옵니다)">🔄 새로고침</button>
+          <span id="mapSyncMsg" style="font-size:11px;color:#15803d;margin-right:auto"></span>
           <label class="mapchk"><input type="checkbox" id="mapCadastre" onchange="mapToggleOverlay()"> 지적선</label>
           <label class="mapchk"><input type="checkbox" id="mapZoning" onchange="mapToggleOverlay()"> 용도지역</label>
           <select class="box" id="mapBaseSel" style="flex:0 0 auto;width:auto" onchange="mapSetBase()">
@@ -1119,8 +1122,6 @@
             <option value="osm">OSM(대체)</option>
           </select>
           <button class="btn gh sm" onclick="mapRefresh(true)" title="소재지 칸의 주소를 다시 조회해 핀을 새로 찍습니다(직접 옮긴 핀도 초기화)">↻ 주소 다시 찾기</button>
-          <button class="btn gh sm" id="btnMapReload" onclick="mapReload()" title="표준지·사례를 다시 읽어 위치도를 새로 그립니다(옮긴 핀·말풍선 자리는 그대로). 같은 건을 연 다른 크롬 창에서 저장한 내용도 가져옵니다(평소엔 저절로 따라옵니다)">🔄 새로고침</button>
-          <span id="mapSyncMsg" style="font-size:11px;color:#15803d"></span>
         </div>
         <div id="mapLegend" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0 6px;font-size:12px;font-weight:600">
           <label class="mapchk kindchk" title="체크를 끄면 지도에서 감춥니다(값은 그대로)"><i class="lgd" style="background:#dc2626"></i>본건<input type="checkbox" class="kindbox" data-kind="본건" checked onchange="mapToggleKind()"></label>
@@ -7505,8 +7506,12 @@ function mapRefresh(force){return mapView().open(mapItems(),force);}   // force=
 function mapSyncMsg(t){var el=document.getElementById('mapSyncMsg');if(el)el.textContent=t||'';}
 function mapNow(){var d=new Date(),z=function(n){return (n<10?'0':'')+n;};return z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds());}
 function mapReload(){
-  try{if(saveTimer)doSave();SYNC.pending=false;syncRemote();}catch(e){console.error('위치도 새로고침',e);}
-  renderMapLab();renderMapShotState();mapSyncMsg('🔄 새로고침 '+mapNow());
+  var got=false;
+  try{if(saveTimer)doSave();SYNC.pending=false;syncRemote();
+    // 판 번호가 같아 syncRemote가 건너뛰어도(놓친 알림·충돌 표시 등) 저장된 내용이 화면과 다르면 그대로 받는다(2026-12-09 사용자: 왼쪽 창에서 거래사례를 고쳤는데 위치도가 안 따라옴)
+    var o=syncRead();if(o&&syncSnap(o)!==syncSnap(collect())){REVS[guardKey()]=o._rev;syncApply(o);got=true;}}
+  catch(e){console.error('위치도 새로고침',e);}
+  renderMapLab();renderMapShotState();mapSyncMsg('🔄 새로고침 '+mapNow()+(got?' · 다른 창 내용 받음':''));
   return mapView().open(mapItems());
 }
 function mapSetBase(){mapView().setBase();}

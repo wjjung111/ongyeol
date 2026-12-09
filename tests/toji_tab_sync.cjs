@@ -53,6 +53,23 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await sleep(900);
   const s4a=await A.evaluate(()=>({t:TRADES.map(c=>c.loc||''),client:document.getElementById('ov_client').value}));
   assert.equal(s4a.t[2],'신갈동 66-1');assert.equal(s4a.client,'김평가');
+  // ⑤ 알림을 놓쳐도(2026-12-09 사용자: 왼쪽 창에서 거래사례를 고쳤는데 오른쪽 위치도가 안 따라옴) — 🔄 새로고침이 저장된 내용을 그대로 받는다
+  await B.evaluate(()=>{window._sr=window.syncRemote;window.syncRemote=function(){};});   // B가 다른 창 알림을 못 받은 상태
+  await A.evaluate(()=>{TRADES[0].loc='호계동 12-3';renderTrade();doSave();});await sleep(600);
+  assert.equal(await B.evaluate(()=>TRADES[0].loc),'율암동 1103-1','알림을 놓친 상태');
+  await B.evaluate(()=>mapReload());
+  const s5=await B.evaluate(()=>({loc:TRADES[0].loc,msg:document.getElementById('mapSyncMsg').textContent}));
+  console.log('⑤',s5);
+  assert.equal(s5.loc,'호계동 12-3');assert.match(s5.msg,/다른 창 내용 받음/);
+  await B.evaluate(()=>{window.syncRemote=window._sr;});
+  // ⑥ 화면을 반으로 나눠도(폭 960) 🔄 새로고침 버튼이 화면 안에 보임 — 전엔 제목 줄 오른쪽 끝이라 잘렸다
+  await B.setViewportSize({width:960,height:900});await sleep(200);
+  const bb=await B.evaluate(()=>{const r=document.getElementById('btnMapReload').getBoundingClientRect(),h=document.querySelector('#tab-jido h2').getBoundingClientRect();
+    return {right:r.right,w:innerWidth,sameRow:Math.abs((r.top+r.bottom)/2-(h.top+h.bottom)/2)<12};});
+  console.log('⑥',bb);
+  assert.ok(bb.right<=bb.w,'버튼이 화면 안에');assert.ok(bb.sameRow,'버튼이 제목과 같은 줄');
+  const hy=await B.evaluate(()=>{const h=document.querySelector('#tab-jido h2');window.scrollBy(0,h.getBoundingClientRect().top-80);return h.getBoundingClientRect().top;});
+  await B.screenshot({path:process.env.SHOT||path.join(require('os').tmpdir(),'toji_map_reload.png'),clip:{x:0,y:Math.max(0,hy-20),width:960,height:200}}).catch(()=>{});
   assert.deepEqual(errs,[]);console.log('✅ toji_tab_sync 통과');
   await browser.close();server.close();
 })().catch(e=>{console.error(e);process.exit(1);});
