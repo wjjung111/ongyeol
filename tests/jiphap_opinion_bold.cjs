@@ -42,6 +42,11 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
     assert(em,'선정사유 강조 런 '+JSON.stringify(r.whyRuns));assert.equal(em.t.slice(3,4),bold[0].c,'강조 기호 = 굵은 행 기호');
     assert(em.f.bold&&em.f.ul==='BOTTOM'&&em.f.color==='#000000','굵게+밑줄+검정');
     r.whyRuns.filter(x=>x!==em).forEach(x=>assert(!x.f.bold&&x.f.ul!=='BOTTOM','나머지 문장은 보통'));
+    // 결정표 아래 주석: 단가 반올림 → 감정평가액 반올림 순 (2026-12-09, 단가 3,522,594 → 3,520,000 근거가 의견서에 없던 것)
+    const txt=z['Contents/section0.xml'].toString('utf8').replace(/<[^>]+>/g,'');
+    const iU=txt.indexOf('※ 전유면적당 단가는'),iT=txt.indexOf('※ 감정평가액은');
+    assert(iU>0&&iT>iU,'단가 주석이 감정평가액 주석 위 '+iU+' '+iT);
+    assert.match(txt.slice(iU,iT),/^※ 전유면적당 단가는 (유효숫자 세자리까지|\S+ 단위에서) (반올림|절사)하여 결정하였음\./);
     assert.deepEqual(errors,[]);
     console.log('PASS 선정',bold[0].c,'/',em.t);
   }finally{await browser.close();server.close();}
