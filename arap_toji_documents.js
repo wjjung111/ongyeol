@@ -140,6 +140,29 @@ function splitLandParas(doc,red){
     p.remove();
   });
 }
+// 층 표에 동이 둘 이상이면(토지건물.html yohangBldList) 「Ⅲ. 건물의 개황」 1. 건물의 구조 세 문단(구조·외벽·창호)을 동마다 복제(2026-12-09):
+//   (1) 가동 : 철근콘크리트구조 … 지상 2층 건물로서 / - 외벽 : … 등 / - 창호 : …창호 등임. / (2) 나동 : …
+// 앞머리는 문단의 검정 런을 복제해 검정으로, 값은 빨강 런 그대로. 빈 칸은 {{토큰#n}} → 마지막에 양식 표시로.
+var BLD_PARAS=[['{{요항_건물구조}}','struct'],['{{요항_외벽}}','wall'],['{{요항_창호}}','window']];
+function splitBldDongs(doc,red){
+  var list=(typeof yohangBldList==='function')?yohangBldList():[];if(list.length<2)return;
+  var tsOf=function(el){return Array.from(el.getElementsByTagNameNS('*','t'));};
+  var runsOf=function(p){return Array.from(p.children).filter(function(n){return n.localName==='run';});};
+  var paras=BLD_PARAS.map(function(b){var t=tsOf(doc).find(function(n){return n.textContent.indexOf(b[0])>=0;});var p=t&&t.parentNode;while(p&&p.localName!=='p')p=p.parentNode;return p||null;});
+  if(paras.some(function(p){return !p;}))return;
+  var anchor=paras[0];
+  list.forEach(function(g,i){
+    paras.forEach(function(p,j){
+      var c=p.cloneNode(true),tok=BLD_PARAS[j][0],v=String(g[BLD_PARAS[j][1]]||'').trim();
+      tsOf(c).forEach(function(n){n.textContent=n.textContent.split(tok).join(v||tok.replace('}}','#'+(i+1)+'}}'));});
+      if(j===0){var black=runsOf(c).find(function(r){return !red.has(r.getAttribute('charPrIDRef'))&&tsOf(r).length;});
+        if(black){var pre=black.cloneNode(true);tsOf(pre).forEach(function(n,k){n.textContent=k?'':'('+(i+1)+') '+g.label+' : ';});c.insertBefore(pre,runsOf(c)[0]);}}
+      Array.from(c.getElementsByTagNameNS('*','linesegarray')).forEach(function(n){n.remove();});
+      anchor.parentNode.insertBefore(c,anchor);
+    });
+  });
+  paras.forEach(function(p){p.remove();});
+}
 // 조사 '로/으로' 맞추기 — 채운 값(빨강 런) 바로 뒤 런이 '로'·'으로'로 시작하면 값 끝 글자 받침대로 바꾼다(답로 → 답으로).
 // 판단은 토지건물.html josaRo(한글이 아니거나 {{토큰}}이 남은 칸은 양식 그대로).
 function fixJosa(doc,red){
@@ -382,6 +405,7 @@ async function buildYohang(){
     setTrafficNear(d);
     setUsestatePre(d);
     splitUsestate(d);
+    splitBldDongs(d,red);   // 동이 둘 이상이면 건물의 구조를 동마다
     Array.from(d.getElementsByTagNameNS('*','run')).filter(function(r){return red.has(r.getAttribute('charPrIDRef'));}).forEach(function(r){
       Array.from(r.getElementsByTagNameNS('*','t')).forEach(function(t){
         var old=t.textContent;

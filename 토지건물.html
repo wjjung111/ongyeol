@@ -1349,9 +1349,12 @@
           <!-- 양식 문장 그대로: "{{요항_건물구조}} 건물로서 / - 외벽 : {{요항_외벽}} 등 / - 창호 : {{요항_창호}}창호 등임. / 공부상 {{요항_이용상태}}로 이용 중임." -->
           <div class="y-location y-bld bld-only">
             <h4>1. 건물의 구조</h4>
-            <p><input type="text" id="y_struct" class="y-inline y-struct" aria-label="건물 구조" placeholder="철근콘크리트구조 지상 4층"> 건물로서</p>
+            <p><span id="y_dongPre1" class="y-dongpre" hidden></span><input type="text" id="y_struct" class="y-inline y-struct" aria-label="건물 구조" placeholder="철근콘크리트구조 지상 4층"> 건물로서</p>
             <p>- 외벽 : <input type="text" id="y_wall" class="y-inline y-wall" aria-label="외벽" placeholder="몰탈위 페인팅 마감"> 등</p>
             <p>- 창호 : <input type="text" id="y_window" class="y-inline y-window" aria-label="창호" placeholder="샷시">창호 등임.</p>
+            <!-- 층 표에 동이 둘 이상이면(가·나…) 동마다 구조·외벽·창호(2026-12-09). 첫 동은 위 칸, 둘째 동부터 y_bldDongMore(JSON {동:{struct,wall,window,auto}}) -->
+            <div id="y_bldMore"></div>
+            <textarea id="y_bldDongMore" hidden style="display:none"></textarea>
             <h4>2. 이용상태</h4>
             <!-- 주건물/부속건물·동별로 나눌 때: 공부상 / 가) … / 나) …로 이용 중임. (추가 항목은 y_usestateMore에 JSON 배열) -->
             <p><input type="text" id="y_usestatePre" class="y-inline y-usepre" list="y_usestatePreDl" aria-label="이용상태 앞말(비우면 공부상)" placeholder="공부상" title="고르거나 직접 입력 — 비워 두면 「공부상」으로 나갑니다"><datalist id="y_usestatePreDl"><option value="공부상"><option value="현황"><option value="현황상"><option value="공부 및 현황상"><option value="공부상 및 현황"></datalist> <span id="y_usestateBr" hidden><br>가) </span><input type="text" id="y_usestate" class="y-inline y-usestate" aria-label="이용상태(공부상)" placeholder="제2종근린생활시설 및 다가구주택"><span id="y_usestateTail"><span class="y-ro" data-src="y_usestate" data-base="로">로</span> 이용 중임.</span></p>
@@ -2372,7 +2375,8 @@ function applyBldSajMode(){
   var sel=document.getElementById('bldSajMode');if(sel)sel.value=SAJ_MODE.bld;
   document.querySelectorAll('#bldBody td[data-k="bld.사정면적"] input').forEach(function(i){i.placeholder=show?'자동':'연면적';});
 }
-function sumBld(){var s=0,j=0,anySaj=false,out=0,byD=[];
+function sumBld(){try{renderYohangBld();}catch(e){console.error('요항표 동별',e);}
+  var s=0,j=0,anySaj=false,out=0,byD=[];
   document.querySelectorAll('#bldBody tr').forEach(function(tr){
     var g=bldCell(tr,'연면적'),o=bldCell(tr,'사정면적');
     var a=num(g&&g.value),sa=num(o&&o.value);
@@ -2665,6 +2669,7 @@ function bldMetaOf(t,L){t=t||{};var m={};
   if(String(t.mainPurpsCdNm||'').trim())m['주용도']=String(t.mainPurpsCdNm).trim();
   if(t.grndFlrCnt!=null||t.ugrndFlrCnt!=null)m['층수']=(t.grndFlrCnt||'0')+'/'+(t.ugrndFlrCnt||'0');
   var rd=String((L&&L.roadAddr)||t.newPlatPlc||'').trim();if(rd)m['도로명']=rd;
+  var ra=String(t.roofCdNm||'').trim(),rb=String(t.etcRoof||'').trim(),rf=!rb?ra:(!ra||rb===ra||rb.indexOf(ra)===0)?rb:ra+'('+rb+')';if(rf)m['지붕']=rf;   // 요항표 동별 구조
   return m;}
 function bldPnuParcels(){var seen={};return landParcels().filter(function(L){if(!L||!L.pnu||L.pnu.length<19||seen[L.pnu])return false;seen[L.pnu]=1;return true;});}
 function bldJbSync(){
@@ -5703,7 +5708,7 @@ var GEORAE_IDS=['ga_sajeong','ga_time','ga_area','ga_opinion','ga_unit','ga_mode
 var GJ_IDS=[];   // 검토의견·결정의견 칸은 2026-09-09 삭제(간결화). 옛 저장값은 무시
 var FN_IDS=['fn_opinion','op_location','op_locationTail','op_costSource','op_costRows','doc_yohang'];
 // 요항표 탭 입력칸 — 요항표 양식의 빈칸과 1:1
-var Y_IDS=['y_dong','y_near','y_surroundings','y_trafficNear','y_traffic','y_locationEtc','y_jise','y_shape','y_use','y_roadCnt','y_road1dir','y_road1w','y_road2dir','y_road2w','y_roadFree','y_struct','y_wall','y_window','y_usestatePre','y_usestate','y_usestateMore'];
+var Y_IDS=['y_dong','y_near','y_surroundings','y_trafficNear','y_traffic','y_locationEtc','y_jise','y_shape','y_use','y_roadCnt','y_road1dir','y_road1w','y_road2dir','y_road2w','y_roadFree','y_struct','y_wall','y_window','y_usestatePre','y_usestate','y_usestateMore','y_bldDongMore'];
 var CG_IDS=['cg_feeText','cg_feeBasis','cg_surReason','cg_specialMode','cg_downPayment','cg_special','cg_specialMul','cg_specialApplied','cg_feeMul','cg_travel','cg_survey','cg_doc','cg_etc'];
 var CG_SPECIAL_MANUAL=false;  // 특별용역비 적용액(차액 × 배수)을 평가사가 직접 고쳤는지 — 고쳤으면 자동값으로 덮지 않는다
 var CG_TRAVEL_MANUAL=false;   // 사건별로 직접 입력 여부를 저장하여 자동값과 구분
@@ -5919,7 +5924,7 @@ function fillYohangFromData(){
     if(!hasV(y.jise)&&Li['지세'])y.jise=yohangTerrain(Li['지세']==='평지'?'평탄':Li['지세']);
     if(!hasV(y.shape)&&Li['형상'])y.shape=Li['형상'];
     if(!hasV(y.use)&&Li['이용상황'])y.use=Li['이용상황'];});
-  applyRoadCnt();renderUsestate();renderYohangLands();
+  applyRoadCnt();renderUsestate();renderYohangLands();renderYohangBld();
 }
 // ── 요항표 Ⅱ. 토지의 개황 — 본건 필지가 둘 이상이면(묶기 아님) 1. 지세 및 형상 · 2. 이용상황 · 3. 접면도로 상황을 기호별로 ──
 // 기호1은 기존 칸(y_jise·y_shape·y_use·y_roadCnt·y_road…), 기호2부터는 필지에 LANDS[i].yh = {jise,shape,use,roadCnt,road1dir,road1w,road2dir,road2w}.
@@ -6040,9 +6045,9 @@ function renderUsestate(){
 function addUsestateItem(){var a=usestateMoreList();a.push('');setUsestateMore(a);renderUsestate();saveForm();
   var ins=document.querySelectorAll('#y_usestateList input');if(ins.length)ins[ins.length-1].focus();}
 // 3. 건물평가 표 → 항목. 주건물 먼저, 부속은 뒤. 동이 둘 이상이면 "1동 : 주택", 같은 묶음의 용도는 " 및 "로 잇는다.
-function usestateFromBld(){
-  var rows=bldRows().filter(function(r){return String(r['용도']||'').trim();});
-  if(!rows.length){alert('3. 건물평가 표에 용도가 적힌 층이 없습니다.');return;}
+function usestateBldItems(){
+  var rows=bldRows().filter(function(r){return String(r['용도']||'').trim()&&r['평가']!=='평가외';});
+  if(!rows.length)return [];
   var groups=[],byKey={},dongs=[];
   rows.forEach(function(r){
     var d=String(r['동']||'').trim(),g=/부/.test(r['구분']||'')?'부':'주',k=g+'|'+d,u=String(r['용도']).trim();
@@ -6051,12 +6056,73 @@ function usestateFromBld(){
     if(byKey[k].uses.indexOf(u)<0)byKey[k].uses.push(u);
   });
   groups=groups.filter(function(x){return x.g==='주';}).concat(groups.filter(function(x){return x.g==='부';}));
-  var items=groups.map(function(x){var d=/^\d+$/.test(x.d)?x.d+'동':x.d;return (dongs.length>1&&d?d+' : ':'')+x.uses.join(' 및 ');});
+  return groups.map(function(x){var d=yhDongLabel(x.d);return (dongs.length>1&&d?d+' : ':'')+x.uses.join(' 및 ');});
+}
+function usestateFromBld(){
+  var items=usestateBldItems();
+  if(!items.length){alert('3. 건물평가 표에 용도가 적힌 층이 없습니다.');return;}
   var cur=[cgVal('y_usestate')].concat(usestateMoreList()).filter(function(v){return v.trim();});
   if(cur.length&&cur.join('\n')!==items.join('\n')&&!confirm('지금 적힌 이용상태를 건물표 내용으로 바꿀까요?\n\n'+items.map(function(v,i){return Y_LETTERS[i%Y_LETTERS.length]+') '+v;}).join('\n')))return;
   document.getElementById('y_usestate').value=items[0];
   setUsestateMore(items.slice(1));renderUsestate();saveForm();
 }
+// ── 요항표 Ⅲ. 건물의 개황 — 층 표에 동이 둘 이상이면(직접 가·나로 나눈 것 포함) 동마다 따로(2026-12-09 사용자: 「건물을 임의로 가, 나동 지정했으면 요항표에도 가 나 따로」) ──
+// 1. 건물의 구조: 「(1) 가동 : 구조 지붕 지상 n층 건물로서 / - 외벽 / - 창호」를 동마다. 구조 자동값 = 그 동 주건물 줄 구조 + 지붕(대장, 필지별) + 그 동 층 줄로 센 층수.
+// 2. 이용상태: 처음 한 번 「건물표에서 채우기」와 같은 가·나 항목으로 나눈다(그 뒤 직접 고치면 그대로, 동 구성이 바뀌고 손대지 않았으면 다시).
+function yhDongLabel(d){d=String(d||'').trim();return /^(\d+|[가-힣])$/.test(d)?d+'동':d;}
+function yohangBldDongs(){var out=[],by={};
+  bldRows().forEach(function(r){var d=String(r['동']||'').trim();if(!d||r['평가']==='평가외')return;
+    if(!by[d]){by[d]={dong:d,rows:[]};out.push(by[d]);}by[d].rows.push(r);});
+  return out;}
+function yohangDongFloors(rows){var up=0,dn=0,meta='';
+  rows.forEach(function(r){var k=String(r['층구분']||''),f=String(r['층별']||''),m=f.match(/(\d+)/),n=m?+m[1]:(/단층/.test(f)?1:0);
+    if(r['층수']&&!meta)meta=r['층수'];
+    if(/옥탑|옥상/.test(k+f))return;
+    if(/지하/.test(k+f))dn=Math.max(dn,n||1);else if(f)up=Math.max(up,n||1);});
+  return (up||dn)?up+'/'+dn:meta;}
+function yohangDongStructAuto(g,first){
+  var has=function(r){return String(r['구조']||'').trim();};
+  var r0=g.rows.filter(function(r){return has(r)&&!/부/.test(r['구분']||'');})[0]||g.rows.filter(has)[0]||{};
+  var roof=(g.rows.filter(function(r){return r['지붕'];})[0]||{})['지붕']||(first?cgVal('bt_roof'):'');
+  return [String(r0['구조']||'').trim(),roofYohang(roof),floorsText(false,yohangDongFloors(g.rows))].filter(Boolean).join(' ');}
+function yhDongMore(){try{var o=JSON.parse(cgVal('y_bldDongMore')||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch(e){return {};}}
+function setYhDongMore(o){var el=document.getElementById('y_bldDongMore');if(el)el.value=Object.keys(o).length?JSON.stringify(o):'';}
+// 요항표 출력(arap_toji_documents.js)용 — 동이 둘 이상일 때만 [{label:'가동',struct,wall,window}], 아니면 []
+function yohangBldList(){var gs=yohangBldDongs();if(gs.length<2)return [];var o=yhDongMore();
+  return gs.map(function(g,i){var v=i?(o[g.dong]||{}):{struct:cgVal('y_struct'),wall:cgVal('y_wall'),window:cgVal('y_window')};
+    return {label:yhDongLabel(g.dong),struct:v.struct||'',wall:v.wall||'',window:v.window||''};});}
+function renderYohangBld(){
+  var box=document.getElementById('y_bldMore'),pre=document.getElementById('y_dongPre1'),st=document.getElementById('y_struct');if(!box||!pre||!st)return;
+  if(box.contains(document.activeElement))return;   // 동 칸에 쓰는 중이면 다시 그리지 않는다
+  var gs=yohangBldDongs(),multi=gs.length>1,o=yhDongMore(),before=JSON.stringify(o);
+  pre.hidden=!multi;pre.textContent=multi?'(1) '+yhDongLabel(gs[0].dong)+' : ':'';
+  var autos=Object.keys(o).map(function(k){return o[k]&&o[k].auto;}).filter(Boolean);
+  if(multi){
+    var a0=yohangDongStructAuto(gs[0],true),e0=o[gs[0].dong]||(o[gs[0].dong]={});
+    if(a0&&(!st.value.trim()||st.value===e0.auto||st.value===st.dataset.autoStruct||st.value===yohangStructAuto()||autos.indexOf(st.value)>=0&&st.value!==a0&&!e0.auto)){st.value=a0;st.dataset.autoStruct=a0;}
+    e0.auto=a0;delete e0.struct;delete e0.wall;delete e0.window;
+    gs.slice(1).forEach(function(g){var e=o[g.dong]||(o[g.dong]={}),a=yohangDongStructAuto(g,false);
+      if(a&&(!String(e.struct||'').trim()||e.struct===e.auto))e.struct=a;e.auto=a;});
+    // 이용상태 — 아직 한 항목뿐이고 동별로 나눈 적 없거나 나눈 그대로면 가·나 항목으로
+    var items=usestateBldItems(),curS=[cgVal('y_usestate')].concat(usestateMoreList()).filter(function(v){return String(v).trim();}).join('\n');
+    if(items.length>1&&((!o._use&&curS.indexOf('\n')<0)||o._use===curS)){
+      if(curS!==items.join('\n')){document.getElementById('y_usestate').value=items[0];setUsestateMore(items.slice(1));renderUsestate();}
+      o._use=items.join('\n');}
+  }else{
+    if(st.value&&(autos.indexOf(st.value)>=0||st.value===st.dataset.autoStruct)){var w=yohangStructAuto();if(w){st.value=w;st.dataset.autoStruct=w;}}
+  }
+  if(JSON.stringify(o)!==before)setYhDongMore(o);
+  box.innerHTML='';
+  if(!multi)return;
+  gs.slice(1).forEach(function(g,j){var e=o[g.dong]||{},n=j+2,lb=yhDongLabel(g.dong);
+    var inp=function(k,cls,label,ph){return '<input type="text" class="y-inline '+cls+'" data-d="'+esc(g.dong)+'" data-k="'+k+'" aria-label="'+esc(lb)+' '+label+'" placeholder="'+ph+'" value="'+esc(e[k]||'')+'">';};
+    box.insertAdjacentHTML('beforeend','<p>('+n+') '+esc(lb)+' : '+inp('struct','y-struct','건물 구조','철근콘크리트구조 지상 1층')+' 건물로서</p>'
+      +'<p>- 외벽 : '+inp('wall','y-wall','외벽','몰탈위 페인팅 마감')+' 등</p>'
+      +'<p>- 창호 : '+inp('window','y-window','창호','샷시')+'창호 등임.</p>');
+  });
+}
+function yohangBldInput(e){var el=e.target;if(!el||!el.dataset||el.dataset.d==null)return;
+  var o=yhDongMore(),x=o[el.dataset.d]||(o[el.dataset.d]={});x[el.dataset.k]=el.value;setYhDongMore(o);saveForm();}
 function applyRoadCnt(){
   var sel=document.getElementById('y_roadCnt');if(!sel)return;
   if(['1','0','free'].indexOf(sel.value)<0)sel.value='2';
@@ -7211,6 +7277,7 @@ document.getElementById('y_roadCnt').addEventListener('change',function(){applyR
 document.addEventListener('input',function(e){if(e.target&&e.target.closest&&e.target.closest('.y-location'))yohangJosa();});
 document.getElementById('y_trafficNear').addEventListener('change',saveForm);
 document.getElementById('y_usestateAdd').onclick=addUsestateItem;
+document.getElementById('y_bldMore').addEventListener('input',yohangBldInput);
 document.getElementById('y_usestateFromBld').onclick=usestateFromBld;
 document.getElementById('cg_travel').addEventListener('blur',function(){renderCheonggu();saveForm();});
 // 북마크·새 탭으로 들어오면 빈 새 평가서(2026-10-19 사용자 요청). 새로고침(F5)·주소 끝 ?last=1 이면 하던 건 그대로.
