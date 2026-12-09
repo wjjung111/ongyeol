@@ -236,6 +236,7 @@
   /* 건물 층 평가외(2026-12-01) — 회색 기울임 */
   #bldBody tr.bld-out td input{color:var(--a-faint);font-style:italic;background:#f8fafc;}
   #bldTbl .aprCol{display:none;}#bldTbl.apr-on .aprCol{display:table-cell;min-width:92px;}
+  #bldTbl tr.bld-split td:first-child{border-left:3px solid #f59e0b;}#bldTbl tr.bld-split input:disabled{background:#f8fafc;}
   #bldTbl .jbCol{display:none;}#bldTbl.jb-on .jbCol{display:table-cell;min-width:80px;}
   /* 층별·구조·용도는 건축물대장 표기(「일반철골구조(철골조)」「일반공장(공장)」)가 다 보이게 (2026-12-09) */
   #bldTbl td[data-k="bld.층별"]{min-width:76px;}#bldTbl td[data-k="bld.구조"],#bldTbl td[data-k="bld.용도"]{min-width:150px;}#bldTbl td[data-k="bld.동"],#bldTbl td[data-k="bld.구분"]{min-width:38px;}
@@ -880,6 +881,7 @@
             <button class="btn gh sm" onclick="copyBldExcel()">📋 엑셀 복사</button>
             <span class="hint">연면적 합계: <b id="bldSum">0</b> ㎡ <span id="bldSumDong"></span></span>
             <span class="hint" id="bldSajWrap" style="display:none">사정면적 합계: <b id="bldSajSum">0</b> ㎡</span>
+            <span class="hint" id="bldSplitHint" style="display:none;color:#b45309"></span>
             <button class="btn gh sm" id="btnAprCol" onclick="bldAprToggle()" title="증축 동처럼 동마다 사용승인일이 다르면 층 줄마다 날짜를 적습니다">동별 사용승인일</button>
             <span class="hint" id="bldMrgHint" style="display:none;color:#b91c1c"></span>
             <span class="hint" id="bldCopyMsg" style="margin-left:auto"></span>
@@ -2209,7 +2211,9 @@ function addBldRow(v){v=v||{};
     +'<td><select class="bld-ev" title="평가외 = 이 층은 평가하지 않음(서류엔 단가 \'-\'·금액 「감정평가 외」, 건물가액·사정면적 합계에서 뺌)">'
     +'<option value="">일반</option><option value="평가외"'+(v['평가']==='평가외'?' selected':'')+'>평가외</option>'
     // 위와 묶기(2026-12-08 사용자: 마동 4줄을 493.02㎡ 한 줄로) — 바로 위 줄(그 위 묶음)과 면적을 합쳐 한 줄로 평가
-    +'<option value="묶기"'+(v['평가']==='묶기'?' selected':'')+' title="바로 위 줄과 한 줄로 합쳐 평가(면적 합계, 재조달원가는 묶음 첫 줄)">위와 묶기</option></select></td>'
+    +'<option value="묶기"'+(v['평가']==='묶기'?' selected':'')+' title="바로 위 줄과 한 줄로 합쳐 평가(면적 합계, 재조달원가는 묶음 첫 줄)">위와 묶기</option>'
+    // 증축분(2026-12-09 사용자: 공부 1,390.38㎡ 한 층을 기존 327.6 / 증축 1,062.7로 나눠 단가 따로) — 위 층 공부면적의 일부, 사정면적·재조달원가·사용승인일은 이 줄 것
+    +'<option value="증축"'+(v['평가']==='증축'?' selected':'')+' title="위 층(공부면적 하나)을 나눈 증축 부분 — 사정면적만 적고(연면적은 위 층에 포함), 재조달원가·내용연수·사용승인일은 따로. 명세표엔 위 층과 꺾쇠로 묶고 비고 「증축」">증축분(위 층 나눔)</option></select></td>'
     // 동별 사용승인일(2026-12-08, 율암동 1147-3 증축 동) — 비우면 위 「사용승인일」 칸. 평가 칸처럼 data-k 없이 따로 읽는다(bldApr)
     // 지번(2026-12-09 사용자: 토지 3필지·건물 3동이 필지마다 따로) — 평가 칸처럼 data-k 없이 따로 읽는다(bldJb)
     +'<td class="jbCol"><input type="text" class="bld-jb" list="bldJbList" value="'+esc(v['지번'])+'" placeholder="필지" title="이 층(동)이 있는 필지 지번 — 비우면 첫 필지"></td>'
@@ -2219,8 +2223,9 @@ function addBldRow(v){v=v||{};
     +'<span class="bld-up" title="위로">▲</span><span class="bld-dn" title="아래로">▼</span>'
     +'<span class="del" title="삭제">✕</span></td>';
   tr.classList.toggle('bld-out',v['평가']==='평가외');
+  bldSplitUi(tr,v['평가']==='증축',false);
   if(v['_bm']&&typeof v['_bm']==='object')tr.dataset.bm=JSON.stringify(v['_bm']);
-  tr.querySelector('.bld-ev').onchange=function(){tr.classList.toggle('bld-out',this.value==='평가외');sumBld();saveForm();renderBldCalc();etcSyncGubun();};
+  tr.querySelector('.bld-ev').onchange=function(){tr.classList.toggle('bld-out',this.value==='평가외');bldSplitUi(tr,this.value==='증축',true);sumBld();saveForm();renderBldCalc();etcSyncGubun();};
   // 지울 때 건물가액 탭 값(재조달원가·내용연수·묶음 = BLD_STATE[행번호])도 뒤 행을 한 칸씩 당긴다 — 안 당기면 아래 층 값이 한 칸씩 어긋난다
   tr.querySelector('.del').onclick=function(){var i=bldRowIdx(tr);tr.remove();if(i>=0)bldStateRemove(i);sumBld();saveForm();renderBldCalc();etcSyncGubun();};
   tr.querySelector('.bld-up').onclick=function(){var i=bldRowIdx(tr);if(i>0)bldMoveRow(i,i-1);};
@@ -2297,6 +2302,29 @@ function bldAprSync(){
   var h=document.getElementById('bt_aprHint');if(h){var t=bldAprText();h.style.display=t?'':'none';h.textContent=t?'동별 사용승인일: '+t+' — 경과연수·의견서 건물 표는 동별 날짜를 씁니다(아래 표 「사용승인일」 칸).':'';}
 }
 function bldIsOut(r){return !!r&&r['평가']==='평가외';}
+// ── 증축분(위 층 나눔, 2026-12-09) ──
+// 대장엔 한 층(공부면적 하나)인데 기존·증축 부분을 단가를 달리해 평가하는 건. 증축분 줄은 바로 위 일반 줄(그 위 증축분 포함)에 딸린다:
+// 연면적(공부)은 위 줄에만 있고 이 줄은 비움 → 공부면적 합계·괄감 공부 칸에서 한 번만 셈. 사정면적은 줄마다(위 줄 사정 + 증축분 사정 = 위 줄 공부면적).
+// 명세표는 위 줄과 사정면적 꺾쇠로 묶고 비고 끝에 「증축」, 의견서 재조달원가 표는 줄마다 「(증축)」.
+function bldIsSplit(r){return !!r&&r['평가']==='증축';}
+function bldSplitUi(tr,on,fill){
+  var g=bldCell(tr,'연면적');
+  if(g){g.disabled=on;g.placeholder=on?'위 층에 포함':'';if(on)g.value='';g.title=on?'증축분은 위 층 공부면적의 일부 — 사정면적 칸에 이 부분 면적을 적으세요':'';}
+  tr.classList.toggle('bld-split',on);
+  if(on&&fill){var prev=tr.previousElementSibling;if(prev)['동','구분','층구분','층별','구조','용도'].forEach(function(k){var c=bldCell(tr,k),pc=bldCell(prev,k);if(c&&pc&&!c.value.trim())c.value=pc.value;});
+    var pj=prev&&prev.querySelector('input.bld-jb'),mj=tr.querySelector('input.bld-jb');if(pj&&mj&&!mj.value.trim())mj.value=pj.value;
+    if(prev&&prev.dataset.bm&&!tr.dataset.bm)tr.dataset.bm=prev.dataset.bm;}
+}
+// 증축분 묶음 점검 — 위 줄 사정 + 증축분 사정이 위 줄 공부면적과 다르면 안내 문구들
+function bldSplitCheck(rows){
+  rows=rows||bldRows();var out=[],base=null,sum=0;
+  var flush=function(){if(base&&base.n){var g=num(base.r['연면적']);if(!hasV(base.r['사정면적']))out.push((base.r['층별']||'?')+' — 위 줄 사정면적을 적어야 증축분과 나눠집니다');
+    else if(g&&Math.abs(sum-g)>=0.1)out.push((base.r['층별']||'?')+' 사정 합계 '+fmtArea(roundArea(sum))+' ≠ 공부 '+fmtArea(g));}base=null;};
+  rows.forEach(function(r){
+    if(bldIsSplit(r)){if(base){base.n++;sum+=num(r['사정면적']);if(!hasV(r['사정면적']))out.push((r['층별']||'?')+' 증축분 — 사정면적을 적어 주세요');}else out.push('맨 위 줄·평가외 아래 증축분은 나눌 층이 없습니다');return;}
+    flush();if(!bldIsOut(r)&&r['평가']!=='묶기'){base={r:r,n:0};sum=num(r['사정면적']);}});
+  flush();return out;
+}
 // ── 건물 면적 묶기(2026-12-08) ──
 // 평가 칸 「위와 묶기」 줄은 바로 위 묶음(첫 줄 = 일반)에 붙는다 → 건물평가 탭·서류에선 한 줄(면적 합계).
 // 묶음 줄 = 첫 줄 값 + 연면적·사정면적 합, 층별·구조·용도는 서로 다르면 「, 」로 잇는다. 재조달원가·내용연수는 첫 줄 번호(BLD_STATE[i]).
@@ -2349,6 +2377,8 @@ function sumBld(){var s=0,j=0,anySaj=false,out=0,byD=[];
     var a=num(g&&g.value),sa=num(o&&o.value);
     if(a){var dc=bldCell(tr,'동'),dn=String(dc&&dc.value||'').trim(),e=byD.filter(function(x){return x.d===dn;})[0];if(!e){e={d:dn,a:0};byD.push(e);}e.a+=a;}
     if(a)s+=a;if(bldEv(tr)==='평가외'){out+=a||sa;anySaj=true;return;}if(sa)anySaj=true;j+=sa||a;});
+  var spl=bldSplitCheck(),sh=document.getElementById('bldSplitHint');
+  if(sh){sh.style.display=spl.length?'':'none';sh.textContent=spl.length?'⚠ 증축분: '+spl.join(' · '):'';}
   document.getElementById('bldSum').textContent=fmtArea(s);
   // 동이 둘 이상이면 합계 옆에 동별 면적(가 1,646.52 · 나 1,766.17)
   var bd=document.getElementById('bldSumDong');if(bd)bd.textContent=byD.length>1?'('+byD.map(function(x){return (x.d||'동 없음')+' '+fmtArea(roundArea(x.a));}).join(' · ')+')':'';
@@ -5219,12 +5249,15 @@ function renderBldCalc(){
     var age=effIn!=null?effIn:elapsed;
     var lf=num(life)||50,ec=(age!==''?Math.min(age,lf):0);
     var ratio=lf>0?Math.max(0,(lf-ec))/lf:0;
-    var size=bldArea(r),gongbu=num(r['연면적']);   // 사정면적이 있으면 그 면적으로 평가
+    var sp=bldIsSplit(r);
+    var size=sp?num(r['사정면적']):bldArea(r),gongbu=sp?0:num(r['연면적']);   // 사정면적이 있으면 그 면적으로 평가 · 증축분은 공부면적 없음(위 층에 포함)
     var applyUnit=bldRoundApply(num(reCost)*ratio),amt=applyUnit*size;
     total+=amt;areaSum+=size||0;gongbuSum+=gongbu||0;subAdd(r,size,amt);
-    docRows.push({data:r,reCost:num(reCost),life:lf,elapsed:elapsed,eff:obs?age:null,remaining:Math.max(0,lf-ec),ratio:ratio,apply:applyUnit,size:size,gongbu:gongbu,total:amt});
+    var dr={data:r,reCost:num(reCost),life:lf,elapsed:elapsed,eff:obs?age:null,remaining:Math.max(0,lf-ec),ratio:ratio,apply:applyUnit,size:size,gongbu:gongbu,total:amt};
+    if(sp){dr.split=true;for(var bi=docRows.length-1;bi>=0;bi--){if(!docRows[bi].split){if(!docRows[bi].out){docRows[bi].splitBase=true;docRows[bi].splitSum=(docRows[bi].splitSum||docRows[bi].size)+size;}break;}}}
+    docRows.push(dr);
     h+='<tr'+grpTr(bldGrp(i))+'>'+(multiDong?('<td>'+(r['동']||'')+'</td>'):'')+
-       '<td>'+(r['층별']||'')+(r._merged?'<br><span class="hint" style="color:#b91c1c" title="대상물건 탭 건물 표에서 「위와 묶기」한 줄">'+r._merged+'줄 묶음</span>':'')+'</td>'+areaCell(size,gongbu)+'<td>'+(r['용도']||'')+'</td><td>'+(r['구조']||'')+'</td>'+
+       '<td>'+(r['층별']||'')+(sp?'<br><span class="hint" style="color:#b45309" title="대상물건 탭 건물 표에서 「증축분(위 층 나눔)」한 줄 — 공부면적은 위 줄에 포함">증축분</span>':'')+(r._merged?'<br><span class="hint" style="color:#b91c1c" title="대상물건 탭 건물 표에서 「위와 묶기」한 줄">'+r._merged+'줄 묶음</span>':'')+'</td>'+areaCell(size,gongbu)+'<td>'+(r['용도']||'')+'</td><td>'+(r['구조']||'')+'</td>'+
        bldGrpCell(i)+
        '<td class="jud-c'+grpCls+'"><input id="'+key+'" value="'+reCost+'" placeholder="예 1,200,000" oninput="bldSet('+i+',\'reCost\',this.value)"></td>'+
        '<td class="jud-c'+grpCls+'"><input id="'+lifeKey+'" value="'+life+'" oninput="bldSet('+i+',\'life\',this.value)"></td>'+

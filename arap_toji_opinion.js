@@ -255,8 +255,9 @@ function appraisalMap(a){
 }
 function floorMap(r){
   // 면적 두 가지 — 재조달원가 표는 공부(연)면적, 건물가액 산출 표는 평가에 쓴 사정면적
-  var d=r.data;return {'층1_번호':text(d['동'])||'가','층1_해당층':text(d['층별']),'층1_면적':area(r.size),
-    '층1_공부면적':area(r.gongbu!=null?r.gongbu:r.size),
+  // 증축분으로 나눈 층(2026-12-09)은 줄마다 제 몫 면적, 해당층 끝에 「(증축)」
+  var d=r.data;return {'층1_번호':text(d['동'])||'가','층1_해당층':text(d['층별'])+(r.split?'(증축)':''),'층1_면적':area(r.size),
+    '층1_공부면적':area(r.split||r.splitBase?r.size:(r.gongbu!=null?r.gongbu:r.size)),
     // 구조는 한 줄만 쓴다 — 빈 둘째 줄({{층N_구조2}})은 지우는 손이 가서 템플릿에서 뺐다.
     '층1_이용상황':text(d['용도']),'층1_구조':text(d['구조']),'층1_재조달':money(r.reCost),
     // 관찰감가면 잔가율은 유효경과연수 기준(r.remaining이 이미 그 값) — 실제 경과연수 칸은 사용승인일 기준 그대로
@@ -269,12 +270,13 @@ function floorMap(r){
 function bldPartial(g){
   var out=g.rows.filter(function(r){return r.out;}).length;
   if(out===g.rows.length)return false;   // 동 전체가 평가외면 한 줄 「감정평가 외」 그대로
-  return out>0||g.rows.some(function(r){return r.gongbu!=null&&r.gongbu>0&&r.size<r.gongbu-0.005;});
+  // 증축분으로 나눈 층은 나눈 사정면적 합(splitSum)과 공부면적을 비교(2026-12-09)
+  return out>0||g.rows.some(function(r){var s=r.splitBase?r.splitSum:r.size,tol=r.splitBase?0.1:0.005;return r.gongbu!=null&&r.gongbu>0&&s<r.gongbu-tol;});
 }
 function floorRowMap(base,r){
   var d=r.data,m=Object.assign({},base);
   m['건물_구조']=text(d['구조'])||base['건물_구조'];m['건물_층수']=text(d['층별']);m['건물_용도']=text(d['용도'])||base['건물_용도'];
-  m['건물_면적']=area(r.gongbu!=null?r.gongbu:r.size);m['건물_사정면적']=r.out?'-':area(r.size);
+  m['건물_면적']=r.split?'-':area(r.gongbu!=null?r.gongbu:r.size);m['건물_사정면적']=r.out?'-':area(r.size);
   m['건물_비고']=r.out?'감정평가 외':'평가대상';m._target=!r.out;return m;
 }
 function buildingMaps(rows){
