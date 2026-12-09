@@ -6385,7 +6385,7 @@ function etcBldOutText(){
   if(!outs.length)return '';
   var multiDong=rows.some(function(r){return String(r['동']||'').trim();});
   var desc=function(list,useSaj){return list.map(function(r){var a=useSaj?bldArea(r):(num(r['연면적'])||num(r['사정면적']));
-    return [multiDong?String(r['동']||'').trim():'',String(r['층별']||'').trim()].filter(Boolean).join(' ')+(String(r['용도']||'').trim()?' '+String(r['용도']).trim():'')+(a?' '+fmtArea(a)+'㎡':'');}).join(', ');};
+    var dn=String(r['동']||'').trim(),fl=String(r['층별']||'').trim();return [multiDong&&dn&&fl.indexOf(dn)!==0?dn:'',fl].filter(Boolean).join(' ')+(String(r['용도']||'').trim()?' '+String(r['용도']).trim():'')+(a?' '+fmtArea(a)+'㎡':'');}).join(', ');};
   if(!ins.length)return '';
   if(ins.length<=outs.length)return '본건 건물 중 '+desc(ins,true)+'만 감정평가하였으며, 그 밖의 부분은 귀 제시에 따라 감정평가 외 하였음.';
   var d=desc(outs,false);return '본건 건물 중 '+d+josaEun(d)+' 귀 제시에 따라 감정평가 외 하였음.';

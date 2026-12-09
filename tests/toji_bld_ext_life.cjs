@@ -52,6 +52,16 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     console.log('의견서',op);
     assert.equal(op.note,'본건 건물 중 가동 2층(163.8㎡)는 증축(2001.12.21) 되었으며 증축 내용연수 보정등을 고려하여 감정평가 하였음.');
     assert.equal(op.n,1);assert.equal(op.txt,op.note);assert.match(op.prev,/^건물가액은 「감정평가에 관한 규칙」/);
+    // 층별에 동 이름이 이미 있으면(「가동1층」, 경신리 294-1 대장) 동을 다시 붙이지 않는다 — 「가동 가동1층」 X
+    const dup=await page.evaluate(()=>{const was=BLD_ONLY;BLD_ONLY=true;const k=BLD_COLS.indexOf('층별'),trs=[...document.querySelectorAll('#bldBody tr')];
+      trs.forEach(tr=>{const inp=tr.children[k].querySelector('input'),dn=tr.children[BLD_COLS.indexOf('동')].querySelector('input').value;inp.value=dn+'동'+inp.value;});
+      const sel=trs[2].querySelector('select');const opt=[...sel.options].find(o=>/평가외/.test(o.textContent));sel.value=opt.value;sel.dispatchEvent(new Event('change',{bubbles:true}));
+      renderBldCalc();
+      try{return [ArapTojiOpinion.data().extNote,etcBldOutText()];}finally{BLD_ONLY=was;
+        trs.forEach(tr=>{const inp=tr.children[k].querySelector('input');inp.value=inp.value.replace(/^.동/,'');});sel.value=[...sel.options].find(o=>/일반/.test(o.textContent)).value;sel.dispatchEvent(new Event('change',{bubbles:true}));renderBldCalc();}});
+    console.log('동 중복',dup);
+    assert.equal(dup[0],'본건 건물 중 가동2층(163.8㎡)는 증축(2001.12.21) 되었으며 증축 내용연수 보정등을 고려하여 감정평가 하였음.');
+    assert.match(dup[1],/본건 건물 중 나동1층 화장실/);
     // 내용연수를 바꿔도 증축 줄은 주체 잔존 따라감(주체 1층 내용연수 45 → 잔존 17 → 17/41)
     await page.evaluate(()=>bldSet(0,'life','45'));
     assert.equal((await rowsOf())[1].split('|').slice(2,4).join('/'),'41/17');

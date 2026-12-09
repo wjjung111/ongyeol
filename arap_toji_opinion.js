@@ -198,7 +198,7 @@ function bldExtText(rows){
   rows=rows||[];var ex=rows.filter(function(r){return (r.ext||r.split)&&!r.out;});if(!ex.length)return '';
   var dongs={};rows.forEach(function(r){dongs[text(r.data['동'])]=1;});var multi=Object.keys(dongs).length>1;
   var items=ex.map(function(r){var d=r.data,dn=text(d['동']).trim();
-    return (multi&&dn?dn+(/동$/.test(dn)?'':'동')+' ':'')+text(d['층별'])+'('+area(r.size)+'㎡)';});
+    var fl=text(d['층별']).trim();return (multi&&dn&&fl.indexOf(dn)!==0?dn+(/동$/.test(dn)?'':'동')+' ':'')+fl+'('+area(r.size)+'㎡)';});
   var dates=[];ex.forEach(function(r){var s=docDot(text(r.data['사용승인일']));if(s&&dates.indexOf(s)<0)dates.push(s);});
   return '본건 건물 중 '+items.join(', ')+'는 증축'+(dates.length?'('+dates.join(', ')+')':'')+' 되었으며 증축 내용연수 보정등을 고려하여 감정평가 하였음.';
 }
