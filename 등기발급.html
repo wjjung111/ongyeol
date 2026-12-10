@@ -80,6 +80,14 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-of
 .st-cancel{background:var(--surface2);color:var(--ink3);text-decoration:line-through}
 .mini.stop{margin-left:8px;color:var(--warn);border-color:var(--warn)}
 .job.cancelled{opacity:.6}
+/* 조회 결과: 받을 등기 고르기 */
+.lk{margin-top:8px;padding:10px 12px;border:1px solid var(--acc);border-radius:6px;background:var(--acc-soft)}
+.lk .sum{font-weight:700}
+.lk label{display:flex;gap:8px;align-items:flex-start;padding:6px 4px;border-radius:4px;cursor:pointer}
+.lk label:hover{background:var(--surface)}
+.lk input{margin-top:3px;width:16px;height:16px;flex:none}
+.lk .kd{flex:none;min-width:58px;text-align:center;font-size:12px;font-weight:700;border-radius:4px;padding:0 6px;background:var(--surface);border:1px solid var(--line2)}
+.lk .pin{font-family:var(--mono);font-size:12px;color:var(--ink2);margin-left:6px;white-space:nowrap}
 .job .meta{font-size:12.5px;color:var(--ink2);margin-top:4px}
 .kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 14px;margin-top:8px;font-size:13px}
 .kv .k{color:var(--ink2)}
@@ -145,7 +153,7 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 40px;color:var(--ink3);font-
         <select id="recType"><option>전부(말소사항 포함)</option><option>전부(현재 유효사항)</option></select></label>
       <label class="f wide"><span>메모 (선택)</span><input type="text" id="memo" placeholder="예: 대치동 상속 건" autocomplete="off"></label>
     </div>
-    <p class="hint">주소를 치고 Enter → 토지 / 건물 / 토지+건물 중에 고릅니다. 동·호를 넣으면 집합건물(아파트·상가 호)로 바로 요청합니다.</p>
+    <p class="hint">주소를 치고 Enter → 먼저 등기소에서 조회해 집합건물인지, 토지·건물 등기가 따로 있는지 보여 줍니다(조회는 무료). 아래 요청 목록에서 받을 등기를 골라 열람합니다. 동·호를 넣으면 집합건물(아파트·상가 호)로 바로 요청합니다.</p>
     <p class="hint">열람 수수료가 선불 잔액에서 바로 차감됩니다. 검색 결과가 정확히 1건 맞을 때만 자동 결제하고, 애매하면 PC에서 멈춰 확인합니다. 토지·건물은 같은 지번에 등기가 여러 개(예: 주1·주2)면 전부 한 건씩 받습니다.</p>
     <div class="row">
       <button type="button" class="btn primary" id="addBtn">열람 요청</button>
@@ -185,9 +193,13 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 40px;color:var(--ink3);font-
 <script>
 // ── 순수 함수 (tests/deunggi_page.cjs 에서 검증) ─────────────────────────
 const DG = {
-  ST: {"대기":["st-wait","대기"], "처리중":["st-run","처리중"], "완료":["st-done","완료"], "실패":["st-fail","실패"], "확인필요":["st-need","확인필요"], "취소":["st-cancel","중단됨"]},
+  ST: {"대기":["st-wait","대기"], "처리중":["st-run","처리중"], "완료":["st-done","완료"], "실패":["st-fail","실패"], "확인필요":["st-need","확인필요"], "취소":["st-cancel","중단됨"], "선택대기":["st-need","선택 필요"]},
+  // 조회(rtype '조회') 건의 상태 문구
+  stLabel(j){ const lab = (DG.ST[j.status] || DG.ST["대기"])[1]; return j.rtype === "조회" && j.status === "처리중" ? "조회 중" : j.rtype === "조회" && j.status === "대기" ? "조회 대기" : lab; },
+  // 조회 결과 후보 [{pin, kind, addr, state}] (모양이 맞는 것만)
+  cands(j){ const c = j && j.status === "선택대기" && j.fields && j.fields["후보"]; return Array.isArray(c) ? c.filter(x => x && /^\d{4}-\d{4}-\d{6}$/.test(x.pin || "")) : []; },
   // 「중단」 버튼을 보일 상태 — 대기·처리중만 (끝난 건은 중단할 게 없음)
-  canCancel(st){ return st === "대기" || st === "처리중"; },
+  canCancel(st){ return st === "대기" || st === "처리중" || st === "선택대기"; },
   num(v){ const n = Number(v); return Number.isFinite(n) ? n.toLocaleString("ko-KR", {maximumFractionDigits: 4}) : String(v ?? ""); },
   // 추출값 → [라벨, 값] 목록 (표시용)
   summarize(f){
@@ -251,21 +263,53 @@ if (typeof module !== "undefined") module.exports = DG;
     $("agentTitle").textContent = v.title;
     $("agentSub").textContent = v.sub;
   }
+  const picked = new Map();   // 조회 건 id → 고른 고유번호 (5초마다 다시 그려도 체크가 남게)
+  function lookupHtml(j, i){
+    const c = DG.cands(j);
+    if (!c.length) return "";
+    if (!picked.has(j.id)) picked.set(j.id, new Set(c.length === 1 ? [c[0].pin] : []));   // 1건뿐이면 미리 체크
+    const sel = picked.get(j.id), f = j.fields || {};
+    return `<div class="lk" data-lk="${i}"><div class="sum">${esc(f["요약"] || "")}</div>
+      ${f["안내"] ? `<div class="hint" style="margin:2px 0 4px">${esc(f["안내"])}</div>` : ""}
+      ${c.map(x => `<label><input type="checkbox" value="${esc(x.pin)}"${sel.has(x.pin) ? " checked" : ""}><span class="kd">${esc(x.kind || "?")}</span><span>${esc(x.addr || "")}${x.state && x.state !== "현행" ? " (" + esc(x.state) + ")" : ""}<span class="pin">${esc(x.pin)}</span></span></label>`).join("")}
+      <div class="row" style="margin-top:8px"><button type="button" class="btn primary" data-go="${i}"${sel.size ? "" : " disabled"}>${sel.size ? "선택한 " + sel.size + "건 열람" : "받을 등기를 고르세요"}</button><span class="status">고른 등기마다 열람 수수료가 나갑니다</span></div></div>`;
+  }
+  async function pickJob(j, btn){
+    const pins = [...(picked.get(j.id) || [])];
+    if (!pins.length) return;
+    btn.disabled = true; btn.textContent = "요청 중…";
+    try {
+      const d = await api({action: "pick", id: j.id}, {pins});
+      picked.delete(j.id);
+      setStatus("ok", `열람 요청됨 ${(d.ids || []).length}건`);
+    } catch(e) {
+      setStatus("err", "요청 실패: " + (e.message === "OFFLINE" ? "PC 에이전트가 꺼져 있습니다 (3_에이전트.bat 실행)" : e.message));
+    } finally { refresh(); }
+  }
   function renderJobs(jobs){
     const box = $("jobList");
     if (!jobs.length) { box.innerHTML = '<p class="hint">요청이 없습니다.</p>'; return; }
     box.innerHTML = jobs.map((j, i) => {
-      const [cls, lab] = DG.ST[j.status] || DG.ST["대기"];
+      const [cls] = DG.ST[j.status] || DG.ST["대기"], lab = DG.stLabel(j);
       const kv = DG.summarize(j.fields);
       const notes = (j.fields && j.fields["확인필요"]) || [];
       const stop = DG.canCancel(j.status) && j.id ? `<button type="button" class="mini stop" data-stop="${i}" title="이 요청을 건너뛰고 다음 건으로">중단</button>` : "";
       return `<div class="job${j.status === "취소" ? " cancelled" : ""}"><span class="t">${esc(j.address)} ${esc(j.dong ? j.dong + "동" : "")} ${esc(j.ho ? j.ho + "호" : "")}</span><span class="chipst ${cls}">${lab}</span>${stop}
         <div class="meta">${esc(j.rtype || "")} · ${esc(j.record_type || "")} · ${esc(j.created || "")}${j.memo ? " · " + esc(j.memo) : ""}</div>
+        ${lookupHtml(j, i)}
         ${kv.length ? '<div class="kv">' + kv.map(([k, v]) => `<span class="k">${esc(k)}</span><span class="v">${esc(v)}</span>`).join("") + "</div>" : ""}
         ${notes.map(n => `<div class="note">⚠ ${esc(n)}</div>`).join("")}
         ${j.file ? `<div class="file">PC 파일 <code>${esc(j.file)}</code><button class="mini" data-copy="${i}">경로 복사</button></div>` : ""}
         ${j.error ? `<div class="note">${esc(j.error)}</div>` : ""}</div>`;
     }).join("");
+    box.querySelectorAll("[data-lk]").forEach(div => {
+      const j = jobs[+div.dataset.lk], btn = div.querySelector("[data-go]");
+      div.querySelectorAll("input[type=checkbox]").forEach(cb => cb.onchange = () => {
+        const sel = picked.get(j.id); cb.checked ? sel.add(cb.value) : sel.delete(cb.value);
+        btn.disabled = !sel.size; btn.textContent = sel.size ? "선택한 " + sel.size + "건 열람" : "받을 등기를 고르세요";
+      });
+      btn.onclick = () => pickJob(j, btn);
+    });
     box.querySelectorAll("[data-stop]").forEach(b => b.onclick = () => cancelJob(jobs[+b.dataset.stop], b));
     box.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => {
       navigator.clipboard && navigator.clipboard.writeText(jobs[+b.dataset.copy].file).then(() => { b.textContent = "복사됨"; });
@@ -289,10 +333,12 @@ if (typeof module !== "undefined") module.exports = DG;
     } finally { refresh(); }
   }
 
+  let canLookup = false;   // PC 에이전트가 '조회 먼저'를 아는 판인지 (list 응답 features)
   async function refresh(){
     try {
       const d = await api({action: "list"});
       renderAgent(DG.agentView(d.agent_last_seen, d.agent_state, Date.now()));
+      canLookup = !remote() && Array.isArray(d.features) && d.features.includes("lookup");
       renderJobs(d.jobs || []);
       const done = (d.jobs || []).filter(j => j.status === "완료").length;   // 새로 끝난 건이 생기면 왼쪽 목록도
       if (done !== refresh.done) { refresh.done = done; loadHist(); }
@@ -319,7 +365,7 @@ if (typeof module !== "undefined") module.exports = DG;
     const ids = [];
     try {
       for (const rtype of kinds) { const d = await api({action: "add"}, {...base, rtype}); ids.push(rtype + " " + (d.id || "")); }
-      setStatus("ok", "요청됨 " + ids.join(" · "));
+      setStatus("ok", kinds[0] === "조회" ? "조회 요청됨 — 결과가 나오면 아래 목록에서 받을 등기를 고르세요" : "요청됨 " + ids.join(" · "));
       ["addr", "dong", "ho", "memo"].forEach(id => $(id).value = "");
       hidePick();
     } catch(e) {
@@ -331,6 +377,8 @@ if (typeof module !== "undefined") module.exports = DG;
     const address = $("addr").value.trim();
     if (!address) { $("addr").focus(); setStatus("err", "주소를 입력하세요"); return; }
     if ($("ho").value.trim()) { send(["집합건물"]); return; }
+    // 호 없이 주소만 → 먼저 조회해서 어떤 등기가 있는지(집합건물 / 토지 / 건물) 보여 주고 고르게 한다 (조회는 결제 없음)
+    if (canLookup) { hidePick(); send(["조회"]); return; }
     $("kindAsk").textContent = "「" + address + "」 어떤 등기를 받을까요?";
     $("kindPick").hidden = false; setStatus("", "");
     $("kindPick").querySelector("[data-kind]").focus();
