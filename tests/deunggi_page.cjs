@@ -41,4 +41,13 @@ assert.equal(DG.canCancel("실패"), false);
 assert.equal(DG.canCancel("취소"), false);
 assert.equal(DG.ST["취소"][1], "중단됨");
 
+// 5) 조회 먼저: 선택대기 상태·후보 목록
+assert.equal(DG.canCancel("선택대기"), true);
+assert.equal(DG.stLabel({rtype: "조회", status: "처리중"}), "조회 중");
+assert.equal(DG.stLabel({rtype: "토지", status: "처리중"}), "처리중");
+assert.equal(DG.stLabel({rtype: "조회", status: "선택대기"}), "선택 필요");
+const lk = {status: "선택대기", fields: {"후보": [{pin: "1115-1996-056811", kind: "토지"}, {pin: "이상한값"}, null]}};
+assert.deepEqual(DG.cands(lk).map(x => x.pin), ["1115-1996-056811"]);
+assert.deepEqual(DG.cands({...lk, status: "완료"}), []);
+
 console.log("deunggi_page: OK");
