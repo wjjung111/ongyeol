@@ -39,8 +39,9 @@
     }).catch(function(e){console.error('geo2',e);return {ip:'',region:'확인 실패',isp:''};}));
   }
   window.arapVisitLog=function(action,detail){
+    if(!lsGet('arap-user-name'))return Promise.resolve();   // 이름 없는 기록은 보내지 않는다(2026-12-10)
     return geo().then(function(g){
-      var p={visit:'1',page:page,user:lsGet('arap-user-name')||'(이름 미등록)',action:action||'',
+      var p={visit:'1',page:page,user:lsGet('arap-user-name'),action:action||'',
         device:device+(os?' · '+os:''),browser:browser,ip:g.ip,region:g.region,isp:g.isp,detail:String(detail||'').slice(0,300)};
       return fetch(window.ARAP_USAGE_URL+'?'+new URLSearchParams(p).toString(),{cache:'no-store'});
     }).catch(function(e){console.error('visit log',e);});

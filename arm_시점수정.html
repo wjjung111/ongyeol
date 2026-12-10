@@ -792,7 +792,8 @@ window.ARAP_USAGE_URL="https://script.google.com/macros/s/AKfycbxx2D6-vWHBS7UPUr
     try{
       const g=await geo();
       const user=lsGet("arap-user-name")||"";
-      const p={visit:"1",page:"시점수정",user:user||"(이름 미등록)",action:action||"",device:device+(os?" · "+os:""),browser:browser,ip:g.ip,region:g.region,isp:g.isp,detail:detail||""};
+      if(!user)return;   // 이름 없는 기록은 보내지 않는다(2026-12-10) — 이름 창이 키보드까지 막으므로 정상 사용에선 생기지 않음
+      const p={visit:"1",page:"시점수정",user:user,action:action||"",device:device+(os?" · "+os:""),browser:browser,ip:g.ip,region:g.region,isp:g.isp,detail:detail||""};
       await fetch(window.ARAP_USAGE_URL+"?"+new URLSearchParams(p).toString(),{cache:"no-store"});
     }catch(e){console.error('visit log',e);}
   };

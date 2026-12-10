@@ -52,10 +52,26 @@
     style.textContent="html.arap-name-locked body>*:not(#arap-name-gate){pointer-events:none!important;user-select:none!important;}";
     document.head.appendChild(style);
     document.documentElement.classList.add("arap-name-locked");
+    // 마우스만 막으면 Tab → Enter로 뒤의 계산 버튼을 누를 수 있었다(2026-12-10 「이름 미등록」 계산 기록) — 키보드·포커스도 이름 창 밖으론 못 가게
+    document.addEventListener("keydown",keyGuard,true);
+    document.addEventListener("focusin",focusGuard,true);
+  }
+  function inGate(t){var g=document.getElementById("arap-name-gate");return !!(g&&t&&g.contains(t));}
+  function keyGuard(e){
+    if(!document.documentElement.classList.contains("arap-name-locked")||inGate(e.target))return;
+    e.preventDefault();e.stopPropagation();
+    var i=document.getElementById("arap-name-input");if(i)i.focus();
+  }
+  function focusGuard(e){
+    if(!document.documentElement.classList.contains("arap-name-locked")||inGate(e.target))return;
+    var i=document.getElementById("arap-name-input");
+    if(i){e.stopPropagation();i.focus();}else if(e.target&&e.target.blur)e.target.blur();
   }
   function unlock(){
     document.documentElement.classList.remove("arap-name-locked");
     var st=document.getElementById(STYLE_ID);if(st)st.remove();
+    document.removeEventListener("keydown",keyGuard,true);
+    document.removeEventListener("focusin",focusGuard,true);
   }
 
   // 이름 화면: 화면 전체를 덮고, 뒤의 앱 본체는 반투명·흐림으로 비쳐 보이되 이름을 적기 전까지 누를 수 없다
