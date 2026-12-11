@@ -1192,8 +1192,37 @@ function setSplit(pct,save){
   window.addEventListener('resize',function(){if(!raf)raf=requestAnimationFrame(function(){raf=0;mapResized();});});
 })();
 
+// ── 링크로 불러오기 (2026-12-11 사용자 요청: Claude가 찾은 본건·사례를 링크 하나로 열어 보기) ──
+// 주소 끝 #imp=<base64url(UTF-8 JSON)>, JSON = {base, land, jip, appr, std, labCols}. 키는 위 표(LAND_COLS 등)와 같다.
+// 있던 내용은 STORE+'-before-import'에 남기고 「↩ 되돌리기」로도 살린다(초기화와 같은 방식). 불러온 뒤 주소창의 #imp는 지운다.
+var importedNote='';
+function importFromLink(){
+  var m=/[#&]imp=([^&]+)/.exec(location.hash||'');if(!m)return;
+  var o;
+  try{
+    var b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+    var bin=atob(b),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    o=JSON.parse(new TextDecoder().decode(u8));
+  }catch(e){importedNote='⚠ 링크 자료를 읽지 못했습니다.';return;}
+  if(!o||typeof o!=='object'){importedNote='⚠ 링크 자료를 읽지 못했습니다.';return;}
+  try{localStorage.setItem(STORE+'-before-import',JSON.stringify(DATA));}catch(e){}
+  try{UNDO.push({what:'링크 불러오기를',full:JSON.parse(JSON.stringify(DATA))});if(UNDO.length>20)UNDO.shift();}catch(e){}
+  function rows(a){return Array.isArray(a)?a.filter(function(r){return r&&typeof r==='object';}).map(function(r){r.show=r.show!==false;return r;}):[];}
+  var keep={kaisMode:DATA.kaisMode,labCols:DATA.labCols};
+  DATA={base:String(o.base||''),land:rows(o.land),jip:rows(o.jip),appr:rows(o.appr),std:rows(o.std),baseShow:true};
+  if(keep.kaisMode)DATA.kaisMode=keep.kaisMode;
+  var lc=(o.labCols&&typeof o.labCols==='object')?Object.assign({},keep.labCols||{},o.labCols):keep.labCols;
+  if(lc)DATA.labCols=lc;
+  document.getElementById('baseLoc').value=DATA.base;
+  doSave();
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  var n=KLIST.reduce(function(a,k){return a+DATA[k].length;},0);
+  importedNote='🔗 링크로 '+(DATA.base?'본건 · ':'')+'사례 '+n+'건을 불러왔습니다 — 전에 있던 내용은 「↩ 되돌리기」로 살릴 수 있습니다.';
+}
+
 // ── 시작 ──
-restore();refresh();renderRel();loadRel(false);
+restore();importFromLink();refresh();renderRel();loadRel(false);
+if(importedNote)setMapNote(importedNote);
 window.addEventListener('pagehide',function(){if(saveTimer)doSave();});
 window.addEventListener('beforeunload',function(){if(saveTimer)doSave();});
 </script>
