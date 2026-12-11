@@ -239,6 +239,23 @@ async function vwSearch(q, category){
     return {pnu: /^\d{19}$/.test(id) ? id : '', addr: a.parcel || a.road || '', x: parseFloat(p.x), y: parseFloat(p.y)};
   }).filter(c => isFinite(c.x) && isFinite(c.y));
 }
+/* 새 지번(재개발, 환지 뒤 새로 붙은 번지)은 브이월드 검색에 몇 달 늦게 들어감 → 건축물대장의 도로명 주소로 위치 찾기
+   (예: 의왕 내손동 861 인덕원자이SKVIEW, 2026.8 사용승인) */
+async function findNewLot(q){
+  const m = String(q).trim().match(/^(.*\S(?:동|리|가)\d*)\s+(산\s*)?(\d+)(?:-(\d+))?\s*(?:번지)?$/);
+  if (!m) return [];
+  const umd = m[1].split(/\s+/).pop();
+  const hit = (await vwSearch(m[1], 'parcel')).find(d => d.pnu && d.addr.includes(umd + ' ')); // 같은 동 아무 필지 → 법정동코드 10자리
+  if (!hit) return [];
+  const pnu = hit.pnu.slice(0, 10) + (m[2] ? '2' : '1') + m[3].padStart(4, '0') + (m[4] || '0').padStart(4, '0');
+  for (const op of ['getBrRecapTitleInfo', 'getBrTitleInfo']) {
+    const road = ((await bldItems(pnu, op)) || []).map(x => String(x.newPlatPlc || '').trim()).find(Boolean);
+    if (!road) continue;
+    const r = await vwSearch(road.replace(/\s*\(.*\)\s*$/, ''), 'road');
+    if (r.length) return [{pnu, addr: String(q).trim(), x: r[0].x, y: r[0].y}];
+  }
+  return [];
+}
 async function findSubject(q){
   let c = await vwSearch(q, 'parcel');
   if (!c.length) {
@@ -247,6 +264,7 @@ async function findSubject(q){
       c.push(p[0] || r);
     }
   }
+  if (!c.length) c = await findNewLot(q);
   if (!c.length) throw new Error(`주소를 못 찾았어요: '${q}'. 시군구부터 지번까지 넣어보세요 (예: 서울 강남구 대치동 624)`);
   return c;
 }
@@ -316,7 +334,9 @@ async function complexInfo(c){
   const k = [c.code, c.umd, c.jibun].join('|');
   if (GEO[k] && GEO[k].v === GEO_VER) return GEO[k];
   const ent = SGG.find(e => e.code === c.code);
-  const p = await vwSearch([ent ? ent.sido : '', ent ? ent.sgg : '', c.umd, c.jibun].filter(Boolean).join(' '), 'parcel');
+  const q = [ent ? ent.sido : '', ent ? ent.sgg : '', c.umd, c.jibun].filter(Boolean).join(' ');
+  let p = await vwSearch(q, 'parcel');
+  if (!p.length) p = await findNewLot(q); // 새 지번 단지(입주 직후 신축)
   const info = {v: GEO_VER, x: null, y: null, pnu: '', hhld: null, flr: null, dongs: null};
   if (!p.length) return info; // 못 찾은 건 기억하지 않음(다음에 다시)
   info.x = p[0].x; info.y = p[0].y; info.pnu = p[0].pnu;
