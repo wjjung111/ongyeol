@@ -397,7 +397,6 @@ async function search(pick){
   complexes.sort((a, b) => (b.own - a.own) || (a.dist - b.dist));
   const warns = [];
   if (silvOff) warns.push(SILV_MSG[silvOff]);
-  if (!complexes.some(c => c.own)) warns.push('본건 단지(같은 지번)의 거래가 안 잡혔어요. 아래 값은 주변 단지만으로 낸 것이라 본건 시세와 크게 다를 수 있습니다. 입주 직후 신축은 전매 실거래나 KAIS, 매물 호가를 꼭 같이 보세요.');
   if (errs.length) warns.push(`실거래 조회 실패 ${errs.length}건 (예: ${errs[0]})`);
   if (nogeo) warns.push(`좌표를 못 찾아 빠진 단지 ${nogeo}곳`);
   if (!complexes.length) warns.push('조건에 맞는 단지가 없어요. 반경이나 준공 연수, 면적 허용폭을 넓혀보세요.');
