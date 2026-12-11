@@ -323,7 +323,7 @@ if (typeof module !== "undefined") module.exports = DG;
     if (j.status === "처리중" && !confirm(`「${name}」은 지금 처리 중입니다.\n중단하고 다음 건으로 넘어갈까요?\n(이미 결제 단계를 지났으면 수수료는 나갔을 수 있습니다)`)) return;
     btn.disabled = true; btn.textContent = "중단 중…";
     try {
-      await api({action: "cancel", id: j.id});
+      await api({action: "cancel", id: j.id}, {id: j.id});   // 창구는 취소를 POST로만 받는다 (GET이면 unknown action)
       setStatus("ok", "중단함: " + name);
     } catch(e) {
       btn.disabled = false; btn.textContent = "중단";
