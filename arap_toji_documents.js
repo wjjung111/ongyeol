@@ -470,6 +470,8 @@ function zoneStatementRows(gs,loc){
 }
 // 토지 줄 결정 값 — 「토지평가액 결정」에서 가중평균을 켰으면 결정단가·금액(토지건물.html landDecided), 아니면 공시지가기준법 그대로
 function landDec(r){return typeof landDecided==='function'?landDecided(r):r;}
+// 등기 층에 맡긴 대장(건물평가) 줄들의 공부면적 합 — 증축분(위 층 나눔)은 공부면적 0이라 자연히 빠짐, 평가외 줄은 그 층 면적
+function regDaejangArea(rs){return Math.round((rs||[]).reduce(function(a,r){return a+(r.out?(r.gongbu||r.outSize||0):(r.gongbu||0));},0)*1e4)/1e4;}
 var LAST_WARN='';
 function statementRows(){
   LAST_WARN='';
@@ -507,6 +509,7 @@ function statementRows(){
   var marks='가나다라마바사아자차카타파하';
   // 건물등기 건물내역을 붙여넣었으면(동 하나일 때) 머리행 구조·용도와 층별 행을 등기대로 — 층 표시·순서·공부면적은 등기, 사정면적·단가·금액은 같은 층의 건물평가 값
   // 명세표 건물란은 건물등기 기준(2026-11-19 사용자) — 대장(건물평가)과 층이 달라도 막지 않는다.
+  //   단, 공부면적 숫자는 대장(2026-12-11 사용자) — 등기 면적은 대장 줄이 없는 층에만.
   //   등기 층 = 등기 순서·면적대로, 같은 층의 건물평가 값(사정면적·단가·금액)이 있으면 채우고 없으면 단가·금액 빈칸.
   //   건물평가에만 있는 층은 금액이 빠지지 않게 등기 층 뒤에 덧붙이고 안내.
   var reg=parseRegBld(cgVal('bt_regText')),warn=[],extra=[];
@@ -527,6 +530,11 @@ function statementRows(){
       if(!f.rows.length)noEval.push(f.label);
       f.rows.forEach(function(r){used[groups[0].rows.indexOf(r)]=1;});});
     extra=groups[0].rows.filter(function(r,i){return !used[i];});
+    // 공부면적은 건축물대장(2026-12-11 사용자: 등기와 대장 면적이 다르면 물적사항인 대장 면적으로) — 대장 줄이 있는 등기 층은 그 줄들 연면적 합,
+    //   대장 줄이 없는 등기 층만 등기 면적. 다른 층은 안내(그 밖의 사항에 상이 문구를 넣도록).
+    var diff=[];reg.floors.forEach(function(f){var g=regDaejangArea(f.rows);f.daejang=g;
+      if(g>0&&Math.abs(g-num(f.area))>=0.005)diff.push(f.label+' 등기 '+f.area+' → 대장 '+g);});
+    if(diff.length)warn.push('등기와 대장 면적이 달라 명세표 공부면적은 대장으로 냈습니다('+diff.join(', ')+'㎡) — 그 밖의 사항에 상이 문구를 넣어 주세요.');
     if(noEval.length)warn.push('등기 층 중 건물평가에 없는 층('+noEval.join(', ')+')은 면적만 넣고 단가·금액은 비웠습니다.');
     if(extra.length)warn.push('건물평가에만 있는 층('+extra.map(function(r){return r.data['층별']||'?';}).join(', ')+')은 금액이 빠지지 않게 등기 층 뒤에 붙였습니다.');}
   var bStart=rows.length;
@@ -550,11 +558,11 @@ function statementRows(){
       if(reg.use)hd['명세_지목용도']=reg.use;
       // 같은 층이 대장에서 여러 줄(용도별)이어도 단가가 같으면 등기처럼 한 줄로 합친다. 단가가 다르면 층 표시를 달고 줄마다.
       reg.floors.forEach(function(f){var rs=f.rows.filter(function(r){return !r.out;}),ro=f.rows.filter(function(r){return r.out;});
-        if(!rs.length&&ro.length){ro.forEach(function(r){var x=outRow(r,f.label,'');if(ro.length===1)x['명세_공부면적']=num(f.area)||x['명세_공부면적'];rows.push(x);});return;}
+        if(!rs.length&&ro.length){ro.forEach(function(r){var x=outRow(r,f.label,'');if(ro.length===1)x['명세_공부면적']=f.daejang||num(f.area)||x['명세_공부면적'];rows.push(x);});return;}
         if(!rs.length){rows.push({'명세_기호':'','명세_소재지':undefined,'명세_지번':'','명세_지목용도':'','명세_지역구조':f.label,'명세_공부면적':num(f.area),'명세_사정면적':num(f.area),'명세_단가':null,'명세_평가액':0,'명세_비고':'',minRows:3});return;}
         var one=rs.every(function(r){return r.apply===rs[0].apply&&noteOf(r)===noteOf(rs[0]);});
         // 같은 층에 평가외 줄이 섞이면 평가하는 줄의 공부면적은 그 줄들 면적만(층 전체 면적은 평가외 줄과 나눠 적음)
-        if(one)rows.push({'명세_기호':'','명세_소재지':undefined,'명세_지번':'','명세_지목용도':ro.length?(rs[0].data['용도']||''):'','명세_지역구조':f.label,'명세_공부면적':ro.length?Math.round(rs.reduce(function(a,r){return a+(r.gongbu||r.size);},0)*1e4)/1e4:num(f.area),
+        if(one)rows.push({'명세_기호':'','명세_소재지':undefined,'명세_지번':'','명세_지목용도':ro.length?(rs[0].data['용도']||''):'','명세_지역구조':f.label,'명세_공부면적':ro.length?Math.round(rs.reduce(function(a,r){return a+(r.gongbu||r.size);},0)*1e4)/1e4:(f.daejang||num(f.area)),
           '명세_사정면적':Math.round(rs.reduce(function(a,r){return a+r.size;},0)*1e4)/1e4,'명세_단가':rs[0].apply,'명세_평가액':rs.reduce(function(a,r){return a+r.total;},0),'명세_비고':noteOf(rs[0]),minRows:3});
         else rs.forEach(function(r){rows.push({'명세_기호':'','명세_소재지':undefined,'명세_지번':'','명세_지목용도':'','명세_지역구조':f.label,'명세_공부면적':(r.gongbu||r.size),
           '명세_사정면적':r.size,'명세_단가':r.apply,'명세_평가액':r.total,'명세_비고':noteOf(r),minRows:3});});
@@ -686,7 +694,7 @@ async function run(button,action,statusId){var st=$(statusId||'doc_status');butt
 $('btnMyeongse').onclick=function(){return run(this,async function(){var bytes=await buildStatement(statementRows());A.triggerDownload(bytes,'4. 명세표_'+(cgVal('ov_client')||'의뢰인')+'.xlsx');return LAST_WARN;});};
 // 건물등기 칸 아래 인식 결과 한 줄
 function regHint(){var h=$('bt_regHint');if(!h)return;var t=cgVal('bt_regText').trim();if(!t){h.textContent='';return;}
-  var r=parseRegBld(t);h.textContent=r.floors.length?'명세표 건물란 = 등기대로 · 구조 「'+r.struct.join(' ')+'」 · 용도 「'+(r.use||'-')+'」 · 층 '+r.floors.map(function(f){return f.label+' '+f.area;}).join(', '):'⚠ 층별 면적 줄(예: 1층 148.26㎡)을 찾지 못해 건축물대장 목록대로 나갑니다.';}
+  var r=parseRegBld(t);h.textContent=r.floors.length?'명세표 건물란 = 등기대로(공부면적은 대장) · 구조 「'+r.struct.join(' ')+'」 · 용도 「'+(r.use||'-')+'」 · 층 '+r.floors.map(function(f){return f.label+' '+f.area;}).join(', '):'⚠ 층별 면적 줄(예: 1층 148.26㎡)을 찾지 못해 건축물대장 목록대로 나갑니다.';}
 if($('bt_regText')){$('bt_regText').addEventListener('input',regHint);setTimeout(regHint,0);}
 function downloadYohang(btn,statusId){return run(btn,async function(){var bytes=await buildYohang();A.triggerDownload(bytes,'5. 요항표_'+(cgVal('ov_client')||'의뢰인')+'.hwpx');},statusId);}
 $('btnYohang').onclick=function(){return downloadYohang(this);};

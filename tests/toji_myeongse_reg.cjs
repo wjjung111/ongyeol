@@ -69,6 +69,10 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
      // 등기 줄이 건물평가 줄보다 많으면(1층 두 줄 · 대장 한 줄) 남는 등기 줄은 면적만 — 합계 유지 + 안내, 「합계가 달라요」는 안 뜸
      const fw=await page.evaluate(()=>{document.getElementById('bt_regText').value='철근콘크리트구조\n근린생활시설\n1층 100㎡\n1층 48.26㎡\n2층 234.79㎡\n3층 234.79㎡\n4층 204.81㎡\n지1층 294.39㎡\n옥탑1 28.35㎡';const r=ArapTojiDocuments.statementRows();return {r:r,w:ArapTojiDocuments.lastWarn()};});
      assert.equal(tot(fw.r),tot(plain),'등기 줄이 더 많아도 합계 유지');assert(/건물평가에 없는 층\(1층\)/.test(fw.w),fw.w);assert(!/달라요/.test(fw.w),'합계 안내는 안 뜸');}
+    // 등기와 대장 면적이 다르면 공부면적은 대장(2026-12-11 사용자 — 광주 신현동 549: 등기 1층 384.15 / 대장 382.2)
+    {const df=await page.evaluate(()=>{document.getElementById('bt_regText').value='철근콘크리트구조\n근린생활시설\n1층 150.00㎡\n2층 234.79㎡\n3층 234.79㎡\n4층 204.81㎡\n지1층 294.39㎡\n옥탑1 28.35㎡';const r=ArapTojiDocuments.statementRows();return {r:r,w:ArapTojiDocuments.lastWarn()};});
+     const f1=df.r.find(r=>r['명세_지역구조']==='1층');assert.equal(f1['명세_공부면적'],148.26,'1층 공부면적 = 대장');
+     assert(/등기 150.00 → 대장 148.26/.test(df.w),df.w);assert.equal(tot(df.r),tot(plain),'합계 같음');}
     await page.evaluate(t=>{document.getElementById('bt_regText').value=t;},reg);
     const dl=page.waitForEvent('download');await page.evaluate(()=>document.getElementById('btnMyeongse').click());
     const file=path.join(out,'명세표_등기.xlsx');await (await dl).saveAs(file);console.log('saved',file);
