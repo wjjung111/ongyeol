@@ -83,6 +83,24 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
   assert.deepEqual(e.re,['1,350,000','1,350,000']);
   assert.deepEqual(e.sels,['B','A','A','']);
 
+  // ⑥ 직접 입력(2026-12-14) — 「직접 입력…」을 고르면 이름을 물어 그 이름으로 묶는다. F~L도 고를 수 있다
+  page.on('dialog',d=>d.accept('가동"<'));
+  const f=await page.evaluate(()=>{
+    const pick=(i,v)=>{const s=document.querySelectorAll('#tblBldCalc td.grpsel select')[i];s.value=v;s.dispatchEvent(new Event('change'));};
+    pick(3,'__new');bldSet(3,'reCost','700000');pick(0,'가동');pick(1,'L');
+    const sels=[...document.querySelectorAll('#tblBldCalc td.grpsel select')];
+    return {grps:[0,1,2,3].map(i=>(BLD_STATE[i]||{}).grp||''),re:[0,3].map(i=>(BLD_STATE[i]||{}).reCost||''),
+      sels:sels.map(s=>s.value),opts:[...sels[2].options].map(o=>o.value),
+      rows:[...document.querySelectorAll('#tblBldCalc tr[data-grp]')].map(r=>r.getAttribute('data-grp')+'|'+(r.className.match(/grp-[a-l]\b/)||[''])[0])};
+  });
+  console.log('⑥ 직접 입력',f);
+  assert.deepEqual(f.grps,['가동','L','A','가동']);
+  assert.deepEqual(f.re,['700,000','700,000']);
+  assert.deepEqual(f.sels,['가동','L','A','가동']);
+  assert.ok(f.opts.includes('L')&&f.opts.includes('가동')&&f.opts[f.opts.length-1]==='__new','고를 것: A~L + 직접 이름 + 직접 입력');
+  assert.ok(f.rows.length===4&&f.rows.every(x=>/\|grp-[a-l]$/.test(x)),'줄 색');
+  assert.equal(f.rows[0].split('|')[1],f.rows[3].split('|')[1],'같은 이름 = 같은 색');
+
   assert.deepEqual(errs,[],'페이지 오류: '+errs.join(' / '));
   console.log('\n✅ 건물 층 묶기 검증 통과');
   await browser.close();server.close();

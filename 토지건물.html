@@ -258,6 +258,11 @@
   .grp-a{--gc:#dc2626;--gt:#fef2f2;--gh:#fecaca;} .grp-b{--gc:#2563eb;--gt:#eff6ff;--gh:#bfdbfe;}
   .grp-c{--gc:#16a34a;--gt:#f0fdf4;--gh:#bbf7d0;} .grp-d{--gc:#ea580c;--gt:#fff7ed;--gh:#fed7aa;}
   .grp-e{--gc:#7c3aed;--gt:#f5f3ff;--gh:#ddd6fe;}
+  /* F~L(2026-12-14 사용자: 건물이 많아 A~E가 모자람) — 직접 적은 이름은 이 12색 중 하나를 이름으로 골라 씀(grpKey) */
+  .grp-f{--gc:#0891b2;--gt:#ecfeff;--gh:#a5f3fc;} .grp-g{--gc:#db2777;--gt:#fdf2f8;--gh:#fbcfe8;}
+  .grp-h{--gc:#a16207;--gt:#fefce8;--gh:#fde68a;} .grp-i{--gc:#0f766e;--gt:#f0fdfa;--gh:#99f6e4;}
+  .grp-j{--gc:#4f46e5;--gt:#eef2ff;--gh:#c7d2fe;} .grp-k{--gc:#65a30d;--gt:#f7fee7;--gh:#d9f99d;}
+  .grp-l{--gc:#475569;--gt:#f1f5f9;--gh:#cbd5e1;}
   tr.grp-row > td{background:var(--gt);}
   tr.grp-row:not(.grp-sub) > td:first-child{box-shadow:inset 7px 0 0 var(--gc);padding-left:12px;}
   tr.grp-row td input:not([type=checkbox]){background:#fff;}
@@ -266,6 +271,7 @@
   td.grpsel{padding:2px 3px;width:58px;}
   select.grp-sel{width:100%;min-width:50px;border:1.5px dashed #94a3b8;border-radius:12px;font:inherit;font-size:12px;background:#fff;color:var(--a-ink2);text-align:center;padding:2px 0;cursor:pointer;}
   select.grp-sel.on{border:2px solid var(--gc);background:var(--gc);color:#fff;font-weight:800;font-size:14px;}
+  select.grp-sel.on.grp-long{font-size:11.5px;}
   select.grp-sel option{background:#fff;color:#1e293b;font-weight:400;}
   select.fgrp-sel{margin-top:4px;width:54px;}
   .fgrp-tag{display:inline-block;margin-top:3px;min-width:22px;padding:1px 7px;border-radius:10px;background:var(--gc);color:#fff;font-size:13px;font-weight:800;}
@@ -4574,7 +4580,8 @@ function zoneHeadCell(i,span){return '<td rowspan="'+(span||1)+'" style="white-s
 // ── 개별요인 같은 값 묶음(2026-12-08 사용자: 기호1·2는 값이 똑같고 기호3만 조금 다를 때) ──
 // 일련번호 칸에서 같은 글자(A·B·C)를 고른 필지끼리 개별요인(본건/표준지·본건/거래사례)과 비교의견을 같이 쓴다 — 한 필지만 고치면 묶음 전체가 같은 값.
 // 평가·서류는 필지마다 따로(값만 같게 채움). 표준지가 다르면 본건/표준지 값은, 쓰는 사례가 다르면 본건/거래사례 값은 옮기지 않는다. 저장은 LANDS[i].fgrp
-var FAC_GRPS=['A','B','C','D','E'];
+var GRP_LETTERS=['A','B','C','D','E','F','G','H','I','J','K','L'];
+var FAC_GRPS=GRP_LETTERS;
 // 따로 평가하는 필지(평가외 아님, 일단지 묶음 밖)만 A~E 묶음을 쓸 수 있다 — 일단지 묶음 안 필지는 이미 한 줄(2026-12-08 일부 필지만 일단지인 건도)
 function facGrpFree(i){var L=typeof i==='number'?LANDS[i]:null;return !!L&&!isOut(L)&&!(isLandGroup()&&grpIn(L));}
 function facGrpOn(){var n=0;LANDS.forEach(function(L,i){if(facGrpFree(i))n++;});return n>1;}
@@ -4588,7 +4595,7 @@ function facGrpPush(i,kind){var L=LANDS[i];if(!L)return;
     if((kind==='gaf'||kind==='gaop')&&gaCaseIdx(M)!==gaCaseIdx(L))return;
     if(kind==='gf')M.gf=landFactors(L).slice();else if(kind==='gaf')M.gaf=landGaFactors(L).slice();
     else if(L[kind]!=null)M[kind]=L[kind];});}
-function facSetGrp(i,g){var L=LANDS[i];if(!L)return;L.fgrp=g||'';
+function facSetGrp(i,g){var L=LANDS[i];if(!L)return;g=grpPick(g,L.fgrp||'');L.fgrp=g||'';
   if(g){
     // 이미 값이 들어 있는 묶음 필지가 있으면 그 값을 받아 오고, 아니면 내 값을 묶음 전체에
     var isSet=function(M){return landFactors(M).some(function(v){return num(v)!==1;})||(M.gop!=null&&String(M.gop).trim());};
@@ -4600,12 +4607,25 @@ function facSetGrp(i,g){var L=LANDS[i];if(!L)return;L.fgrp=g||'';
   }
   calcGongsi();try{calcGeorae();}catch(e){}saveForm();}
 // ── 묶음 A~E 표시 공통(2026-12-08) — 줄 색칠·배지·안내 칩·같은 묶음 강조 ──
-function grpTr(g,sub){return g?' class="grp-row grp-'+g.toLowerCase()+(sub?' grp-sub':'')+'" data-grp="'+g+'"':'';}
-function grpSelCls(g){return 'grp-sel'+(g?' on grp-'+g.toLowerCase():'');}
+// 묶음 이름(2026-12-14 사용자: 「건물 묶음이 모자라 알파벳이 — 키인해서 입력할 수 있게」) — A~L 12개 + 「직접 입력…」으로 아무 이름(가동, 목조 …).
+// 색은 grpKey: A~L은 그 글자 색, 직접 적은 이름은 이름으로 12색 중 하나. 이름은 grpClean으로 따옴표·꺾쇠를 빼고 8자까지(HTML 속성·선택자에 그대로 씀)
+function grpClean(v){return String(v==null?'':v).replace(/["'<>\\|\[\]]/g,'').replace(/\s+/g,' ').trim().slice(0,8);}
+function grpKey(g){g=String(g||'');if(/^[A-La-l]$/.test(g))return g.toLowerCase();
+  var h=0;for(var i=0;i<g.length;i++)h=(h*31+g.charCodeAt(i))%9973;return 'abcdefghijkl'.charAt(h%12);}
+function grpTr(g,sub){return g?' class="grp-row grp-'+grpKey(g)+(sub?' grp-sub':'')+'" data-grp="'+esc(g)+'"':'';}
+function grpSelCls(g){return 'grp-sel'+(g?' on grp-'+grpKey(g)+(String(g).length>2?' grp-long':''):'');}
+// 묶음 선택칸의 고를 것들 — A~L + 지금 쓰는 직접 이름들(used) + 「직접 입력…」
+function grpOptions(g,used){var extra=[];(used||[]).concat(g?[g]:[]).forEach(function(x){if(x&&GRP_LETTERS.indexOf(x)<0&&extra.indexOf(x)<0)extra.push(x);});
+  return '<option value="">묶음</option>'+GRP_LETTERS.concat(extra).map(function(x){return '<option value="'+esc(x)+'"'+(g===x?' selected':'')+'>'+esc(x)+'</option>';}).join('')
+    +'<option value="__new">직접 입력…</option>';}
+// 선택칸 값 → 묶음 이름. 「직접 입력…」이면 이름을 물어본다(취소·빈 값이면 원래 값 cur)
+function grpPick(v,cur){if(v!=='__new')return v;
+  var t=prompt('묶음 이름을 적어 주세요 (8자까지 — 같은 이름끼리 한 묶음)\n예: M, 가동, 목조',cur&&GRP_LETTERS.indexOf(cur)<0?cur:'');
+  t=grpClean(t);return t||cur||'';}
 // 표 위 안내 — list = [{g:'A',labels:['1','2']}], tip = 묶음이 없을 때 보일 한 줄(빈 글자면 숨김)
 function grpLegend(id,list,note,tip){var el=document.getElementById(id);if(!el)return;
   if(list.length){el.style.display='';
-    el.innerHTML=list.map(function(x){return '<span class="grp-chip grp-'+x.g.toLowerCase()+'"><b>'+x.g+'</b>'+x.labels.map(esc).join(' · ')+'</span>';}).join('')
+    el.innerHTML=list.map(function(x){return '<span class="grp-chip grp-'+grpKey(x.g)+'"><b>'+esc(x.g)+'</b>'+x.labels.map(esc).join(' · ')+'</span>';}).join('')
       +'<span class="grp-tip">← 같은 색 줄은 '+note+' 한 줄만 고치면 됩니다</span>';}
   else if(tip){el.style.display='';el.innerHTML='<span class="grp-tip">💡 '+tip+'</span>';}
   else{el.style.display='none';el.innerHTML='';}}
@@ -4615,7 +4635,7 @@ function grpHotSet(tr){var tb=tr&&tr.closest('table'),g=tr&&tr.getAttribute('dat
   if(key===GRP_HOT)return;GRP_HOT=key;grpHotRefresh();}
 function grpHotRefresh(){document.querySelectorAll('tr.grp-hot').forEach(function(x){x.classList.remove('grp-hot');});
   if(!GRP_HOT)return;var k=GRP_HOT.split('|'),tb=document.getElementById(k[0]);
-  if(tb)tb.querySelectorAll('tr[data-grp="'+k[1]+'"]').forEach(function(x){x.classList.add('grp-hot');});}
+  if(tb)tb.querySelectorAll('tr[data-grp]').forEach(function(x){if(x.getAttribute('data-grp')===k[1])x.classList.add('grp-hot');});}
 function grpHotFrom(el){var tr=el&&el.closest?el.closest('tr[data-grp]'):null;
   if(!tr){var a=document.activeElement;tr=a&&a.closest?a.closest('tr[data-grp]'):null;}grpHotSet(tr);}
 document.addEventListener('mouseover',function(e){grpHotFrom(e.target);});
@@ -4624,10 +4644,10 @@ document.addEventListener('focusout',function(){setTimeout(function(){grpHotFrom
 // 개별요인 묶음 안내 — 지금 묶음들(평가 줄 순서대로)
 function facGrpList(){var by={},out=[];LANDS.forEach(function(L,i){var g=facGrpOf(i);if(!g)return;if(!by[g]){by[g]={g:g,labels:[]};out.push(by[g]);}by[g].labels.push('기호 '+landNo(i));});
   return out.sort(function(a,b){return a.g<b.g?-1:1;});}
-function facGrpCls(i){var g=facGrpOf(i);return g?(' bgrp-'+g.toLowerCase()):'';}
+function facGrpCls(i){var g=facGrpOf(i);return g?(' bgrp-'+grpKey(g)):'';}
 function facGrpSel(i){if(!facGrpFree(i)||!facGrpOn())return '';var g=facGrpOf(i);
   return '<br><select class="fgrp-sel '+grpSelCls(g)+'" title=""같은 글자끼리 개별요인·비교의견을 같이 씁니다(본건/표준지·본건/거래사례). 한 필지만 고치면 묶음 전체가 같은 값" onchange="facSetGrp('+i+',this.value)">'
-    +'<option value="">묶음</option>'+FAC_GRPS.map(function(x){return '<option value="'+x+'"'+(g===x?' selected':'')+'>'+x+'</option>';}).join('')+'</select>';}
+    +grpOptions(g,LANDS.map(function(_,j){return facGrpOf(j);}))+'</select>';}
 // 표 칸 oninput 꼬리 — 묶음이면 묶음 필지에도
 // 비교의견은 글상자라 표를 다시 그리지 않고 묶음 필지 글상자 글자만 바꾼다(치는 중 커서 유지)
 function facGrpOpSync(el,kind){var i=+el.getAttribute('data-li'),L=LANDS[i];if(!L)return;
@@ -4667,7 +4687,7 @@ function renderFacCmp(){
     g.idx.forEach(function(k){var a=fcmpAttrs(k),gl=typeof k==='number'?facGrpOf(k):'';
       if(gl&&byG[gl]){var c=byG[gl];c.nos.push(landNo(k));FCMP_KEYS.forEach(function(f){var v=a[f];if(v&&c.a[f].split('·').indexOf(v)<0)c.a[f]=c.a[f]?c.a[f]+'·'+v:v;});c.a['면적']=(c.a['면적']||0)+(a['면적']||0);return;}
       var col={grp:gl,nos:[landNo(k)],a:a,lab:isGrpKey(k)?groupWord():isZoneKey(k)?zoneTag(+k.slice(1)):''};if(gl)byG[gl]=col;cols.push(col);});
-    var colHead=function(c){return c.grp?'<span class="fgrp-tag grp-'+c.grp.toLowerCase()+'">'+c.grp+'</span> 기호 '+c.nos.join('·'):c.lab?eh(c.lab):'기호 '+c.nos[0];};
+    var colHead=function(c){return c.grp?'<span class="fgrp-tag grp-'+grpKey(c.grp)+'">'+esc(c.grp)+'</span> 기호 '+c.nos.join('·'):c.lab?eh(c.lab):'기호 '+c.nos[0];};
     var h='<tr><th></th><th class="fc-std">표준지 '+String.fromCharCode(65+g.std)+'</th>'+cols.map(function(c){return '<th>'+colHead(c)+'</th>';}).join('')+'</tr>';
     FCMP_KEYS.forEach(function(f){var sv=String(S[f]||'').trim(),sn=fcmpNorm(sv);
       h+='<tr><th class="fc-k">'+f+'</th><td class="fc-std">'+eh(sv||'-')+'</td>'+cols.map(function(c){var v=c.a[f]||'',df=!!(sn&&v&&v.split('·').some(function(x){return fcmpNorm(x)!==sn;}));
@@ -4865,7 +4885,7 @@ function calcGeorae(){
   var hfParts=facGroups().map(function(g){
     var d=g.daegu,sl=facSlots(d),hf=facHead('사례',d);
     g.idx.forEach(function(i){var L=rowObj(i),f=landGaFactors(L),group=isGrpKey(i);
-      var first=group?'<td rowspan="2" style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개 공통">'+groupWord()+'</td>':isZoneKey(i)?zoneHeadCell(i,2):'<td rowspan="2" class="fgrp-c'+facGrpCls(i)+'"'+(facGrpOf(i)?' title="개별요인 묶음 '+facGrpOf(i)+' — 2-1 탭 개별요인비교 표 일련번호 칸에서 바꿉니다"':'')+'>'+landNo(i)+(facGrpOf(i)?'<br><span class="fgrp-tag grp-'+facGrpOf(i).toLowerCase()+'">'+facGrpOf(i)+'</span>':'')+'</td>';
+      var first=group?'<td rowspan="2" style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개 공통">'+groupWord()+'</td>':isZoneKey(i)?zoneHeadCell(i,2):'<td rowspan="2" class="fgrp-c'+facGrpCls(i)+'"'+(facGrpOf(i)?' title="개별요인 묶음 '+esc(facGrpOf(i))+' — 2-1 탭 개별요인비교 표 일련번호 칸에서 바꿉니다"':'')+'>'+landNo(i)+(facGrpOf(i)?'<br><span class="fgrp-tag grp-'+grpKey(facGrpOf(i))+'">'+esc(facGrpOf(i))+'</span>':'')+'</td>';
       hf+='<tr'+grpTr(facGrpOf(i))+'>'+first+gaPickCell(i)+
         sl.map(function(k){return '<td class="jud-c"><input class="fac" value="'+esc(f[k])+'" oninput="'+(group?'setGroupFac(\'ga\','+k+',this.value)':rowRef(i)+'.gaf['+k+']=this.value;'+facGrpTail(i,'gaf'))+';calcGeorae();saveForm();"></td>';}).join('')+
         '<td class="calc-c fac">'+facProduct(f,d).toFixed(3)+'</td></tr>'+gaopRow(i,sl.length+2);});
@@ -5323,7 +5343,7 @@ function bldSet(i,key,val){
 // ── 층 묶기(A·B·C) ──
 // 같은 글자를 고른 층끼리 한 묶음 — 재조달원가·내용연수를 공유한다(2026-09-22 요청:
 // "재조달원가 한 번만 입력하면 편하다"). 묶음은 건별 저장(BLD_STATE)에 같이 들어간다.
-var BLD_GRPS=['A','B','C','D','E'];
+var BLD_GRPS=GRP_LETTERS;
 function bldGrp(i){var s=window.BLD_STATE&&window.BLD_STATE[i];return (s&&s.grp)||'';}
 function bldGrpMates(i){   // 나(i)를 뺀 같은 묶음의 층 번호들
   var g=bldGrp(i);if(!g)return [];
@@ -5332,6 +5352,7 @@ function bldGrpMates(i){   // 나(i)를 뺀 같은 묶음의 층 번호들
 }
 function bldSetGrp(i,g){
   window.BLD_STATE=window.BLD_STATE||{};window.BLD_STATE[i]=window.BLD_STATE[i]||{};
+  g=grpPick(g,window.BLD_STATE[i].grp||'');
   window.BLD_STATE[i].grp=g||'';
   // 이미 값이 들어 있는 묶음에 들어가면 그 값을 그대로 받아 온다(빈 묶음이면 내 값을 유지)
   if(g){
@@ -5346,9 +5367,8 @@ function bldSetGrp(i,g){
 function bldGrpCell(i){
   var g=bldGrp(i);
   return '<td class="jud-c grpsel">'
-    +'<select class="'+grpSelCls(g)+'" title="같은 글자끼리 묶여 재조달원가·내용연수를 같이 씁니다" onchange="bldSetGrp('+i+',this.value)">'
-    +'<option value="">묶음</option>'
-    +BLD_GRPS.map(function(x){return '<option value="'+x+'"'+(g===x?' selected':'')+'>'+x+'</option>';}).join('')
+    +'<select class="'+grpSelCls(g)+'" title="같은 글자끼리 묶여 재조달원가·내용연수를 같이 씁니다 — 글자가 모자라면 맨 아래 「직접 입력…」" onchange="bldSetGrp('+i+',this.value)">'
+    +grpOptions(g,Object.keys(window.BLD_STATE||{}).map(function(k){return (window.BLD_STATE[k]||{}).grp;}))
     +'</select></td>';
 }
 
