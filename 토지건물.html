@@ -201,6 +201,8 @@
   .calc-c input{color:#0f2547;font-weight:700;}
   /* 묶기 — 여러 필지의 사정면적을 한 칸으로 합쳐 보여주는 셀 */
   td.grp-ck{text-align:center;}
+  .grp-nos::after{content:attr(data-nos);}
+  .grp-nos{display:inline-block;margin-top:2px;font-size:11px;font-weight:700;color:#b91c1c;white-space:normal;max-width:90px;line-height:1.25;}
   /* 일단지(묶기) 필지 고르기 띠(2026-12-08 사용자: 7필지 중 두 필지만 일단지) — 표 위 칩을 눌러 켜고 끔. 묶음 필지 줄은 연한 빨강 */
   .grp-pick{margin:8px 0 6px;padding:8px 10px;border:1.5px solid #fca5a5;border-radius:8px;background:#fff7f7;}
   .grp-pick.need{border:2px solid #dc2626;background:#fef2f2;}
@@ -1635,6 +1637,14 @@ function shareLabel(L){
 var GROUP_AREA='';   // 묶은 면적 — 자동으로 공부면적 합계가 채워지고, 자유 수정 가능
 var ILDANJI=false;   // 일단지 여부(체크박스)
 function groupWord(){return ILDANJI?'일단지':'묶음';}
+// 묶음 줄 첫 칸 — 「묶음」 아래에 묶인 필지 기호(2026-12-14 사용자: 「뭐가 묶어진 건지 보여야」). 이어진 번호는 1~4처럼 줄임. 화면 전용(서류 번호는 rowNo)
+function grpNosText(){var ns=grpIdx().map(function(i){return landNo(i);}),out=[],i=0;
+  while(i<ns.length){var j=i;while(j+1<ns.length&&/^\d+$/.test(ns[j])&&/^\d+$/.test(ns[j+1])&&+ns[j+1]===+ns[j]+1)j++;
+    out.push(j-i>=2?ns[i]+'~'+ns[j]:ns.slice(i,j+1).join('·'));i=j+1;}
+  return out.join('·');}
+// 기호는 칸 글자가 아니라 꾸밈(::after)으로 — 표 복사·첫 칸 글자를 읽는 곳(테스트 포함)은 종전대로 「묶음」/「일단지」만
+function grpNosSpan(){var t=grpNosText();return t?'<br><span class="grp-nos" title="묶인 필지 기호" data-nos="기호 '+esc(t)+'"></span>':'';}
+function groupCellHtml(){return groupWord()+grpNosSpan();}
 // 일단지를 체크하면 사정면적 「묶기」도 자동으로 켠다 → 개별요인·단가·면적이 「일단지」 한 줄(사용자 2026-11-22, 09-22 「따로 켜기」를 뒤집음).
 // 묶기 없이 면적만 묶는 경우(일단지 아님)는 종전대로 드롭다운에서 「묶기」. 체크를 끄면 일단지 체크로 켠 묶기만 원래 모드로 되돌린다.
 var ILDANJI_PREV_MODE=null;   // 일단지 체크로 묶기를 켰을 때 그 전 사정면적 모드(저장 안 함)
@@ -4584,7 +4594,7 @@ function setLandStd(i,group,v){
   renderLands();calcGongsi();saveForm();if(MAPV)mapRestyle();
 }
 // 본건/표준지 개별요인 표 — 표준지별로 표를 나누고, 열은 그 표준지 지대의 조건만(임야지대 = 접근·자연·행정·기타)
-function zoneHeadCell(i,span){return '<td rowspan="'+(span||1)+'" style="white-space:nowrap" title="'+groupWord()+' 중 '+esc(rowNo(i))+' 부분">'+groupWord()+'<br>'+esc(rowNo(i))+'</td>';}
+function zoneHeadCell(i,span){return '<td rowspan="'+(span||1)+'" style="white-space:nowrap" title="'+groupWord()+' 중 '+esc(rowNo(i))+' 부분">'+groupWord()+'<br>'+esc(rowNo(i))+grpNosSpan()+'</td>';}
 // ── 개별요인 같은 값 묶음(2026-12-08 사용자: 기호1·2는 값이 똑같고 기호3만 조금 다를 때) ──
 // 일련번호 칸에서 같은 글자(A·B·C)를 고른 필지끼리 개별요인(본건/표준지·본건/거래사례)과 비교의견을 같이 쓴다 — 한 필지만 고치면 묶음 전체가 같은 값.
 // 평가·서류는 필지마다 따로(값만 같게 채움). 표준지가 다르면 본건/표준지 값은, 쓰는 사례가 다르면 본건/거래사례 값은 옮기지 않는다. 저장은 LANDS[i].fgrp
@@ -4667,7 +4677,7 @@ function renderGaebyeol(){
   var parts=gs.map(function(g){
     var d=g.daegu,sl=facSlots(d),h=facHead('비교<br>표준지',d);
     g.idx.forEach(function(i){var L=rowObj(i),f=landFactors(L),group=isGrpKey(i);
-      var first=group?'<td rowspan="2" style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개 공통">'+groupWord()+'</td>'
+      var first=group?'<td rowspan="2" style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개 공통">'+groupCellHtml()+'</td>'
         :isZoneKey(i)?zoneHeadCell(i,2)
         :'<td rowspan="2" class="fgrp-c'+facGrpCls(i)+'"'+(isSub(L)?' title="'+landParcelNo(i)+'번 필지의 나눈 줄 '+esc(subReason(L))+'"':'')+'>'+landNo(i)+facGrpSel(i)+'</td>';
       h+='<tr'+grpTr(facGrpOf(i))+'>'+first+stdPickCell(i,group)+
@@ -4809,7 +4819,7 @@ function calcGongsi(){
   // 묶기 — 묶음 필지를 한 줄로: 개별요인·결정단가 한 세트, 면적은 묶은 면적(첫 묶음 필지 자리에)
   if(group&&!zm){
     var L0=LANDS[rep]||{},g0=docRows.find(function(r){return r.key===rep;})||{};
-    h=h.replace(GRP_MARK,'<tr><td style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개를 한 덩어리로 평가">'+groupWord()+'</td>'+stdPickCell(rep,true)+
+    h=h.replace(GRP_MARK,'<tr><td style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개를 한 덩어리로 평가">'+groupCellHtml()+'</td>'+stdPickCell(rep,true)+
        '<td>'+(g0.price?won(g0.price):'-')+'</td><td>'+stdTimeOf(g0.stdIdx||0).toFixed(5)+'</td><td>1.000</td>'+
        '<td>'+(g0.individual||0).toFixed(3)+'</td>'+etcPickCell(rep,g0.etc)+
        '<td class="calc-c">'+(g0.calculated?won(g0.calculated):'-')+'</td>'+
@@ -4893,7 +4903,7 @@ function calcGeorae(){
   var hfParts=facGroups().map(function(g){
     var d=g.daegu,sl=facSlots(d),hf=facHead('사례',d);
     g.idx.forEach(function(i){var L=rowObj(i),f=landGaFactors(L),group=isGrpKey(i);
-      var first=group?'<td rowspan="2" style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개 공통">'+groupWord()+'</td>':isZoneKey(i)?zoneHeadCell(i,2):'<td rowspan="2" class="fgrp-c'+facGrpCls(i)+'"'+(facGrpOf(i)?' title="개별요인 묶음 '+esc(facGrpOf(i))+' — 2-1 탭 개별요인비교 표 일련번호 칸에서 바꿉니다"':'')+'>'+landNo(i)+(facGrpOf(i)?'<br><span class="fgrp-tag grp-'+grpKey(facGrpOf(i))+'">'+esc(facGrpOf(i))+'</span>':'')+'</td>';
+      var first=group?'<td rowspan="2" style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개 공통">'+groupCellHtml()+'</td>':isZoneKey(i)?zoneHeadCell(i,2):'<td rowspan="2" class="fgrp-c'+facGrpCls(i)+'"'+(facGrpOf(i)?' title="개별요인 묶음 '+esc(facGrpOf(i))+' — 2-1 탭 개별요인비교 표 일련번호 칸에서 바꿉니다"':'')+'>'+landNo(i)+(facGrpOf(i)?'<br><span class="fgrp-tag grp-'+grpKey(facGrpOf(i))+'">'+esc(facGrpOf(i))+'</span>':'')+'</td>';
       hf+='<tr'+grpTr(facGrpOf(i))+'>'+first+gaPickCell(i)+
         sl.map(function(k){return '<td class="jud-c"><input class="fac" value="'+esc(f[k])+'" oninput="'+(group?'setGroupFac(\'ga\','+k+',this.value)':rowRef(i)+'.gaf['+k+']=this.value;'+facGrpTail(i,'gaf'))+';calcGeorae();saveForm();"></td>';}).join('')+
         '<td class="calc-c fac">'+facProduct(f,d).toFixed(3)+'</td></tr>'+gaopRow(i,sl.length+2);});
@@ -4961,7 +4971,7 @@ function calcGeorae(){
   // 묶기 — 묶음 필지를 한 줄로: 개별요인·적용단가 한 세트, 면적은 묶은 면적(첫 묶음 필지 자리에)
   if(group&&!zm&&gvG){
     var Lg0=LANDS[rep]||{},a0=docRows.find(function(r){return r.key===rep;})||{};
-    hs=hs.replace(GRP_MARK,'<tr><td style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개를 한 덩어리로 평가">'+groupWord()+'</td><td>'+(gvG.unit?won(gvG.unit):'-')+'</td>'
+    hs=hs.replace(GRP_MARK,'<tr><td style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개를 한 덩어리로 평가">'+groupCellHtml()+'</td><td>'+(gvG.unit?won(gvG.unit):'-')+'</td>'
        +facCell(gvG.k,gvG.sajRaw,'ga_sajeong','1.000')+facCell(gvG.k,gvG.timeRaw,'ga_time','자동')+facCell(gvG.k,gvG.areaRaw,'ga_area','1.000')
        +'<td>'+(a0.individual||0).toFixed(3)+'</td>'
        +'<td class="calc-c">'+(a0.calculated?won(a0.calculated):'-')+'</td>'
