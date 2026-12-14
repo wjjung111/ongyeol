@@ -74,7 +74,7 @@ const labelsOf=page=>page.evaluate(()=>[...document.querySelectorAll('#mapBox .m
   assert.deepEqual(await chips(),['1','2','3x','A','#1','#2x','a']);
   assert.ok(await page.evaluate(()=>LANDS[2].mapOff===true&&TRADES[1].mapOff===true&&!LANDS[0].mapOff));
 
-  if(process.env.SHOT){await (await page.$('#mapItemPanel')).screenshot({path:process.env.SHOT});}   // 화면 모양 확인용
+  if(process.env.SHOT){await (await page.$('#mapItemPanel')).screenshot({path:process.env.SHOT});const hb=await page.evaluateHandle(()=>[...document.querySelectorAll('#mapBox .mkr .lab')].find(e=>(e.querySelector('b')||e).innerText.trim()==='본건 1'));await hb.hover();const bb=await hb.boundingBox();await page.screenshot({path:process.env.SHOT.replace('.png','_x.png'),clip:{x:bb.x-60,y:bb.y-40,width:200,height:120}});}   // 화면 모양 확인용
   // ③ 저장한 내용에 꺼짐 표시가 들어간다
   const c=await page.evaluate(()=>{doSave();const o=JSON.parse(localStorage.getItem(FORM_STORAGE));return [(JSON.stringify(o).match(/"mapOff":true/g)||[]).length===2];});
   assert.ok(c[0],'건과 함께 저장');
@@ -92,6 +92,16 @@ const labelsOf=page=>page.evaluate(()=>[...document.querySelectorAll('#mapBox .m
   const e=await labelsOf(page);console.log('⑤ 모두 체크',e,await chips());
   assert.deepEqual(e,all);
   assert.deepEqual(await chips(),['1','2','3','A','#1','#2','a']);
+
+  // ⑥ 본건 이름표 ✕ — 누르면 그 본건만 꺼지고, 칩으로 다시 켠다
+  const nx=await page.evaluate(()=>[...document.querySelectorAll('#mapBox .mkr .lab .lx.lxp')].length);
+  assert.equal(nx,3,'본건 이름표마다 ✕');
+  await page.evaluate(()=>{const lab=[...document.querySelectorAll('#mapBox .mkr .lab')].find(e=>(e.querySelector('b')||e).innerText.trim()==='본건 2');lab.querySelector('.lx').click();});
+  const g=await labelsOf(page);console.log('⑥ 본건 2 ✕',g,await chips());
+  assert.deepEqual(g,all.filter(x=>x!=='본건 2'));
+  assert.deepEqual(await chips(),['1','2x','3','A','#1','#2','a']);
+  await page.evaluate(()=>document.querySelectorAll('#mapItemPanel .mitem')[1].click());
+  assert.deepEqual(await labelsOf(page),all);
 
   assert.deepEqual(errs,[],'페이지 오류: '+errs.join(' / '));
   console.log('PASS');

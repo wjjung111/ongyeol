@@ -7519,6 +7519,12 @@ function mapItemList(){
   APPRS.forEach(function(a,i){if(hid.a[i]||!hasV(a.loc))return;out.push({kind:'평가사례',o:a,label:String(docApprNo(i)||(i+1)),tip:a.loc,color:'#ea580c'});});
   return out;
 }
+// 본건 이름표 ✕(2026-12-14 사용자: 「본건 카드 우상단에 엑스 버튼, 다시 볼 수도 있게」) — 그 필지를 지도에서 끈다(칩으로 다시 켬).
+// 일단지처럼 이름표 하나가 여러 필지를 가리키면 그 필지들을 같이 끈다
+function mapSubjectOff(L){return function(){
+  var grp=ILDANJI&&(!isLandGroup()||grpIn(L));
+  LANDS.forEach(function(M){if(M===L||(grp&&!isSub(M)&&(!isLandGroup()||grpIn(M))))M.mapOff=true;});
+  saveForm();mapRestyle();};}
 function mapItemToggle(n){var it=mapItemList()[n];if(!it)return;it.o.mapOff=!it.o.mapOff;saveForm();mapRestyle();}
 // 한 분류를 통째로 — 하나라도 꺼져 있으면 모두 켜고, 다 켜져 있으면 모두 끈다
 function mapItemKind(kind){var l=mapItemList().filter(function(x){return x.kind===kind;}),anyOff=l.some(function(x){return x.o.mapOff;});
@@ -7526,7 +7532,7 @@ function mapItemKind(kind){var l=mapItemList().filter(function(x){return x.kind=
 function mapItemsAllOn(){mapItemList().forEach(function(x){x.o.mapOff=false;});}
 function renderMapItems(){
   var el=document.getElementById('mapItemPanel');if(!el)return;var l=mapItemList();
-  if(l.length<2){el.innerHTML='';el.style.display='none';return;}
+  if(l.length<2&&!l.some(function(x){return x.o.mapOff;})){el.innerHTML='';el.style.display='none';return;}
   el.style.display='';
   var h='<span class="mih" title="칩을 누르면 그 항목만 지도에서 감춥니다(값·말풍선 자리는 그대로). 분류 이름을 누르면 그 분류 전부 켜기/끄기">👁 하나씩 켜고 끄기</span>',prev='';
   l.forEach(function(x,n){
@@ -7574,6 +7580,7 @@ function mapItems(){
     var row=landDecided((gs.rows||[]).find(function(r){return r.key===i;}));   // 용도지역별로 나눈 묶음 필지는 줄이 없다(단가가 하나가 아님) · 가중평균이면 결정단가
     // 일단지면 「본건 1·2」로 나누지 않고 이름표 하나(labelGroup)가 필지 테두리 전부를 가리킨다
     if(loc)out.push({o:L,kind:'본건',label:((ILDANJI&&(!isLandGroup()||grpIn(L)))||landParcelCount()<2)?'본건':('본건 '+landParcelNo(i)),color:'#dc2626',loc:loc,region:region,pick:true,poly:true,off:!!L.mapOff,
+      closeTitle:'지도에서 이 본건 끄기 — 위 「하나씩 켜고 끄기」 칩으로 다시 켭니다',onCloseLabel:mapSubjectOff(L),
       labelGroup:(ILDANJI&&(!isLandGroup()||grpIn(L)))?'본건':'',
       info:mapInfo([mapUnit(row?row.apply:0,'적용단가'),mapDate(gijun,'기준시점')])});
   });

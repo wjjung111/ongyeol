@@ -34,7 +34,8 @@
        lines  : (선택) 말풍선 줄 목록 — 주면 이름표가 「label(굵게) + 줄마다 한 줄」 말풍선이 된다
        num    : (선택) true면 이름표를 핀 색으로 채운 동그라미 + 흰 글씨(번호 「1」「2」…)로 그린다
        labelHidden : (선택) true면 이름표·화살표를 그리지 않는다(필지·점은 그대로)
-       onCloseLabel : (선택) 말풍선 오른쪽 위 ✕를 누를 때 부를 함수(it) — 숨김 저장은 호출한 쪽이
+       onCloseLabel : (선택) 말풍선 오른쪽 위 ✕를 누를 때 부를 함수(it) — 숨김 저장은 호출한 쪽이. 한 줄 이름표면 마우스를 올릴 때만 ✕가 보인다
+       closeTitle : (선택) ✕에 마우스를 올렸을 때 설명(기본 「이 말풍선 끄기」)
        leaderLabel : (선택) 점 핀(필지 도형 없음)도 필지처럼 이름표를 끌어 옮기고 이름표 → 점 화살표를 긋는다
                      (옮긴 자리 = _xy.labOff, 두 번 누르면 제자리). 집건 사례·전례(2026-11-24). 안 주면 종전 점 핀
     M.restyle(items)             // 좌표는 그대로 두고 이름표만 새로 그린다(화면 위치 유지 — 말풍선 켜기/끄기·내용 변경용)
@@ -86,6 +87,11 @@ var CSS=[
 '.mkr.dl .dot{z-index:1;}',
 '.mkr .lab .lx{position:absolute;right:1px;top:0;padding:0 4px;font-size:.92em;font-weight:700;color:#94a3b8;cursor:pointer;}',
 '.mkr .lab .lx:hover{color:#dc2626;}',
+// 한 줄 이름표(본건 등)의 ✕(2026-12-14) — 오른쪽 위 모서리 밖 작은 동그라미, 마우스를 올릴 때만 보인다(캡처에 안 찍히게)
+'.mkr .lab .lt{font-weight:inherit;}',
+'.mkr .lab .lx.lxp{right:-9px;top:-9px;width:16px;height:16px;padding:0;border-radius:50%;background:#fff;border:1px solid #94a3b8;color:#475569;font-size:10px;line-height:14px;text-align:center;opacity:0;transition:opacity .12s;}',
+'.mkr .lab:hover .lx.lxp{opacity:1;}',
+'.mkr .lab .lx.lxp:hover{color:#fff;background:#dc2626;border-color:#dc2626;}',
 // 크기 조절 손잡이(2026-11-13) — 이름표 오른쪽 아래 모서리. 끌면 글자·말풍선이 같이 커지고 작아진다(it.xy.labScale에 저장)
 '.mkr .lab .lgrip{position:absolute;right:-6px;bottom:-6px;width:12px;height:12px;border-radius:2px;background:#2563eb;border:2px solid #fff;box-shadow:0 0 0 1px #2563eb;cursor:nwse-resize;opacity:0;transition:opacity .12s;}',
 '.mkr .lab:hover .lgrip,.mkr .lab.resizing .lgrip{opacity:1;}',
@@ -656,9 +662,9 @@ function create(opt){
   function labClass(it){return 'lab'+(it.lines?' bub':'')+(it.num?' num':'');}
   function labBorder(it){var sc=it.xy&&+it.xy.labScale;return (it.lines?'border-color:'+it.color+';':'')+(it.num?'background:'+it.color+';':'')+(sc&&sc!==1?'--ls:'+sc+';':'');}   // 말풍선 테두리 = 사례 색, --ls = 사용자가 정한 크기 배율
   function labInner(it){
-    if(!it.lines)return esc(it.label);
     var x='';
-    if(it.onCloseLabel){if(!it._lx)it._lx=++lxN;lxReg[it._lx]=it;x='<span class="lx" data-lx="'+it._lx+'" title="이 말풍선 끄기">✕</span>';}
+    if(it.onCloseLabel){if(!it._lx)it._lx=++lxN;lxReg[it._lx]=it;x='<span class="lx'+(it.lines?'':' lxp')+'" data-lx="'+it._lx+'" title="'+esc(it.closeTitle||'이 말풍선 끄기')+'">✕</span>';}
+    if(!it.lines)return x?'<b class="lt">'+esc(it.label)+'</b>'+x:esc(it.label);   // 한 줄 이름표도 ✕(onCloseLabel이 있을 때만)
     return x+'<b>'+esc(it.label)+'</b>'+it.lines.map(function(l){return '<span class="ln">'+esc(l)+'</span>';}).join('');
   }
   function onLx(e){
