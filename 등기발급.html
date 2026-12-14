@@ -79,6 +79,7 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-of
 .st-fail,.st-need{background:var(--warn-soft);color:var(--warn)}
 .st-cancel{background:var(--surface2);color:var(--ink3);text-decoration:line-through}
 .mini.stop{margin-left:8px;color:var(--warn);border-color:var(--warn)}
+.mini.again{margin-left:8px;color:var(--acc);border-color:var(--acc);font-weight:600}
 .job.cancelled{opacity:.6}
 /* 조회 결과: 받을 등기 고르기 */
 .lk{margin-top:8px;padding:10px 12px;border:1px solid var(--acc);border-radius:6px;background:var(--acc-soft)}
@@ -200,6 +201,8 @@ const DG = {
   cands(j){ const c = j && j.status === "선택대기" && j.fields && j.fields["후보"]; return Array.isArray(c) ? c.filter(x => x && /^\d{4}-\d{4}-\d{6}$/.test(x.pin || "")) : []; },
   // 「중단」 버튼을 보일 상태 — 대기·처리중만 (끝난 건은 중단할 게 없음)
   canCancel(st){ return st === "대기" || st === "처리중" || st === "선택대기"; },
+  // 「다시 요청」 버튼 — 돈이 안 나간 채 끝난 건(실패·중단)만, 한 번만 (확인필요는 결제됐을 수 있어 제외)
+  canRetry(j){ return !!(j && j.id && (j.status === "실패" || j.status === "취소") && !j.retried); },
   num(v){ const n = Number(v); return Number.isFinite(n) ? n.toLocaleString("ko-KR", {maximumFractionDigits: 4}) : String(v ?? ""); },
   // 추출값 → [라벨, 값] 목록 (표시용)
   summarize(f){
@@ -294,7 +297,8 @@ if (typeof module !== "undefined") module.exports = DG;
       const kv = DG.summarize(j.fields);
       const notes = (j.fields && j.fields["확인필요"]) || [];
       const stop = DG.canCancel(j.status) && j.id ? `<button type="button" class="mini stop" data-stop="${i}" title="이 요청을 건너뛰고 다음 건으로">중단</button>` : "";
-      return `<div class="job${j.status === "취소" ? " cancelled" : ""}"><span class="t">${esc(j.address)} ${esc(j.dong ? j.dong + "동" : "")} ${esc(j.ho ? j.ho + "호" : "")}</span><span class="chipst ${cls}">${lab}</span>${stop}
+      const again = canRetry && DG.canRetry(j) ? `<button type="button" class="mini again" data-again="${i}" title="같은 내용으로 다시 요청 (잔액 충전 뒤 등)">다시 요청</button>` : "";
+      return `<div class="job${j.status === "취소" ? " cancelled" : ""}"><span class="t">${esc(j.address)} ${esc(j.dong ? j.dong + "동" : "")} ${esc(j.ho ? j.ho + "호" : "")}</span><span class="chipst ${cls}">${lab}</span>${stop}${again}
         <div class="meta">${esc(j.rtype || "")} · ${esc(j.record_type || "")} · ${esc(j.created || "")}${j.memo ? " · " + esc(j.memo) : ""}</div>
         ${lookupHtml(j, i)}
         ${kv.length ? '<div class="kv">' + kv.map(([k, v]) => `<span class="k">${esc(k)}</span><span class="v">${esc(v)}</span>`).join("") + "</div>" : ""}
@@ -311,6 +315,7 @@ if (typeof module !== "undefined") module.exports = DG;
       btn.onclick = () => pickJob(j, btn);
     });
     box.querySelectorAll("[data-stop]").forEach(b => b.onclick = () => cancelJob(jobs[+b.dataset.stop], b));
+    box.querySelectorAll("[data-again]").forEach(b => b.onclick = () => retryJob(jobs[+b.dataset.again], b));
     box.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => {
       navigator.clipboard && navigator.clipboard.writeText(jobs[+b.dataset.copy].file).then(() => { b.textContent = "복사됨"; });
     });
@@ -333,12 +338,28 @@ if (typeof module !== "undefined") module.exports = DG;
     } finally { refresh(); }
   }
 
+  // 「다시 요청」: 실패·중단 건을 같은 내용으로 새 요청 (잔액 부족 → 충전 뒤 등)
+  async function retryJob(j, btn){
+    if (!j || !j.id) return;
+    const name = [j.address, j.dong && j.dong + "동", j.ho && j.ho + "호"].filter(Boolean).join(" ");
+    btn.disabled = true; btn.textContent = "요청 중…";
+    try {
+      await api({action: "retry", id: j.id}, {id: j.id});
+      setStatus("ok", "다시 요청함: " + name);
+    } catch(e) {
+      btn.disabled = false; btn.textContent = "다시 요청";
+      setStatus("err", "다시 요청 실패: " + (e.message === "OFFLINE" ? "PC 에이전트가 꺼져 있습니다" : e.message));
+    } finally { refresh(); }
+  }
+
+  let canRetry = false;    // PC 에이전트가 「다시 요청」을 아는 판인지 (list 응답 features)
   let canLookup = false;   // PC 에이전트가 '조회 먼저'를 아는 판인지 (list 응답 features)
   async function refresh(){
     try {
       const d = await api({action: "list"});
       renderAgent(DG.agentView(d.agent_last_seen, d.agent_state, Date.now()));
       canLookup = !remote() && Array.isArray(d.features) && d.features.includes("lookup");
+      canRetry = !remote() && Array.isArray(d.features) && d.features.includes("retry");
       renderJobs(d.jobs || []);
       const done = (d.jobs || []).filter(j => j.status === "완료").length;   // 새로 끝난 건이 생기면 왼쪽 목록도
       if (done !== refresh.done) { refresh.done = done; loadHist(); }
