@@ -275,6 +275,12 @@
   select.grp-sel option{background:#fff;color:#1e293b;font-weight:400;}
   select.fgrp-sel{margin-top:4px;width:54px;}
   .fgrp-tag{display:inline-block;margin-top:3px;min-width:22px;padding:1px 7px;border-radius:10px;background:var(--gc);color:#fff;font-size:13px;font-weight:800;}
+  /* 위치도 항목 하나씩 켜고 끄기 칩 */
+  .mitems{display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;margin:0 0 8px;font-size:12px;}
+  .mitems .mih{font-weight:700;color:var(--a-ink2);margin-right:2px;}
+  .mitems .mik{color:var(--a-ink2);font-weight:600;margin-left:8px;}
+  .mitem{display:inline-block;padding:1px 9px;border-radius:999px;border:1.5px solid var(--mc);background:var(--mc);color:#fff;font-weight:700;cursor:pointer;user-select:none;}
+  .mitem.off{background:#fff;color:var(--a-faint);border-style:dashed;border-color:#cbd5e1;text-decoration:line-through;font-weight:500;}
   /* 표 위 묶음 안내 */
   .grp-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 8px;font-size:12px;color:var(--a-ink2);}
   .grp-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:999px;background:var(--gt);border:2px solid var(--gc);color:var(--a-ink);font-weight:700;}
@@ -1141,6 +1147,8 @@
           <button class="btn gh sm" onclick="mapCheckKinds(true)">모두 체크</button>
           <button class="btn gh sm" onclick="mapCheckKinds(false)">모두 체크해제</button>
         </div>
+        <!-- 하나씩 켜고 끄기(2026-12-14) — 본건 필지·표준지·사례 칩을 누르면 그 항목만 지도에서 감춤(값·자리는 그대로, 건과 함께 저장) -->
+        <div id="mapItemPanel" class="mitems"></div>
         <!-- 말풍선 — 거래사례 위치도와 같은 방식: 「이름 / 동-지번 / 고른 칸」. 칸 선택은 이 브라우저에 기억, 끈 말풍선은 건과 함께 저장 -->
         <div class="mapTop">
           <div id="mapLabPanel" class="maplab"></div>
@@ -7499,7 +7507,37 @@ function mapAllBubbles(on){
   saveForm();mapRestyle();
 }
 function mapBubbleOn(kind,i){var o=(kind==='비교표준지'?STDS:kind==='거래사례'?TRADES:APPRS)[i];if(!o)return;o.labOff=false;saveForm();mapRestyle();}
+// ── 항목 하나씩 켜고 끄기(2026-12-14 사용자: 「본건이나 사례들도 각각 하나씩 껐다 켰다 — 본건 1~4번만 보고 싶을 때」) ──
+// 칩을 누르면 그 항목(o.mapOff)만 지도에서 감춘다. 좌표·말풍선 자리는 그대로, 건과 함께 저장. 분류 체크(범례)와는 따로 — 둘 중 하나라도 꺼져 있으면 안 보인다.
+function mapItemList(){
+  var out=[],hid={t:opHiddenList('t'),a:opHiddenList('a')};
+  LANDS.forEach(function(L,i){if(isSub(L))return;var loc=String(L.fullAddr||'').trim()||((L['소재지']||'')+' '+(L['지번']||'')).trim();
+    if(loc)out.push({kind:'본건',o:L,label:String(landParcelNo(i)),tip:loc,color:'#dc2626'});});
+  STDS.forEach(function(S,i){var loc=((S['소재지']||'')+' '+(S['지번']||'')).trim();
+    if(loc)out.push({kind:'비교표준지',o:S,label:String(STD_TAG[i]||(i+1)),tip:loc,color:'#2563eb'});});
+  TRADES.forEach(function(c,i){if(hid.t[i]||!hasV(c.loc))return;out.push({kind:'거래사례',o:c,label:'#'+docTradeNo(i),tip:c.loc,color:'#16a34a'});});
+  APPRS.forEach(function(a,i){if(hid.a[i]||!hasV(a.loc))return;out.push({kind:'평가사례',o:a,label:String(docApprNo(i)||(i+1)),tip:a.loc,color:'#ea580c'});});
+  return out;
+}
+function mapItemToggle(n){var it=mapItemList()[n];if(!it)return;it.o.mapOff=!it.o.mapOff;saveForm();mapRestyle();}
+// 한 분류를 통째로 — 하나라도 꺼져 있으면 모두 켜고, 다 켜져 있으면 모두 끈다
+function mapItemKind(kind){var l=mapItemList().filter(function(x){return x.kind===kind;}),anyOff=l.some(function(x){return x.o.mapOff;});
+  l.forEach(function(x){x.o.mapOff=!anyOff;});saveForm();mapRestyle();}
+function mapItemsAllOn(){mapItemList().forEach(function(x){x.o.mapOff=false;});}
+function renderMapItems(){
+  var el=document.getElementById('mapItemPanel');if(!el)return;var l=mapItemList();
+  if(l.length<2){el.innerHTML='';el.style.display='none';return;}
+  el.style.display='';
+  var h='<span class="mih" title="칩을 누르면 그 항목만 지도에서 감춥니다(값·말풍선 자리는 그대로). 분류 이름을 누르면 그 분류 전부 켜기/끄기">👁 하나씩 켜고 끄기</span>',prev='';
+  l.forEach(function(x,n){
+    if(x.kind!==prev){prev=x.kind;h+='<span class="mik" style="cursor:pointer" title="'+x.kind+' 전부 켜기/끄기" onclick="mapItemKind(\''+x.kind+'\')">'+x.kind+'</span>';}
+    h+='<span class="mitem'+(x.o.mapOff?' off':'')+'" style="--mc:'+x.color+'" title="'+esc(x.tip)+(x.o.mapOff?' — 꺼짐(눌러서 켜기)':' — 눌러서 끄기')+'" onclick="mapItemToggle('+n+')">'+esc(x.label)+'</span>';});
+  var nOff=l.filter(function(x){return x.o.mapOff;}).length;
+  if(nOff)h+='<span class="mik" style="color:#b91c1c">'+nOff+'곳 꺼짐</span>';
+  el.innerHTML=h;
+}
 function renderMapLab(){
+  renderMapItems();
   var el=document.getElementById('mapLabPanel');if(!el)return;
   var h='<div class="mlrow"><b>💬 말풍선</b><button class="btn gh sm" onclick="mapAllBubbles(true)">모두 켜기</button><button class="btn gh sm" onclick="mapAllBubbles(false)">모두 끄기</button>';
   var off=[];
@@ -7535,7 +7573,7 @@ function mapItems(){
     var loc=String(L.fullAddr||'').trim()||((L['소재지']||'')+' '+(L['지번']||'')).trim();
     var row=landDecided((gs.rows||[]).find(function(r){return r.key===i;}));   // 용도지역별로 나눈 묶음 필지는 줄이 없다(단가가 하나가 아님) · 가중평균이면 결정단가
     // 일단지면 「본건 1·2」로 나누지 않고 이름표 하나(labelGroup)가 필지 테두리 전부를 가리킨다
-    if(loc)out.push({o:L,kind:'본건',label:((ILDANJI&&(!isLandGroup()||grpIn(L)))||landParcelCount()<2)?'본건':('본건 '+landParcelNo(i)),color:'#dc2626',loc:loc,region:region,pick:true,poly:true,
+    if(loc)out.push({o:L,kind:'본건',label:((ILDANJI&&(!isLandGroup()||grpIn(L)))||landParcelCount()<2)?'본건':('본건 '+landParcelNo(i)),color:'#dc2626',loc:loc,region:region,pick:true,poly:true,off:!!L.mapOff,
       labelGroup:(ILDANJI&&(!isLandGroup()||grpIn(L)))?'본건':'',
       info:mapInfo([mapUnit(row?row.apply:0,'적용단가'),mapDate(gijun,'기준시점')])});
   });
@@ -7543,7 +7581,7 @@ function mapItems(){
     var loc=((S['소재지']||'')+' '+(S['지번']||'')).trim();
     // 본건이 비교표준지로 고른 것(공시지가기준법 표의 '표준지' 칸)은 본건·채택 사례처럼 안쪽을 옅게 칠한다
     var picked=evalKeys().some(function(k){return landStdOf(rowObj(k))===i;});
-    if(loc)out.push(Object.assign({o:S,kind:'비교표준지',label:'표준지 '+(STD_TAG[i]||(i+1)),color:'#2563eb',loc:loc,region:region,poly:true,
+    if(loc)out.push(Object.assign({o:S,kind:'비교표준지',label:'표준지 '+(STD_TAG[i]||(i+1)),color:'#2563eb',loc:loc,region:region,poly:true,off:!!S.mapOff,
       pick:picked,
       info:mapInfo([mapUnit(num(S['공시지가']),'공시지가'),mapDate(gongsiDay,'공시기준일')])},
       mapBubble('비교표준지',S,loc,{use:S['용도지역'],jimok:S['지목'],area:S['면적'],cond:S['이용상황'],road:S['도로교통'],shape:S['형상'],gongsi:S['공시지가'],gday:gongsiDay})));
@@ -7551,9 +7589,9 @@ function mapItems(){
   // 「외」 필지(rel)가 있으면 대표 지번 + 나머지 필지를 한 묶음으로 — 테두리는 필지마다, 이름표(말풍선)는 하나
   function pushCase(o,grp,base,label){
     var rel=relOf(o),g=rel.length?grp:'';
-    out.push(Object.assign({},base,{o:o,label:label,loc:stripOe(o.loc),labelGroup:g,boundaryLeader:!!g}));
+    out.push(Object.assign({},base,{o:o,label:label,loc:stripOe(o.loc),labelGroup:g,boundaryLeader:!!g,off:!!o.mapOff}));
     rel.forEach(function(p){
-      out.push(Object.assign({},base,{o:p,label:label,loc:relLoc(o.loc,p.jibun),labelGroup:g,boundaryLeader:true,info:mapInfo([base.info,'함께 '+(base.kind==='거래사례'?'거래':'평가')+' '+p.jibun])}));
+      out.push(Object.assign({},base,{o:p,label:label,loc:relLoc(o.loc,p.jibun),labelGroup:g,boundaryLeader:true,off:!!o.mapOff,info:mapInfo([base.info,'함께 '+(base.kind==='거래사례'?'거래':'평가')+' '+p.jibun])}));
     });
   }
   // 의견서 표시를 끈 사례는 위치도에도 안 찍는다. 이름표 번호는 의견서 번호(남은 사례끼리 차례로)와 같게.
@@ -7661,7 +7699,7 @@ function mapToggleKind(){
   mapView().status(off.length?('👁️ 지도 표시 : '+(on.length?on.join(' · '):'없음')+' (숨김 : '+off.join(' · ')+')')
                              :'👁️ 모두 표시 중입니다.');
 }
-function mapCheckKinds(on){mapKindBoxes().forEach(function(b){b.checked=!!on;});mapToggleKind();}
+function mapCheckKinds(on){mapKindBoxes().forEach(function(b){b.checked=!!on;});if(on){mapItemsAllOn();saveForm();mapRestyle();}mapToggleKind();}   // 「모두 체크」는 하나씩 끈 항목도 다시 켠다
 </script>
 <script src="arap_purpose_law.js"></script><!-- 의견서 목적 문장: 자산재평가면 외부감사법 문구 -->
 <script src="arap_tbl_border.js"></script><!-- 한글 표 테두리 통일(겉 0.4mm·본문 회색 #A6A6A6) -->

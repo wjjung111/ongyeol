@@ -308,6 +308,8 @@ function create(opt){
   var getKakaoKey=function(){return opt.kakaoKey||KAKAO_KEY;};
   var kz=null,ks=1,kguard=false,kdragOff=false,kzbox=null,kwheel=0,kpan=null;   // 카카오 세밀 확대: 줌값·CSS 배율·내부 변경 표시·끌기 잠금
   var hidden={};   // 분류(kind) → true면 지도에서 감춘다. 항목·좌표는 그대로 두고 그리기만 건너뛴다.
+  // 항목 하나만 감추기(2026-12-14 사용자: 「본건 1~4번만 보고 싶을 때」) — 목록 항목에 off:true를 주면 그 항목만 건너뛴다(분류 체크와 따로)
+  function isHid(it){return !!(it&&(hidden[it.kind]||it.off));}
 
   function status(msg,err){
     var e=el(opt.status);if(!e)return;
@@ -930,7 +932,7 @@ function create(opt){
     }
     var n=0,dn=0,groups=Object.create(null);
     items.forEach(function(it){
-      if(!it.labelGroup||!it.xy||hidden[it.kind])return;
+      if(!it.labelGroup||!it.xy||isHid(it))return;
       var g=groups[it.labelGroup]||(groups[it.labelGroup]={leader:it,features:[]});
       if(it.xy.geom){g.features.push(it.xy.geom);if(!g.leader.xy.geom)g.leader=it;}
     });
@@ -938,7 +940,7 @@ function create(opt){
       if(!it.xy)return;
       var myN=it.xy.geom?n++:0;   // 번호는 숨김과 상관없이(Leaflet과 같은 방향)
       var myD=(!it.xy.geom&&it.leaderLabel)?dn++:0;   // 화살표 이름표 점 핀 방향 번호(같은 규칙)
-      if(hidden[it.kind])return;
+      if(isHid(it))return;
       var geos=null;
       if(it.xy.geom){
         geos=[it.xy.geom];
@@ -1014,7 +1016,7 @@ function create(opt){
     labeled=[];
     var pts=[],bnd=null,n=0,dn=0,groups=Object.create(null);
     items.forEach(function(it){
-      if(!it.labelGroup||!it.xy||hidden[it.kind])return;
+      if(!it.labelGroup||!it.xy||isHid(it))return;
       var g=groups[it.labelGroup]||(groups[it.labelGroup]={leader:it,features:[]});
       if(it.xy.geom){g.features.push(it.xy.geom);if(!g.leader.xy.geom)g.leader=it;}
     });
@@ -1026,7 +1028,7 @@ function create(opt){
       // 이름표 방향 번호는 숨김과 상관없이 매긴다 — 체크를 껐다 켤 때마다 이름표가 딴 쪽으로 튀지 않게
       var myN=it.xy.geom?n++:0;
       var myD=(!it.xy.geom&&it.leaderLabel)?dn++:0;   // 화살표 이름표 점 핀 방향 번호(같은 규칙)
-      if(hidden[it.kind])return;
+      if(isHid(it))return;
       var ll=[it.xy.y,it.xy.x],icon,myPoly=null;
       if(it.xy.geom){
         // 채우기는 **선정된 것(본건·채택 사례)에만**. 나머지는 테두리만 — 필지가 겹칠 때 색이 쌓여
@@ -1120,8 +1122,8 @@ function create(opt){
       }));
     }).then(function(){
       draw();onSave();
-      var ok=items.filter(function(i){return i.xy&&!hidden[i.kind];}).length;
-      var hid=items.filter(function(i){return i.xy&&hidden[i.kind];}).length;
+      var ok=items.filter(function(i){return i.xy&&!isHid(i);}).length;
+      var hid=items.filter(function(i){return i.xy&&isHid(i);}).length;
       var want=items.filter(function(i){return i.poly&&i.xy;}).length;
       var far=[];items.forEach(function(i){if(i.xy&&i.xy.far&&far.indexOf(i.label)<0)far.push(i.label);});
       var got=items.filter(function(i){return i.xy&&i.xy.geom;}).length;
