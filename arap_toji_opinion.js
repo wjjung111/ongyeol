@@ -994,7 +994,9 @@ function factorCols(tbl,daegu,first){
       var x=cs(tc),c=Number(x.a.getAttribute('colAddr')),n=Number(x.sp.getAttribute('colSpan'))||1;
       var inside=drop.filter(function(d){return d>=c&&d<c+n;}).length,nc0=c-before(c);
       if(inside===n){
-        if(ri<2){tc.remove();return;}
+        // 값 줄(둘째 필지부터는 ri 3, 5 …)의 빠지는 칸은 지운다. 옆 칸이 한 열짜리면 가져올 열이 없어 colSpan 0 칸이 생기고 한글이 PDF 변환에서 멈춘다(2026-12-14 이화동 2필지 농경지대)
+        var nx=tc.nextElementSibling,nxSpan=nx&&nx.localName==='tc'?(Number(cs(nx).sp.getAttribute('colSpan'))||1):0;
+        if(ri<2||nxSpan<2){tc.remove();return;}
         steal++;inside=0;   // 의견 줄의 「의견」 머리칸이 빠지는 열에 있으면 칸은 두고 옆 칸에서 한 열을 가져온다
       }else if(steal){nc0+=steal;inside+=steal;steal=0;}
       x.a.setAttribute('colAddr',String(nc0));n-=inside;x.sp.setAttribute('colSpan',String(n));
