@@ -1,6 +1,6 @@
 /* arap_toji_xlsx.js — 토지건물 앱 → 엑셀(.xlsx) 내려받기 (2026-12-08)
- * 시트 5개: 1.개요·토지평가(개요·본건 토지·공시지가기준법·거래사례비교법) / 2.건물평가 / 3.시산가액(토지·건물·파트너 비교·기준시가 참고)
- *          4.청구서 / 5.위치도(지금 찍어 둔 캡처, 없으면 그 자리에서 「이 탭」 캡처)
+ * 시트 4개: 1.개요·토지평가(개요·본건 토지·공시지가기준법·거래사례비교법) / 2.건물평가 / 3.시산가액(토지·건물·파트너 비교·기준시가 참고)
+ *          4.청구서 (위치도는 12/14 뺌 — 위치도는 6. 위치도 한글로)
  * 값은 앱이 계산한 결과(GONGSI_RESULT·GEORAE_RESULT·BLD_RESULT …)에서 가져오되, 칸마다 같은 계산을 엑셀 수식으로 다시 건다
  * (수식 결과 = 앱 값, 캐시값도 같이 넣음). 평가사가 직접 고친 값(결정단가·보정치 등)은 수식 대신 그 값 + 메모.
  * 시점수정치는 월별 지가변동률을 곱하는 수식 자체가 산출내역(=ROUND((1+0.123/100)*(1+0.2/100*15/30),5)), 옆 칸에 글로도.
@@ -19,7 +19,7 @@ var TH={
   gray:{t:'FF404040',bg:'FFF2F2F2'}
 };
 var NF={won:'#,##0',area:'#,##0.00',f3:'0.000',f5:'0.00000',f2:'0.00',pct:'0.00%',int:'0',date:'yyyy.mm.dd'};
-var SH={s1:'1.개요·토지평가',s2:'2.건물평가',s3:'3.시산가액',s4:'4.청구서',s5:'5.위치도'};
+var SH={s1:'1.개요·토지평가',s2:'2.건물평가',s3:'3.시산가액',s4:'4.청구서'};
 
 // ── 작은 도구 ──
 function N(v){return typeof num==='function'?num(v):(parseFloat(String(v==null?'':v).replace(/[^\d.\-]/g,''))||0);}
@@ -112,21 +112,6 @@ async function timeDetail(regLabel,use,fromStr,toStr){
   }catch(e){console.warn('시점수정 산출내역',e);return null;}
 }
 
-// ── 위치도 캡처: 찍어 둔 게 있으면 그대로, 없으면 지금 배치 그대로 한 장(「이 탭」 공유) ──
-async function mapShots(){
-  var Sx=typeof mapShotStore==='function'?mapShotStore():{};
-  if(Sx.wide||Sx.detail||Sx.xlsx)return Sx;
-  if(!g.ArapMapShot||typeof showTab!=='function')return Sx;
-  var back=g.CUR_TAB;
-  try{
-    showTab('jido');
-    if(typeof mapFrameSet==='function')mapFrameSet(true);
-    // 클릭 바로 다음이어야 화면 공유 창이 뜬다(사용자 동작 조건) — 지도는 공유 창을 고르는 사이에 그려진다
-    Sx.xlsx=await g.ArapMapShot.capture(document.getElementById('mapFrame'));
-  }catch(e){console.warn('위치도 캡처',e);Sx._err=(e&&e.name==='NotAllowedError')?'캡처 취소':(e&&e.message||String(e));}
-  finally{try{if(typeof mapFrameSet==='function')mapFrameSet(false);if(back&&back!=='jido')showTab(back);}catch(e){}}
-  return Sx;
-}
 
 // ═════════════════ 시트 1 — 개요 · 본건 토지 · 공시지가기준법 · 거래사례비교법 ═════════════════
 async function sheet1(wb,ctx){
@@ -577,22 +562,6 @@ function sheet4(wb,ctx){
   r=note(ws,r+1,'평가수수료 = 보수 구간표로 계산(감정평가액 셀이 바뀌면 따라 바뀜) → 할증 배수 → 천원 미만 절사 · 합계 = (평가수수료 + 실비) 천원 미만 절사');
 }
 
-// ═════════════════ 시트 5 — 위치도 ═════════════════
-function sheet5(wb,ctx,shots){
-  var ws=wb.addWorksheet(SH.s5,{properties:{tabColor:{argb:'FF404040'}}});
-  setup(ws,{1:2});
-  var r=bigTitle(ws,1,'위치도',(typeof mapDocAddr==='function'?mapDocAddr():''));
-  var list=[['광역위치도',shots.wide],['상세위치도',shots.detail],['위치도',shots.xlsx]].filter(function(x){return x[1]&&x[1].dataUrl;});
-  if(!list.length){note(ws,r,'위치도 캡처가 없습니다'+(shots._err?' ('+shots._err+')':'')+' — 5. 위치도 탭에서 지도를 맞춘 뒤 엑셀을 다시 받으면 지금 배치 그대로 찍어 넣습니다.');return;}
-  var colPx=12*7+5,x0=1;   // 열 너비 12 ≈ 89px
-  list.forEach(function(it,k){
-    var w=560,h=Math.round(w*it[1].h/it[1].w);
-    var c0=1+k*7;   // 나란히(7열 간격 ≈ 620px)
-    var cell=ws.getCell(r,c0+1);cell.value=it[0];cell.font={name:FONT,size:11,bold:true};
-    var id=wb.addImage({base64:it[1].dataUrl,extension:'png'});
-    ws.addImage(id,{tl:{col:c0,row:r},ext:{width:w,height:h},editAs:'oneCell'});});
-}
-
 // ═════════════════ 내려받기 ═════════════════
 var BUSY=false;
 async function download(btn){
@@ -601,10 +570,6 @@ async function download(btn){
   var msg=function(t,err){if(st){st.className='status'+(err?' err':'');st.textContent=t;}};
   if(btn)btn.disabled=true;
   try{
-    // 화면 공유 창은 클릭 바로 뒤에만 뜰 수 있어서 위치도 캡처를 맨 먼저
-    var noShot=!(typeof mapShotStore==='function'&&(function(s){return s.wide||s.detail||s.xlsx;})(mapShotStore()));
-    if(noShot)msg('📸 위치도 — 크롬 창에서 「이 탭」을 고르고 [공유]를 누르세요 (취소하면 위치도 없이 받습니다)');
-    var shots=await mapShots();
     msg('⏳ 엑셀 만드는 중… (시점수정 산출내역 정리)');
     if(!g.ExcelJS)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
     try{calcGongsi();}catch(e){console.warn(e);}
@@ -616,12 +581,11 @@ async function download(btn){
     sheet2(wb,ctx);
     sheet3(wb,ctx);
     sheet4(wb,ctx);
-    sheet5(wb,ctx,shots);
     var buf=await wb.xlsx.writeBuffer();
     var name=(cgVal('ov_caseNo')||'토지건물')+'_'+(cgVal('ov_client')||'의뢰인')+'_산출내역.xlsx';
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
     a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);
-    msg('✅ 엑셀을 받았습니다 — '+name+((shots.wide||shots.detail||shots.xlsx)?'':' (위치도 없음'+(shots._err?': '+shots._err:'')+')'));
+    msg('✅ 엑셀을 받았습니다 — '+name);
     return buf;
   }catch(e){console.error('엑셀 내보내기',e);msg('⚠ 엑셀 만들기 실패: '+(e&&e.message||e),true);throw e;}
   finally{BUSY=false;if(btn)btn.disabled=false;}

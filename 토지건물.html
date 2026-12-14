@@ -1397,7 +1397,7 @@
         <div class="status" id="op_status" role="status"></div>
         <div class="row" style="margin-bottom:7px"><button class="btn gh" id="btnMyeongse">📄 4. 명세표 (.xlsx)</button></div>
         <div class="row"><button class="btn gh" id="btnYohang">📄 5. 요항표 (.hwpx)</button></div>
-        <div class="row" style="margin-top:7px"><button class="btn gh" id="btnXlsx" onclick="ArapTojiXlsx.download(this)" title="개요·토지평가 / 건물평가 / 시산가액 / 청구서 / 위치도 5개 시트 — 수식이 걸린 엑셀. 위치도는 찍어 둔 캡처, 없으면 지금 배치 그대로 「이 탭」 캡처">📊 산출내역 엑셀 (.xlsx)</button></div>
+        <div class="row" style="margin-top:7px"><button class="btn gh" id="btnXlsx" onclick="ArapTojiXlsx.download(this)" title="개요·토지평가 / 건물평가 / 시산가액 / 청구서 4개 시트 — 수식이 걸린 엑셀">📊 산출내역 엑셀 (.xlsx)</button></div>
         <div class="status" id="xlsx_status" role="status"></div>
         <input type="hidden" id="doc_yohang">
         <div class="row" style="margin-top:12px;padding-top:10px;border-top:1px dashed #e2e5ea"><button class="btn" id="btnAllDocs" onclick="downloadAllDocs()">📦 1~5 일괄 받기</button></div>
@@ -7652,7 +7652,7 @@ function mapCheckKinds(on){mapKindBoxes().forEach(function(b){b.checked=!!on;});
 <script src="arap_building_cost.js"></script>
 <script src="arap_toji_documents.js"></script>
 <script src="arap_mapshot.js"></script>
-<script src="arap_toji_xlsx.js"></script><!-- 산출내역 엑셀 5개 시트(수식) — 7번 탭 「📊 산출내역 엑셀」 --><!-- 위치도 화면 캡처 → 6. 위치도 한글(광역·상세) -->
+<script src="arap_toji_xlsx.js"></script><!-- 산출내역 엑셀 4개 시트(수식) — 7번 탭 「📊 산출내역 엑셀」 --><!-- 위치도 화면 캡처 → 6. 위치도 한글(광역·상세) -->
 <script src="arap_toji_upload.js"></script>
 <script src="arap_fac_std.js"></script><!-- 지대별 개별요인 비교항목 참고표(별표 1~6) --><!-- 공부서류·접수 캡처 업로드 → 자동 인식 -->
 </body>

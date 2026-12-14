@@ -26,7 +26,7 @@ const CASE=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','toji_xlsx_
     await page.waitForFunction(()=>window.ArapTojiXlsx&&window.GONGSI_RESULT&&window.GONGSI_RESULT.total>0);
     await page.waitForTimeout(800);
     const app=await page.evaluate(()=>({gs:GONGSI_RESULT.total,ga:GEORAE_RESULT.total,land:LAND_FINAL,bld:BLD_RESULT.total,fee:cgFee()}));
-    // 위치도 캡처가 있으면 그 그림이 5번 시트에(화면 공유는 헤드리스에서 못 하므로 찍어 둔 것처럼 넣는다) + 아래 검은 줄 자르기
+    // 위치도 캡처가 있어도 엑셀엔 안 들어간다(12/14 위치도 시트 뺌) + 아래 검은 줄 자르기
     const trim=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=200;c.height=224;const x=c.getContext('2d');
       x.fillStyle='#dbeafe';x.fillRect(0,0,200,224);x.fillStyle='#000';x.fillRect(20,20,60,30);x.fillRect(0,222,200,2);
       const t=ArapMapShot.trimBlack(x,200,224);mapShotStore().wide={dataUrl:c.toDataURL('image/png'),w:200,h:224,at:Date.now()};return t;});
@@ -36,7 +36,7 @@ const CASE=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','toji_xlsx_
     const file=process.env.OUT||path.join(require('os').tmpdir(),'toji_xlsx_test.xlsx');await dl.saveAs(file);
     assert.match(dl.suggestedFilename(),/^TEST-XLSX-01_홍길동_산출내역\.xlsx$/);
     const ExcelJS=require('exceljs');const wb=new ExcelJS.Workbook();await wb.xlsx.readFile(file);
-    assert.deepEqual(wb.worksheets.map(w=>w.name),['1.개요·토지평가','2.건물평가','3.시산가액','4.청구서','5.위치도']);
+    assert.deepEqual(wb.worksheets.map(w=>w.name),['1.개요·토지평가','2.건물평가','3.시산가액','4.청구서']);
     const find=(ws,label)=>{let hit=null;ws.eachRow(r=>r.eachCell(c=>{if(String(c.value&&c.value.richText?c.value.richText.map(t=>t.text).join(''):c.value)===label)hit=c;}));return hit;};
     const s1=wb.getWorksheet('1.개요·토지평가'),s2=wb.getWorksheet('2.건물평가'),s3=wb.getWorksheet('3.시산가액'),s4=wb.getWorksheet('4.청구서');
     wb.worksheets.forEach(ws=>assert.equal(ws.views[0].showGridLines,false,ws.name+' 눈금선 끔'));
@@ -54,7 +54,7 @@ const CASE=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','toji_xlsx_
     const fin=sumRow(s3,'감정평가액');assert.equal(fin.getCell(4).value.result,app.land+app.bld,'감정평가액');
     const due=sumRow(s4,'정산청구액');assert.equal(due.getCell(3).value.result,app.fee.정산청구액,'정산청구액');
     const fc=sumRow(s4,'평가수수료');assert.equal(fc.getCell(3).value.result,app.fee.평가수수료,'평가수수료');
-    assert.equal(wb.getWorksheet('5.위치도').getImages().length,1,'위치도 그림');
+    wb.worksheets.forEach(ws=>assert.equal(ws.getImages().length,0,ws.name+' 그림 없음'));
     // 글꼴: 맑은 고딕 10
     let bad=0;s1.eachRow(r=>r.eachCell(c=>{if(c.value!=null&&c.font&&c.font.name!=='맑은 고딕')bad++;}));assert.equal(bad,0,'글꼴');
     assert.deepEqual(errors,[]);
