@@ -7470,11 +7470,13 @@ function mapInfo(parts){return parts.filter(function(s){return hasV(s);}).join('
 // 칸 선택 = localStorage 'arap-toji-maplab'(평가사 취향 — 건마다 다르지 않음), 끈 말풍선 = 각 항목의 labOff(건과 함께 저장).
 var MAPLAB_KEY='arap-toji-maplab';
 var MAPLAB_FIELDS={
+  // 본건(2026-12-14 사용자: 「본건도 말풍선 항목 넣었다 뺐다」) — 기본은 아무 칸도 안 고름 = 종전처럼 이름표만. 한 칸이라도 고르면 말풍선
+  '본건':[['지번','jb'],['용도지역','use'],['지목','jimok'],['면적','area'],['이용상황','cond'],['도로교통','road'],['형상','shape'],['지세','slope'],['개별공시지가','gongsi'],['적용단가','unit']],
   '비교표준지':[['용도지역','use'],['지목','jimok'],['면적','area'],['이용상황','cond'],['도로교통','road'],['형상','shape'],['공시지가','gongsi'],['공시기준일','gday']],
   '거래사례':[['용도지역','use'],['지목','jimok'],['도로교통','road'],['토지면적','landA'],['거래금액','total'],['거래시점','date'],['토지단가','landUnit']],
   '평가사례':[['평가목적','purp'],['용도지역','use'],['지목','jimok'],['이용상황','cond'],['도로교통','road'],['기준시점','base'],['사례단가','unit']]
 };
-var MAPLAB_DEFAULT={'비교표준지':['use','cond','gongsi'],'거래사례':['use','jimok','date','landUnit'],'평가사례':['purp','base','unit']};
+var MAPLAB_DEFAULT={'본건':[],'비교표준지':['use','cond','gongsi'],'거래사례':['use','jimok','date','landUnit'],'평가사례':['purp','base','unit']};
 function mapLabSel(kind){
   var o=null;try{o=JSON.parse(localStorage.getItem(MAPLAB_KEY)||'null');}catch(e){}
   return (o&&Array.isArray(o[kind]))?o[kind]:MAPLAB_DEFAULT[kind];
@@ -7499,7 +7501,15 @@ function mapLabVal(key,v){
 function mapBubble(kind,o,loc,vals){
   var n=relOf(o).length,lines=[mapDongJibun(n?(stripOe(loc)+' 외 '+n+'필지'):loc)];
   MAPLAB_FIELDS[kind].forEach(function(f){if(mapLabSel(kind).indexOf(f[1])>=0){var t=mapLabVal(f[1],vals[f[1]]);if(t)lines.push(t);}});
-  return {lines:lines,labelHidden:!!o.labOff,onCloseLabel:function(){o.labOff=true;saveForm();mapRestyle();}};
+  // ✕ = 그 항목을 지도에서 끈다(2026-12-14 사용자: 「사례 말풍선도 ✕ 누르면 지도에서 꺼지게, 평가선례도」 — 본건 ✕와 같게). 다시 켜기는 「하나씩 켜고 끄기」 칩.
+  // 말풍선만 끄기(핀은 남김, labOff)는 「모두 끄기」 버튼과 「끈 말풍선」 줄로
+  return {lines:lines,labelHidden:!!o.labOff,closeTitle:'지도에서 끄기 — 위 「하나씩 켜고 끄기」 칩으로 다시 켭니다',onCloseLabel:function(){o.mapOff=true;saveForm();mapRestyle();}};
+}
+// 본건 말풍선 줄 — 고른 칸만(없으면 빈 배열 = 이름표만)
+function mapSubjectLines(L,loc,row){
+  var v={jb:mapDongJibun(loc),use:L['용도지역'],jimok:L['지목'],area:L['면적'],cond:L['이용상황'],road:L['도로교통'],shape:L['형상'],slope:L['지세'],gongsi:L['공시지가'],unit:row?row.apply:0},sel=mapLabSel('본건'),lines=[];
+  MAPLAB_FIELDS['본건'].forEach(function(f){if(sel.indexOf(f[1])>=0){var t=mapLabVal(f[1],v[f[1]]);if(t)lines.push(t);}});
+  return lines;
 }
 function mapRestyle(){if(MAPV){MAPV.restyle(mapItems());renderMapLab();}}
 function mapAllBubbles(on){
@@ -7579,7 +7589,8 @@ function mapItems(){
     var loc=String(L.fullAddr||'').trim()||((L['소재지']||'')+' '+(L['지번']||'')).trim();
     var row=landDecided((gs.rows||[]).find(function(r){return r.key===i;}));   // 용도지역별로 나눈 묶음 필지는 줄이 없다(단가가 하나가 아님) · 가중평균이면 결정단가
     // 일단지면 「본건 1·2」로 나누지 않고 이름표 하나(labelGroup)가 필지 테두리 전부를 가리킨다
-    if(loc)out.push({o:L,kind:'본건',label:((ILDANJI&&(!isLandGroup()||grpIn(L)))||landParcelCount()<2)?'본건':('본건 '+landParcelNo(i)),color:'#dc2626',loc:loc,region:region,pick:true,poly:true,off:!!L.mapOff,
+    var sl=loc?mapSubjectLines(L,loc,row):[];
+    if(loc)out.push({o:L,lines:sl.length?sl:undefined,kind:'본건',label:((ILDANJI&&(!isLandGroup()||grpIn(L)))||landParcelCount()<2)?'본건':('본건 '+landParcelNo(i)),color:'#dc2626',loc:loc,region:region,pick:true,poly:true,off:!!L.mapOff,
       closeTitle:'지도에서 이 본건 끄기 — 위 「하나씩 켜고 끄기」 칩으로 다시 켭니다',onCloseLabel:mapSubjectOff(L),
       labelGroup:(ILDANJI&&(!isLandGroup()||grpIn(L)))?'본건':'',
       info:mapInfo([mapUnit(row?row.apply:0,'적용단가'),mapDate(gijun,'기준시점')])});

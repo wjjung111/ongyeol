@@ -88,15 +88,16 @@ function fakeData(pnu){
   assert.equal(bubs.length,3,'표준지·거래·평가 3개');
   assert.ok(bubs.some(l=>l[0].startsWith('거래')&&l.includes('9,599,393 원/㎡')&&l.includes('2025.03.30')),'거래 말풍선');
   assert.ok(bubs.some(l=>l[0].startsWith('표준지')&&l.includes('3,500,000 원/㎡')),'표준지 말풍선');
-  // 칸 끄기 → 내용에서 빠짐, ✕ → 그 말풍선만 꺼지고 「끈 말풍선」에서 다시 켬
+  // 칸 끄기 → 내용에서 빠짐, ✕ → 그 사례가 지도에서 꺼지고 칩으로 다시 켬
   await page.locator('#mapLabPanel .mlrow',{hasText:'거래사례'}).locator('label',{hasText:'거래시점'}).locator('input').uncheck();
   await page.waitForTimeout(200);
   assert.ok(!(await page.$$eval('#mapBox .lab.bub',a=>a.map(x=>x.textContent).join('|'))).includes('2025.03.30'),'거래시점 칸 끔');
   await page.evaluate(()=>{const lx=[...document.querySelectorAll('#mapBox .lab.bub')].find(x=>x.textContent.startsWith('✕거래')||/거래/.test(x.querySelector('b').textContent)).querySelector('.lx');lx.click();});
   await page.waitForTimeout(200);
   assert.equal(await page.$$eval('#mapBox .lab.bub',a=>a.length),2,'✕로 하나 끔');
-  assert.equal(await page.evaluate(()=>TRADES[0].labOff),true);
-  await page.click('#mapLabPanel .mloff');await page.waitForTimeout(200);
+  // ✕ = 지도에서 끄기(2026-12-14) — 핀도 같이 사라지고 「하나씩 켜고 끄기」 칩으로 다시 켠다
+  assert.equal(await page.evaluate(()=>TRADES[0].mapOff),true);assert.ok(!(await page.evaluate(()=>TRADES[0].labOff)));
+  await page.click('#mapItemPanel .mitem.off');await page.waitForTimeout(200);
   assert.equal(await page.$$eval('#mapBox .lab.bub',a=>a.length),3,'다시 켬');
   await page.click('#mapLabPanel button:has-text("모두 끄기")');await page.waitForTimeout(200);
   assert.equal(await page.$$eval('#mapBox .lab.bub',a=>a.length),0);
@@ -115,7 +116,7 @@ function fakeData(pnu){
 
   const spot=await page.evaluate(()=>{
     const ps=[...document.querySelectorAll('#mapBox path.leaflet-interactive')];
-    const p=ps.find(p=>Number(p.getAttribute('fill-opacity'))===0),r=p.getBoundingClientRect();
+    const p=ps.find(p=>Number(p.getAttribute('fill-opacity'))===0);p.scrollIntoView({block:'center'});const r=p.getBoundingClientRect();   // 위 칸이 늘어 지도가 화면 아래로 밀려도 누를 수 있게
     try{mapView().leaflet().closePopup();}catch(e){}
     return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)};
   });

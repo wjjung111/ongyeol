@@ -103,6 +103,31 @@ const labelsOf=page=>page.evaluate(()=>[...document.querySelectorAll('#mapBox .m
   await page.evaluate(()=>document.querySelectorAll('#mapItemPanel .mitem')[1].click());
   assert.deepEqual(await labelsOf(page),all);
 
+  // ⑦ 사례·평가사례·표준지 말풍선 ✕ — 지도에서 꺼지고 칩으로 다시 켠다
+  for(const nm of ['거래 #2','평가 a']){
+    await page.evaluate(nm=>{const lab=[...document.querySelectorAll('#mapBox .mkr .lab')].find(e=>(e.querySelector('b')||e).innerText.trim()===nm);lab.querySelector('.lx').click();},nm);}
+  const h7=await labelsOf(page);console.log('⑦ 사례 ✕',h7,await chips());
+  assert.deepEqual(h7,all.filter(x=>x!=='거래 #2'&&x!=='평가 a'));
+  assert.deepEqual(await chips(),['1','2','3','A','#1','#2x','ax']);
+  assert.ok(await page.evaluate(()=>TRADES[1].mapOff&&APPRS[0].mapOff&&!TRADES[1].labOff));
+  await page.evaluate(()=>mapCheckKinds(true));
+  assert.deepEqual(await labelsOf(page),all);
+
+  // ⑧ 본건 말풍선 칸 — 기본은 이름표만, 칸을 고르면 말풍선(고른 칸 순서대로), 다 빼면 다시 이름표만
+  const sub=()=>page.evaluate(()=>[...document.querySelectorAll('#mapBox .mkr .lab')].filter(e=>/^본건/.test((e.querySelector('b')||e).innerText.trim())).map(e=>[e.classList.contains('bub'),[...e.querySelectorAll('.ln')].map(x=>x.textContent)]));
+  assert.ok((await sub()).every(x=>!x[0]),'기본은 이름표만');
+  const row=page.locator('#mapLabPanel .mlrow',{hasText:'본건'}).first();
+  await row.locator('label',{hasText:'지목'}).locator('input').check();
+  await row.locator('label',{hasText:'개별공시지가'}).locator('input').check();
+  await page.waitForTimeout(200);
+  const s8=await sub();console.log('⑧ 본건 말풍선',JSON.stringify(s8));
+  if(process.env.SHOT){await page.evaluate(()=>document.getElementById('mapLegend').scrollIntoView());await page.screenshot({path:process.env.SHOT.replace('.png','_b.png')});}
+  assert.ok(s8.length===3&&s8.every(x=>x[0]&&x[1].join('|')==='대|3,200,000 원/㎡'),'본건 말풍선 = 지목 · 개별공시지가');
+  await row.locator('label',{hasText:'지목'}).locator('input').uncheck();
+  await row.locator('label',{hasText:'개별공시지가'}).locator('input').uncheck();
+  await page.waitForTimeout(200);
+  assert.ok((await sub()).every(x=>!x[0]),'다 빼면 이름표만');
+
   assert.deepEqual(errs,[],'페이지 오류: '+errs.join(' / '));
   console.log('PASS');
   await browser.close();server.close();
