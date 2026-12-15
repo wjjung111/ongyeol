@@ -69,6 +69,9 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-of
 .agent.off .dot{background:var(--ink3)}
 .agent b{display:block}
 .agent .sub{font-size:12.5px;color:var(--ink2)}
+.cap{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cap img{height:44px;border:1px solid var(--line2);border-radius:6px;background:#fff}
+.cap input{width:9em;font-size:18px;letter-spacing:.1em;font-family:var(--mono);padding:8px 10px}
 /* 작업 */
 .job{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:10px}
 .job .t{font-weight:700;word-break:keep-all}
@@ -136,12 +139,14 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 40px;color:var(--ink3);font-
   <h2>받은 등기 <span class="status" id="histInfo"></span></h2>
   <input type="text" id="histFilter" placeholder="주소로 찾기" autocomplete="off">
   <ul id="histList"></ul>
-  <p class="hnote">누르면 PDF를 내려받습니다 (PC 에이전트가 켜져 있을 때).</p>
+  <p class="hnote" id="histNote">누르면 PDF를 내려받습니다 (PC 에이전트가 켜져 있을 때).</p>
 </aside>
 <main>
   <section class="card">
     <h2>PC 에이전트</h2>
-    <div class="agent off" id="agent"><span class="dot"></span><div><b id="agentTitle">확인 중…</b><span class="sub" id="agentSub"></span></div></div>
+    <div class="agent off" id="agent"><span class="dot"></span><div><b id="agentTitle">확인 중…</b><span class="sub" id="agentSub"></span>
+      <div class="cap" id="capBox" hidden><img id="capImg" alt="등기소 보안문자"><input type="text" id="capIn" inputmode="numeric" autocomplete="off" placeholder="보이는 숫자"><button type="button" class="btn primary" id="capGo">로그인</button><span class="status" id="capSt"></span></div>
+      <div class="cap" id="resumeBox" hidden><button type="button" class="btn primary" id="resumeGo">충전했어요, 이어서</button><span class="status" id="resumeSt"></span></div></div></div>
   </section>
 
   <section class="card">
@@ -177,19 +182,19 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 40px;color:var(--ink3);font-
 
   <section class="card">
     <details class="set" id="setBox">
-      <summary>고급: Apps Script 큐 (다른 기기에서 요청할 때만)</summary>
+      <summary>폰 창구 연결 (폰에서 요청할 때)</summary>
       <div class="grid" style="margin-top:10px">
         <label class="f wide"><span>작업 큐 주소 (Apps Script 웹앱 URL)</span><input type="text" id="setUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
         <label class="f"><span>페이지 키 (PAGE_KEY)</span><input type="password" id="setKey" autocomplete="off"></label>
       </div>
-      <p class="hint">비워 두면 이 PC의 에이전트(접수 창구 127.0.0.1:8790)로 바로 요청합니다 — 보통은 비워 두세요. 주소와 키는 이 브라우저에만 저장됩니다(공개 저장소 파일에는 넣지 않음).</p>
+      <p class="hint">PC에서는 비워 두세요(이 PC의 에이전트 127.0.0.1:8790으로 바로 요청). 폰에서는 「등기 폰창구」 웹앱 주소와 PAGE_KEY를 넣습니다 — PC가 만들어 준 연결 링크로 열면 저절로 채워집니다. 주소와 키는 이 브라우저에만 저장됩니다(공개 저장소 파일에는 넣지 않음).</p>
       <div class="row"><button type="button" class="btn primary" id="saveSet">저장</button><button type="button" class="btn del" id="clearSet">지우기</button><span class="status" id="setStatus"></span></div>
     </details>
   </section>
 </main>
 </div>
 
-<footer>개인 전용 도구. 실제 열람은 본인 PC의 에이전트가 본인 등기소 계정·선불 잔액으로 합니다. 등기소 로그인(보안문자)은 PC에서 사람이 하고, 에이전트가 켜져 있는 동안 세션을 유지합니다. PDF는 PC의 output 폴더에 저장됩니다.</footer>
+<footer>개인 전용 도구. 실제 열람은 본인 PC의 에이전트가 본인 등기소 계정·선불 잔액으로 합니다. 등기소 로그인 보안문자는 사람이 읽고 넣습니다(PC 크롬 또는 폰 화면). 에이전트가 켜져 있는 동안 세션을 유지합니다. PDF는 PC 다운로드 폴더에, 폰 창구를 쓰면 드라이브 「등기 폰창구」 폴더에도 저장됩니다.</footer>
 
 <script>
 // ── 순수 함수 (tests/deunggi_page.cjs 에서 검증) ─────────────────────────
@@ -224,9 +229,10 @@ const DG = {
     const t = lastSeen ? Date.parse(lastSeen.replace(" ", "T") + "+09:00") : NaN;
     const ago = Number.isFinite(t) ? Math.max(0, Math.round((now - t) / 1000)) : null;
     if (ago == null) return {cls: "off", title: "PC 에이전트 기록 없음", sub: "PC에서 3_에이전트.bat 을 실행하세요."};
-    if (ago > 180) return {cls: "off", title: "PC 에이전트 꺼짐", sub: `마지막 동작 ${lastSeen}. PC에서 3_에이전트.bat 을 실행하세요.`};
+    if (ago > 180) return {cls: "off", title: "PC 에이전트 꺼짐", sub: `마지막 동작 ${lastSeen}. PC가 켜져 있는지 보세요(윈도우에 로그인하면 에이전트가 저절로 켜집니다). 꺼져 있는 동안 넣은 요청은 켜지면 처리합니다.`};
     const s = (state && state.session) || "";
-    if (s === "로그인 필요") return {cls: "need", title: "등기소 로그인 필요", sub: "PC 크롬 창에서 보안문자를 입력해 로그인하세요. 그 전까지 요청은 대기합니다."};
+    if (s === "로그인 필요") return {cls: "need", title: "등기소 로그인 필요", sub: "아래 보안문자를 보고 숫자를 넣거나, PC 크롬 창에서 직접 로그인하세요. 그 전까지 요청은 대기합니다."};
+    if (s === "잔액 부족") return {cls: "need", title: "전자민원캐시 잔액 부족", sub: "충전한 뒤 「충전했어요, 이어서」를 누르면(또는 PC 콘솔에서 Enter) 남은 요청을 이어서 처리합니다."};
     if (s === "로그인됨") {
       const m = Number(state.login_minutes) || 0;
       return {cls: "ok", title: "준비됨 — 등기소 로그인 유지 중", sub: m > 0 ? `로그인 후 ${m >= 60 ? Math.floor(m / 60) + "시간 " : ""}${m % 60}분째` : "요청하면 바로 처리합니다."};
@@ -303,7 +309,8 @@ if (typeof module !== "undefined") module.exports = DG;
         ${lookupHtml(j, i)}
         ${kv.length ? '<div class="kv">' + kv.map(([k, v]) => `<span class="k">${esc(k)}</span><span class="v">${esc(v)}</span>`).join("") + "</div>" : ""}
         ${notes.map(n => `<div class="note">⚠ ${esc(n)}</div>`).join("")}
-        ${j.file ? `<div class="file">PC 파일 <code>${esc(j.file)}</code><button class="mini" data-copy="${i}">경로 복사</button></div>` : ""}
+        ${j.url ? `<div class="file"><a href="${esc(j.url)}" target="_blank" rel="noopener">PDF 열기 (드라이브)</a></div>`
+          : j.file && !remote() ? `<div class="file">PC 파일 <code>${esc(j.file)}</code><button class="mini" data-copy="${i}">경로 복사</button></div>` : ""}
         ${j.error ? `<div class="note">${esc(j.error)}</div>` : ""}</div>`;
     }).join("");
     box.querySelectorAll("[data-lk]").forEach(div => {
@@ -352,14 +359,43 @@ if (typeof module !== "undefined") module.exports = DG;
     } finally { refresh(); }
   }
 
+  // ── 폰 창구: 등기소 보안문자를 폰에서 (PC 에이전트가 그림을 올리고, 친 숫자를 PC 크롬에 넣는다) ──
+  let capSrc = "";
+  function renderCaptcha(d){
+    const s = (d.agent_state && d.agent_state.session) || "";
+    const show = !!(remote() && d.captcha && s === "로그인 필요");
+    $("capBox").hidden = !show;
+    if (show && d.captcha !== capSrc) {   // 새 그림이면 칸 비우기 (틀려서 바뀐 경우 포함)
+      capSrc = d.captcha; $("capImg").src = d.captcha; $("capIn").value = ""; $("capGo").disabled = false;
+    }
+    if (!show) { capSrc = ""; $("capSt").textContent = ""; }
+    $("resumeBox").hidden = !(remote() && s === "잔액 부족");
+  }
+  async function sendCaptcha(){
+    const a = $("capIn").value.replace(/\s+/g, "");
+    if (!/^[0-9A-Za-z]{4,10}$/.test(a)) { $("capSt").className = "status err"; $("capSt").textContent = "보이는 숫자를 넣으세요"; return; }
+    $("capGo").disabled = true; $("capSt").className = "status"; $("capSt").textContent = "PC로 보내는 중…";
+    try { await api({action: "captcha"}, {answer: a}); $("capSt").className = "status ok"; $("capSt").textContent = "보냄 — 로그인되면 초록불로 바뀝니다 (틀리면 새 그림이 뜹니다)"; }
+    catch(e) { $("capGo").disabled = false; $("capSt").className = "status err"; $("capSt").textContent = e.message; }
+  }
+  $("capGo").onclick = sendCaptcha;
+  $("capIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); sendCaptcha(); } });
+  $("resumeGo").onclick = async () => {
+    $("resumeGo").disabled = true;
+    try { await api({action: "resume"}, {}); $("resumeSt").className = "status ok"; $("resumeSt").textContent = "PC에 알림"; }
+    catch(e) { $("resumeSt").className = "status err"; $("resumeSt").textContent = e.message; }
+    finally { setTimeout(() => { $("resumeGo").disabled = false; }, 15000); }
+  };
+
   let canRetry = false;    // PC 에이전트가 「다시 요청」을 아는 판인지 (list 응답 features)
   let canLookup = false;   // PC 에이전트가 '조회 먼저'를 아는 판인지 (list 응답 features)
   async function refresh(){
     try {
       const d = await api({action: "list"});
       renderAgent(DG.agentView(d.agent_last_seen, d.agent_state, Date.now()));
-      canLookup = !remote() && Array.isArray(d.features) && d.features.includes("lookup");
-      canRetry = !remote() && Array.isArray(d.features) && d.features.includes("retry");
+      canLookup = Array.isArray(d.features) && d.features.includes("lookup");
+      canRetry = Array.isArray(d.features) && d.features.includes("retry");
+      renderCaptcha(d);
       renderJobs(d.jobs || []);
       const done = (d.jobs || []).filter(j => j.status === "완료").length;   // 새로 끝난 건이 생기면 왼쪽 목록도
       if (done !== refresh.done) { refresh.done = done; loadHist(); }
@@ -479,12 +515,13 @@ if (typeof module !== "undefined") module.exports = DG;
     $("histList").querySelectorAll("[data-n]").forEach(b => b.onclick = () => downloadPdf(+b.dataset.n, b));
   }
   async function loadHist(){
-    if (remote()) { $("histList").innerHTML = '<li class="hnote">Apps Script 큐 모드에서는 PC 파일 목록을 볼 수 없습니다.</li>'; return; }
+    $("histNote").textContent = remote() ? "누르면 드라이브(「등기 폰창구」 폴더)에서 PDF를 엽니다. 최근 7일 것만 올라갑니다." : "누르면 PDF를 내려받습니다 (PC 에이전트가 켜져 있을 때).";
     try { const d = await api({action: "history"}); histItems = d.items || []; renderHist(); }
     catch(e) { if (!histItems.length) $("histList").innerHTML = '<li class="hnote">PC 에이전트가 켜져 있어야 목록이 보입니다.</li>'; }
   }
   async function downloadPdf(n, btn){
     const h = histItems.find(x => x.n === n) || {};
+    if (h.url) { window.open(h.url, "_blank", "noopener"); return; }
     btn.style.opacity = ".5";
     try {
       let r;
@@ -500,6 +537,13 @@ if (typeof module !== "undefined") module.exports = DG;
   }
   $("histFilter").addEventListener("input", renderHist);
 
+  // 연결 링크: 등기발급.html#phone=<PAGE_KEY>.<웹앱 URL 인코딩> → 이 브라우저에 저장하고 주소창에서 지운다
+  (function(){
+    const m = location.hash.match(/^#phone=([A-Za-z0-9_-]{16,})\.(.+)$/);
+    if (!m) return;
+    try { const u = decodeURIComponent(m[2]); if (/^https:\/\/script\.google\.com\//.test(u)) { set(K_URL, u); set(K_KEY, m[1]); } } catch(e) {}
+    history.replaceState(null, "", location.pathname + location.search);
+  })();
   $("setUrl").value = conf().url;
   $("setKey").value = conf().key;
   $("saveSet").onclick = () => {
