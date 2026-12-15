@@ -11,7 +11,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-<script src="arap_storage.js"></script><!-- 저장공간 가득 참 대비: 임시 칸·옛 이전 버전을 비우고 다시 저장, 그래도 안 되면 빨간 띠+파일로 받기 -->
+<script src="arap_storage.js?v=20261216a"></script><!-- 저장공간 가득 참 대비: 임시 칸·옛 이전 버전을 비우고 다시 저장, 그래도 안 되면 빨간 띠+파일로 받기 -->
 <script src="arap_comma.js"></script><!-- 금액·단가·면적 칸 천 단위 콤마(치는 동안) — data-comma 칸만 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>집합건물</title>
@@ -462,7 +462,7 @@
     function phoneLink(){
       const d={t:token(),g:lsGet(GIST_KEY)||"",u:lsGet("arap-user-name")||"",a:lsGet("arap-access-ok")||""};
       const b=btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-      return location.origin+location.pathname+"#arap-link="+b;
+      return location.origin+location.pathname+location.search+"#arap-link="+b;
     }
     return{onLocalSave,syncNow,token,phoneLink,
       setToken:v=>{try{v?localStorage.setItem(TOKEN_KEY,v.trim()):localStorage.removeItem(TOKEN_KEY);}catch(e){console.error('sync token save',e);}},
@@ -5136,8 +5136,11 @@ function App(){
       setCaseList(list);
       // 마지막 작업건 복원 — 새로고침(F5)·주소 끝 ?last=1 일 때만. 북마크·새 탭으로 들어오면 빈 새 평가서(2026-10-19 사용자 요청)
       const openLast=(()=>{if(/[?&]last=1(&|$)/.test(location.search))return true;try{const n=performance.getEntriesByType("navigation")[0];return !!n&&n.type==="reload";}catch(e){return false;}})();
-      if(openLast&&list.length>0){
-        const lastId=list[0].id;
+      // 건별 링크(?case=접수번호, 2026-12-16) — 이 방식(단일/여러 호수)에 그 건이 있으면 그 건을 연다
+      const wantCase=(()=>{try{return (new URLSearchParams(location.search).get("case")||"").trim();}catch(e){return "";}})();
+      const wantOk=!!(wantCase&&storageGet(caseKey(wantCase)).value);
+      if(wantOk||(openLast&&list.length>0)){
+        const lastId=wantOk?wantCase:list[0].id;
         try{
           const r=storageGet(caseKey(lastId));
           if(r&&r.value){const d=JSON.parse(r.value);
@@ -5404,6 +5407,8 @@ function App(){
         {leftCollapsed&&<button style={{...S.btn,...BTN.p,fontSize:12}} onClick={newCase}>+ 새 평가서</button>}
         {leftCollapsed&&<button style={{...S.btn,...(showList?BTN.on:BTN.s),fontSize:12}} onClick={()=>setShowList(!showList)}>📂 저장된 건 ({allCases.length})</button>}
         {currentId&&saveStatus==="✅"&&<span style={{fontSize:11,color:"#059669",fontWeight:600}}>💾 {currentId} 저장완료</span>}
+        {currentId&&<button style={{...S.btn,...BTN.s,fontSize:11,padding:"2px 8px"}} title="이 건을 바로 여는 주소 복사(?case=접수번호) — 폴더 바로가기·배정시트에 붙여 두기" onClick={()=>window.arapCopyCaseLink&&window.arapCopyCaseLink(currentId,MY,false)}>🔗 링크</button>}
+        {currentId&&<button style={{...S.btn,...BTN.s,fontSize:11,padding:"2px 8px"}} title="폰에서 이 건을 여는 링크 복사(GitHub 백업에서 받아 옴)" onClick={()=>window.arapCopyCaseLink&&window.arapCopyCaseLink(currentId,MY,true)}>📱 폰</button>}
         {currentId&&saveStatus==="⏳"&&<span style={{fontSize:11,color:"#f59e0b",fontWeight:600}}>⏳ {currentId} 저장중...</span>}
         {saveStatus.startsWith("❌")&&<span style={{fontSize:11,color:"#dc2626",fontWeight:600}}>{saveStatus}</span>}
         {step!==0&&saveCtl}
@@ -8992,8 +8997,11 @@ function App(){
       setCaseList(list);
       // 마지막 작업건 복원 — 새로고침(F5)·주소 끝 ?last=1 일 때만. 북마크·새 탭으로 들어오면 빈 새 평가서(2026-10-19 사용자 요청)
       const openLast=(()=>{if(/[?&]last=1(&|$)/.test(location.search))return true;try{const n=performance.getEntriesByType("navigation")[0];return !!n&&n.type==="reload";}catch(e){return false;}})();
-      if(openLast&&list.length>0){
-        const lastId=list[0].id;
+      // 건별 링크(?case=접수번호, 2026-12-16) — 이 방식(단일/여러 호수)에 그 건이 있으면 그 건을 연다
+      const wantCase=(()=>{try{return (new URLSearchParams(location.search).get("case")||"").trim();}catch(e){return "";}})();
+      const wantOk=!!(wantCase&&storageGet(caseKey(wantCase)).value);
+      if(wantOk||(openLast&&list.length>0)){
+        const lastId=wantOk?wantCase:list[0].id;
         try{
           const r=storageGet(caseKey(lastId));
           if(r&&r.value){const d=JSON.parse(r.value);
@@ -9224,6 +9232,8 @@ function App(){
         {leftCollapsed&&<button style={{...S.btn,...BTN.p,fontSize:12}} onClick={newCase}>+ 새 평가서</button>}
         {leftCollapsed&&<button style={{...S.btn,...(showList?BTN.on:BTN.s),fontSize:12}} onClick={()=>setShowList(!showList)}>📂 저장된 건 ({allCases.length})</button>}
         {currentId&&saveStatus==="✅"&&<span style={{fontSize:11,color:"#059669",fontWeight:600}}>💾 {currentId} 저장완료</span>}
+        {currentId&&<button style={{...S.btn,...BTN.s,fontSize:11,padding:"2px 8px"}} title="이 건을 바로 여는 주소 복사(?case=접수번호) — 폴더 바로가기·배정시트에 붙여 두기" onClick={()=>window.arapCopyCaseLink&&window.arapCopyCaseLink(currentId,MY,false)}>🔗 링크</button>}
+        {currentId&&<button style={{...S.btn,...BTN.s,fontSize:11,padding:"2px 8px"}} title="폰에서 이 건을 여는 링크 복사(GitHub 백업에서 받아 옴)" onClick={()=>window.arapCopyCaseLink&&window.arapCopyCaseLink(currentId,MY,true)}>📱 폰</button>}
         {currentId&&saveStatus==="⏳"&&<span style={{fontSize:11,color:"#f59e0b",fontWeight:600}}>⏳ {currentId} 저장중...</span>}
         {saveStatus.startsWith("❌")&&<span style={{fontSize:11,color:"#dc2626",fontWeight:600}}>{saveStatus}</span>}
         {step!==0&&saveCtl}
@@ -9311,11 +9321,24 @@ ReactDOM.createRoot(document.getElementById('root-multi')).render(React.createEl
     bs.onclick=function(){show('single');};
     bm.onclick=function(){show('multi');};
     // 처음 들어오면(북마크·새 탭) 단일 호수. 새로고침(F5)·?last=1·같은 탭 안에서는 하던 방식 그대로(2026-11-13 사용자 요청 「기본값을 단일 호수로」)
+    // 건별 링크 복사(🔗 링크 / 📱 폰, 2026-12-16) — ?case=접수번호&mode=단일·여러. 폰 링크는 # 뒤에 백업 열쇠(폰 연결 링크와 같은 값)
+    window.arapCopyCaseLink=function(id,mode,phone){
+      var u=location.origin+location.pathname+'?case='+encodeURIComponent(id)+'&mode='+(mode==='multi'?'multi':'single');
+      if(phone){if(!(window.ArapSync&&window.ArapSync.token())){alert('폰 링크는 GitHub 자동 백업이 연결돼 있어야 만들 수 있어요(폰이 그 백업에서 건을 받아 옵니다).');return;}
+        var pl=window.ArapSync.phoneLink();u+=pl.slice(pl.indexOf('#'));}
+      var msg=phone?'📱 '+id+' 폰 링크를 복사했어요.\n카톡 「나와의 채팅」에 붙여넣고 폰에서 열면 그 건이 바로 떠요.\n(링크 안에 백업 열쇠가 들어 있으니 남에게 보내지 마세요)'
+        :'🔗 '+id+' 링크를 복사했어요.\n평가 폴더 바로가기·배정시트·메모에 붙여 두면 누를 때 이 건이 바로 열려요(이 PC·노트북 크롬).';
+      function fb(){prompt('아래 링크를 복사하세요',u);}
+      try{navigator.clipboard.writeText(u).then(function(){alert(msg);},fb);}catch(e){fb();}
+    };
     var saved='single';try{
       var keep=/[?&]last=1(&|$)/.test(location.search);try{var nv=performance.getEntriesByType('navigation')[0];if(nv&&nv.type==='reload')keep=true;}catch(e){}
       var ss=sessionStorage.getItem('arap-jiphap-mode');
       if(ss)saved=ss;else if(keep)saved=localStorage.getItem('arap-jiphap-mode')||'single';
       var qm=(location.search.match(/[?&]mode=(single|multi)(&|$)/)||[])[1];if(qm)saved=qm;
+      // ?case= 인데 mode가 없으면 그 건이 있는 방식으로
+      var qc=new URLSearchParams(location.search).get('case');
+      if(qc&&!qm){if(localStorage.getItem('v2:case:'+qc)!=null&&localStorage.getItem('case:'+qc)==null)saved='multi';else if(localStorage.getItem('case:'+qc)!=null)saved='single';}
     }catch(e){}
     show(saved);
   })();

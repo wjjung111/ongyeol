@@ -5,7 +5,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..');
 for(const f of ['s3r86w8a.html','토지건물.html','입주권.html']){const s=fs.readFileSync(path.join(root,f),'utf8');
-  assert.equal(s.indexOf('<script',s.indexOf('<head>')),s.indexOf('<script src="arap_storage.js"'),f+' — arap_storage.js를 첫 스크립트로');}
+  assert.equal(s.indexOf('<script',s.indexOf('<head>')),s.indexOf('<script src="arap_storage.js'),f+' — arap_storage.js를 첫 스크립트로');}
 const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.split('?')[0]);const f=path.join(root,n);
   if(n==='/blank.html'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end('<!doctype html><meta charset="utf-8"><body>빈 화면</body>');}
   if(!f.startsWith(root)||!fs.existsSync(f)){res.statusCode=404;return res.end();}
@@ -17,7 +17,8 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     const page=await (await browser.newContext({acceptDownloads:true})).newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(base+'/blank.html');
     // 꽉 채우기: 시점수정 임시 2M자, 기한 지난 임시(켤 때 지워져야), 이전 버전 2개 건(오래된 것 t=1·2 / 3·4), 건 하나, 나머지는 채움
-    await page.evaluate(()=>{localStorage.clear();const X=n=>'x'.repeat(n);
+    await page.evaluate(()=>{localStorage.clear();localStorage.setItem('arap-lz-off','1');const X=n=>'x'.repeat(n);   // 압축(2026-12-16)을 끄고 가득 참 처리만 본다 — 압축은 storage_lz.cjs
+     
       localStorage.setItem('arm-jb-rates-v1','{"t":'+Date.now()+',"v":"'+X(1500000)+'"}');
       localStorage.setItem('arm-jb-prep-v2','{"t":1,"tbl":"'+X(10000)+'"}');
       localStorage.setItem('tojigeonmul-bak:A',JSON.stringify([{t:2,data:X(400000)},{t:1,data:X(400000)}]));
