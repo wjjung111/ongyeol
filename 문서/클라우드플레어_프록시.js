@@ -20,8 +20,10 @@
  *  /rtms?LAWD_CD=41480&DEAL_YMD=202608[&pageNo=1&numOfRows=1000][&svc=rent|silv|rh]
  *                                     국토부 아파트 매매 실거래가 자료(svc=rent면 전월세, svc=silv면 분양권, 입주권 전매 - 5판부터,
  *                                     svc=rh면 연립다세대 매매 - 6판부터). XML 그대로 전달 (4판부터)
+ *  /eum?pnu=<19자리>                   토지이음 토지이용계획 「지역지구등 지정여부」 세 칸 → JSON {kuk, other, sihang, text}
+ *                                     text = 토지이음 화면에서 복사해 붙이는 글과 같은 모양(앱의 토이계 정리 함수가 그대로 받음) - 7판부터
  *
- * 버전: 6 (2026-12-15 — /rtms svc=rh 연립다세대 매매 추가. 5판: svc=silv 전매, 4판: /rtms 아파트 실거래). 상태 확인(/) 응답의 ver 값으로 확인.
+ * 버전: 7 (2026-12-15 — /eum 토지이음 토지이용계획. 6판: /rtms svc=rh 연립다세대 매매. 5판: svc=silv 전매, 4판: /rtms 아파트 실거래). 상태 확인(/) 응답의 ver 값으로 확인.
  *
  * 설치법: 문서/클라우드플레어_프록시_설정.md 참고.
  * 환경변수(Settings → Variables and Secrets):
@@ -128,8 +130,21 @@ export default {
         return new Response(body, { status: 200, headers: { ...cors, "Content-Type": "application/xml; charset=utf-8" } });
       }
 
+      // ── 토지이음 토지이용계획: /eum?pnu=<19자리> (7판) ──
+      if (url.pathname === "/eum") {
+        const pnu = String(url.searchParams.get("pnu") || "");
+        if (!/^\d{19}$/.test(pnu)) return json({ error: "pnu 19자리 필요" }, 400, cors);
+        const r = await fetch(`https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?pnu=${pnu}&mode=search&isNoScr=script&selGbn=umd`,
+          { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Accept-Language": "ko-KR,ko;q=0.9" } });
+        if (!r.ok) return json({ error: "토지이음 응답 " + r.status }, 502, cors);
+        const html = new TextDecoder("euc-kr").decode(await r.arrayBuffer());
+        const out = eumParse(html);
+        if (!out) return json({ error: "토지이음 화면에서 지역지구등 칸을 못 찾음" }, 502, cors);
+        return json({ ok: true, pnu, ...out }, 200, cors);
+      }
+
       // ── 상태 확인: / ──
-      return json({ ok: true, service: "ongyeol-proxy", ver: 6, paths: ["/bld?pnu=", "/rone?...", "/rtms?LAWD_CD=&DEAL_YMD="] }, 200, cors);
+      return json({ ok: true, service: "ongyeol-proxy", ver: 7, paths: ["/bld?pnu=", "/rone?...", "/rtms?LAWD_CD=&DEAL_YMD=", "/eum?pnu="] }, 200, cors);
     } catch (e) {
       return json({ error: String(e && e.message || e) }, 502, cors);
     }
@@ -141,4 +156,35 @@ function json(obj, status, cors) {
     status,
     headers: { ...cors, "Content-Type": "application/json; charset=utf-8" },
   });
+}
+
+/* 토지이음 토지이용계획 상세(luLandDet.jsp) HTML → 세 칸 글.
+ * present_mark1 = 「국토계획법」 지역ㆍ지구등, 2 = 다른 법령 등, 3 = 「토지이용규제 기본법 시행령」 제9조 제4항 사항.
+ * 칸 안의 설명 팝업(div.layer_pop)과 숨은 입력은 지우고 글만. text는 토지이음에서 복사한 글과 같은 줄 모양으로 만든다.
+ * (tests/eum_parse.cjs가 이 함수를 떼어 내 실제 페이지로 검증) */
+function eumParse(html) {
+  const cell = (n) => {
+    const m = html.match(new RegExp('<td[^>]*id="present_mark' + n + '"[^>]*>'));
+    if (!m) return null;
+    let h = html.slice(m.index + m[0].length);
+    h = h.slice(0, h.indexOf("</td>"));
+    // div.layer_pop 통째로 지우기(안쪽 div 깊이 세기)
+    for (let i = h.indexOf('<div class="layer_pop'); i >= 0; i = h.indexOf('<div class="layer_pop')) {
+      let d = 0, j = i;
+      const re = /<\/?div\b[^>]*>/g; re.lastIndex = i;
+      for (let t; (t = re.exec(h));) { d += t[0][1] === "/" ? -1 : 1; if (d === 0) { j = re.lastIndex; break; } }
+      if (j === i) break;
+      h = h.slice(0, i) + h.slice(j);
+    }
+    return h.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")
+      .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ")
+      .replace(/&#(\d+);/g, (x, c) => String.fromCharCode(+c)).replace(/&amp;/g, "&")
+      .split("\n").map((t) => t.replace(/[ \t\r]+/g, " ").trim()).filter(Boolean).join("\n");
+  };
+  const kuk = cell(1), other = cell(2), sihang = cell(3);
+  if (kuk == null && other == null && sihang == null) return null;
+  const text = "「국토의 계획 및 이용에 관한 법률」에 따른 지역ㆍ지구등\t" + (kuk || "") + "\n"
+    + "다른 법령 등에 따른 지역ㆍ지구등\t" + (other || "") + "\n"
+    + "「토지이용규제 기본법 시행령」\n제9조 제4항 각 호에 해당되는 사항\n\n" + (sihang || "");
+  return { kuk: kuk || "", other: other || "", sihang: sihang || "", text };
 }
