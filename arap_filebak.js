@@ -162,13 +162,18 @@
 
   // ── 화면 한 줄 ──
   var mounts=[];
+  function ymd(t){var d=new Date(t);return d.getFullYear()+'.'+p2(d.getMonth()+1)+'.'+p2(d.getDate());}
+  // 파일 백업이 오래됐어도 GitHub 자동 백업(arap-gh-last, arap_sync.js가 올릴 때·받을 때 적음)이 WARN_DAYS 안이면
+  // 빨간 경고를 띄우지 않는다 — 백업은 살아 있는데 계속 「다시 받아 두세요」가 떠서 헷갈렸다(2026-12-15 우진)
   function statusText(){
-    var t=parseInt(get(LAST_KEY)||'0',10)||0;
+    var t=parseInt(get(LAST_KEY)||'0',10)||0,now=Date.now();
+    var g=get('arap-gh-token')?(parseInt(get('arap-gh-last')||'0',10)||0):0;
+    var ghFresh=g&&(now-g)<WARN_DAYS*86400000;
+    var days=t?Math.floor((now-t)/86400000):0;
+    if(t&&days<WARN_DAYS)return {warn:false,text:'마지막 파일 백업 '+ymd(t)+(days?' ('+days+'일 전)':' (오늘)')};
+    if(ghFresh)return {warn:false,text:'☁️ GitHub 백업 '+ymd(g)+' 됨'+(t?' · 파일 백업은 '+ymd(t):'')};
     if(!t)return {warn:true,text:'아직 파일 백업을 받은 적이 없어요'};
-    var d=new Date(t),days=Math.floor((Date.now()-t)/86400000);
-    var when=d.getFullYear()+'.'+p2(d.getMonth()+1)+'.'+p2(d.getDate());
-    if(days>=WARN_DAYS)return {warn:true,text:'마지막 파일 백업 '+days+'일 전('+when+') — 다시 받아 두세요'};
-    return {warn:false,text:'마지막 파일 백업 '+when+(days?' ('+days+'일 전)':' (오늘)')};
+    return {warn:true,text:'마지막 파일 백업 '+days+'일 전('+ymd(t)+') — 다시 받아 두세요'};
   }
   function refresh(){mounts=mounts.filter(function(el){return el.isConnected;});
     mounts.forEach(function(el){var st=el.querySelector('.arap-filebak-st');if(!st)return;var s=statusText();
@@ -202,7 +207,7 @@
     inp.addEventListener('change',function(){if(inp.files&&inp.files[0])restoreFile(inp.files[0]);});
     mounts.push(el);refresh();
   }
-  var api={mount:mount,download:download,backupNow:backupNow,collect:collect,plan:plan,apply:apply,restoreFile:restoreFile,fileName:fileName,dayName:dayName,
+  var api={mount:mount,refresh:refresh,download:download,backupNow:backupNow,collect:collect,plan:plan,apply:apply,restoreFile:restoreFile,fileName:fileName,dayName:dayName,
     autoMs:60000,_skip:skip,_dir:function(){return {name:dirHandle&&dirHandle.name,state:dirState};}};
   window.ArapFileBak=api;
   loadDir();

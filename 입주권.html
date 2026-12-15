@@ -343,6 +343,7 @@
     async function pull(){
       const t=token();if(!t)return{skipped:true,changed:0};
       const g=await findGist(t);if(!g)return{none:true,changed:0};
+      if(g.updated_at&&window.ArapGhMark)window.ArapGhMark(Date.parse(g.updated_at));
       let content=g.files[FILE]&&g.files[FILE].content;
       if(g.files[FILE]&&g.files[FILE].truncated){const r=await fetch(g.files[FILE].raw_url);content=await r.text();}
       let remote=null;try{remote=JSON.parse(content||"null");}catch(e){console.error('sync remote parse',e);}
@@ -359,6 +360,7 @@
       if(!r.ok){const tx=await r.text();let m="";try{m=String(JSON.parse(tx).message||"");}catch(e){}   // GitHub가 보낸 실제 이유(403 = 권한 또는 횟수 제한 — arap_sync.js ArapSyncWhy와 같은 규칙)
         throw new Error("업로드 실패 "+r.status+(r.status===401?" — 토큰이 틀렸거나 만료됨":/rate limit/i.test(m)?" — GitHub 횟수 제한(잠시 뒤 다시 올림 — 이 브라우저 저장은 정상)":/not accessible|scope|permission/i.test(m)?" — 토큰에 Gist 권한이 없음":m?" ("+m+")":""));}
       const g=await r.json();if(g&&g.id)lsSet(GIST_KEY,g.id);
+      if(window.ArapGhMark)window.ArapGhMark();
       return{ok:true};
     }
     let lastPush=0,timer=null,status=token()?"☁️ 연결 확인 중...":"",listeners=[];

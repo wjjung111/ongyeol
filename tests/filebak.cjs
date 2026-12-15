@@ -40,6 +40,15 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     await page.evaluate(()=>{localStorage.setItem('arap-filebak-last',String(Date.now()-9*86400000));});
     await page.reload();await page.addScriptTag({url:base+'/arap_filebak.js'});await page.evaluate(()=>ArapFileBak.mount(document.getElementById('m')));
     assert.match(await page.textContent('.arap-filebak-st'),/9일 전.*다시 받아 두세요/);
+    // GitHub 자동 백업이 7일 안에 됐으면 빨간 안내 대신 회색 「GitHub 백업 … 됨」(2026-12-15)
+    await page.evaluate(()=>{localStorage.setItem('arap-gh-last',String(Date.now()-2*86400000));ArapFileBak.refresh();});
+    assert.match(await page.textContent('.arap-filebak-st'),/☁️ GitHub 백업 .* 됨 · 파일 백업은/);
+    assert.notEqual(await page.$eval('.arap-filebak-st',e=>e.style.color),'rgb(220, 38, 38)');
+    await page.evaluate(()=>{localStorage.setItem('arap-gh-last',String(Date.now()-10*86400000));ArapFileBak.refresh();});
+    assert.match(await page.textContent('.arap-filebak-st'),/9일 전.*다시 받아 두세요/,'GitHub 백업도 7일 넘으면 경고');
+    await page.evaluate(()=>{localStorage.setItem('arap-gh-last',String(Date.now()));window.__tok=localStorage.getItem('arap-gh-token');localStorage.removeItem('arap-gh-token');ArapFileBak.refresh();});
+    assert.match(await page.textContent('.arap-filebak-st'),/다시 받아 두세요/,'토큰이 없으면 GitHub 기록은 안 봄');
+    await page.evaluate(()=>{localStorage.setItem('arap-gh-token',window.__tok);localStorage.removeItem('arap-gh-last');});
     // 기록 삭제 흉내 → 불러오기(전부 새 건): 확인 1번 → 전부 돌아옴, 토큰은 안 생김
     await page.evaluate(()=>localStorage.clear());
     let dialogs=[];page.on('dialog',d=>{dialogs.push(d.type()+':'+d.message());d.accept();});

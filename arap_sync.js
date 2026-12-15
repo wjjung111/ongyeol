@@ -9,6 +9,10 @@
   var ALL_FILES=['arap_sync.json','arap_sync_toji.json','arap_sync_ipj.json'];   // 집건 · 토건 · 입주권(2026-12-08)
   function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
   function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){console.error('sync ls set',e);}}
+  // GitHub 백업이 마지막으로 된 시각(arap-gh-last) — 파일 백업 줄(arap_filebak.js)이 이걸 보고 빨간 경고를 끈다(2026-12-15)
+  function ghMark(ts){ts=ts||Date.now();if(!(ts>0))return;if(ts>(parseInt(lsGet('arap-gh-last')||'0',10)||0))lsSet('arap-gh-last',String(ts));
+    try{window.ArapFileBak&&window.ArapFileBak.refresh&&window.ArapFileBak.refresh();}catch(e){}}
+  window.ArapGhMark=ghMark;
 
   // ── 크롬 비밀번호 관리자 연동 ──
   var ArapCred={
@@ -90,6 +94,7 @@
     function pull(){
       var t=token();if(!t)return Promise.resolve({changed:0,skipped:true});
       return findGist(t).then(function(g){
+        if(g&&g.updated_at)ghMark(Date.parse(g.updated_at));
         if(!g||!g.files||!g.files[cfg.file])return {changed:0,none:true};
         var f=g.files[cfg.file];
         return (f.truncated?fetch(f.raw_url).then(function(r){return r.text();}):Promise.resolve(f.content)).then(function(c){
@@ -108,7 +113,7 @@
       }).then(function(r){
         if(!r.ok)return r.text().then(function(t){throw new Error(ArapSyncWhy(r.status,t));});
         return r.json();
-      }).then(function(g){if(g&&g.id)lsSet(GIST_KEY,g.id);return {ok:true};});
+      }).then(function(g){if(g&&g.id)lsSet(GIST_KEY,g.id);ghMark();return {ok:true};});
     }
     function now(){return new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});}
     // 저장할 때마다 부른다 — 3초 모아서 한 번 업로드
