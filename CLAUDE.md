@@ -66,6 +66,7 @@
 | `arap_map.js` | 위치도 엔진(브이월드 주소→좌표·필지 경계, 카카오맵 기본) — **토지건물 위치도 탭 · p9v3xk2m · 집건 ③ 위치도(본건·사례·전례)가 같이 씀** |
 | `arap_kais.js` | KAIS 복붙 파서 **사본**(원본: 토지건물 `parseTradeText`, 집건 `parseKaisRow`) — 위치도 페이지용 |
 | `arap_gijunsiga.js` | 국세청 건물 기준시가 엔진(기준시가.html + 토지건물 ③ 건물평가 카드 + 집건 공시가격 카드) |
+| `arap_vworld_land.js` | 브이월드 토지 자료 공통(`ArapVworldLand`): 토지특성 `charOf`, 토지이용계획 포함/저촉/접함·그린벨트 `landUseOf`, 공시지가 연도별 `priceSeries`, GIS건물통합정보 `gisBldgOf`(대장 못 찾은 건물 보완). 지금은 villa_nearby.html이 씀 — tests/vworld_land.cjs |
 | `arap_gongsi.js` | 집건 ① 「공시가격 · 기준시가」 카드 — 지번·동·호·기준시점으로 공동주택가격 → 개별주택가격 → 기준시가(건물 + 대지권×공시지가) 자동 조회, 화면 표시만. 단일·여러 호수 |
 | `arap_jiphap_parcels.js` | 집건 필지 목록(토지이용계획·위치도 공용) + `landRightText` 대지권 면적(분모≠대지면적이면 대지면적×분자÷분모 — 의견서 개요 대지권 칸) |
 | `arap_etc_items.js` | 집건 ① 「의견서 문구 — 6. 그 밖의 사항」 박스 + 의견서 끼우기(대지권미등기 등 문구 버튼). 단일·여러 호수 공용 |

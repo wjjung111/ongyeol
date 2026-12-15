@@ -111,3 +111,9 @@ const like = { dist: 300, info: { apr: '20160301' }, trades: [{ area: 50 }] };
 assert.ok(V.similarity(like, subjP) < V.similarity(near, subjP), '가까워도 20년 차이 나면 덜 비슷');
 assert.ok(Math.abs(V.similarity(like, subjP) - (1 / 5 + 0.5 / 10 + 300 / 500)) < 1e-9);
 console.log('villa_nearby similarity ok');
+
+// ── 말풍선 토지 항목(용도지역, 이용상황, 도로접면, 공시지가) ──
+const landB = { name: '해피빌', trades: [], info: null, land: { zone: '제2종일반주거지역', use: '다세대', road: '세로각지(가)', price: 7908000 } };
+assert.deepEqual(V.labelLines(landB, ['zone', 'luse', 'road', 'jiga']).lines, ['제2종일주', '다세대', '세로각지(가)', '공시 791만/㎡']);
+assert.deepEqual(V.labelLines({ name: 'x', trades: [] }, ['zone', 'jiga']).lines, [], '토지 자료 없으면 빈칸');
+console.log('villa_nearby land labels ok');

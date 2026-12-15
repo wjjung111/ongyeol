@@ -158,6 +158,7 @@
     ['name', '건물명', 1], ['jibun', '동 지번', 0], ['dist', '거리', 0],
     ['apr', '사용승인일', 1], ['totArea', '연면적', 0], ['platArea', '대지면적', 0], ['hhld', '세대수', 1],
     ['flr', '층수', 0], ['strct', '구조', 0], ['purps', '용도', 0], ['elev', '승강기', 0], ['park', '주차', 0], ['vlRat', '용적률', 0],
+    ['zone', '용도지역', 0], ['luse', '이용상황', 0], ['road', '도로접면', 0], ['jiga', '공시지가', 0],
     ['n', '거래 건수', 0], ['last', '최근 거래', 1], ['area', '거래 전용면적', 0], ['land', '거래 대지권', 0],
     ['unit', '시점수정 ㎡단가', 1], ['sp', '기준시점 거래가격', 0],
   ];
@@ -168,11 +169,11 @@
   const m2 = v => (Math.round(v * 100) / 100).toLocaleString('ko-KR') + '㎡';
 
   /**
-   * 말풍선 줄 목록. b = {name, umd, jibun, dist, info(bldSummary), trades(집계 거래), subject(본건이면 true)}
+   * 말풍선 줄 목록. b = {name, umd, jibun, dist, info(bldSummary), land(ArapVworldLand.charOf), trades(집계 거래), subject(본건이면 true)}
    * 첫 줄(제목)은 건물명(없으면 지번), 나머지는 sel 순서가 아니라 LAB_FIELDS 순서
    */
   function labelLines(b, sel) {
-    const S = new Set(sel || DEFAULT_LAB), f = b.info || {}, tr = b.trades || [], out = [];
+    const S = new Set(sel || DEFAULT_LAB), f = b.info || {}, ld = b.land || {}, tr = b.trades || [], out = [];
     const title = b.subject ? '본건' + (f.name ? ' ' + f.name : '') : (b.name || f.name || (b.umd + ' ' + b.jibun));
     const last = tr[0], st = stat(tr.map(t => t.unit)), sp = stat(tr.map(t => t.sp));
     const area = stat(tr.map(t => t.area)), land = stat(tr.map(t => t.land));
@@ -191,6 +192,10 @@
       else if (k === 'elev') v = f.hhld || f.flr ? '승강기 ' + (f.elev ? f.elev + '대' : '없음') : '';
       else if (k === 'park') v = f.hhld || f.flr ? '주차 ' + (f.park || 0) + '대' : '';
       else if (k === 'vlRat') v = f.vlRat ? '용적률 ' + (Math.round(f.vlRat * 10) / 10) + '%' : '';
+      else if (k === 'zone') v = ld.zone ? ld.zone.replace(/일반주거지역/, '일주').replace(/전용주거지역/, '전주').replace(/준주거지역/, '준주거') : '';
+      else if (k === 'luse') v = ld.use || '';
+      else if (k === 'road') v = ld.road || '';
+      else if (k === 'jiga') v = ld.price ? '공시 ' + won(ld.price / 1e4) + '만/㎡' : '';
       else if (b.subject) v = '';
       else if (k === 'n') v = tr.length ? '거래 ' + tr.length + '건' : '';
       else if (k === 'last') v = last ? last.date.slice(2).replace(/-/g, '.') + ' ' + (last.floor != null ? last.floor + '층 ' : '') + m2(last.area) + ' ' + eokMan(last.price) : '';

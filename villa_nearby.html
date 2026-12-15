@@ -168,6 +168,7 @@
         <button type="button" id="bubOff">말풍선 모두 끄기</button>
         <button type="button" id="bubReset">↺ 자리 다시 잡기</button>
         <label style="margin:0;font-size:12px;color:var(--ink)"><input type="checkbox" id="showOffPins"> 조건 밖 건물도 점으로</label>
+        <label style="margin:0;font-size:12px;color:var(--ink)"><input type="checkbox" id="zoneOn"> 용도지역 색</label>
         <span class="hint" id="mapNote"></span>
       </div>
       <div id="vMap"></div>
@@ -195,15 +196,16 @@
 <script src="arap_sgg_codes.js?v=20261111"></script>
 <script src="arap_apt_sise.js?v=20261207b"></script><!-- 기준월 규칙, 시도 이름 -->
 <script src="arap_apt_nearby.js?v=20261215a"></script><!-- 거리, 반경 둘레 시군구 -->
-<script src="arap_villa_nearby.js?v=20261215c"></script><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
+<script src="arap_villa_nearby.js?v=20261215d"></script>
+<script src="arap_vworld_land.js?v=20261215a"></script><!-- 토지특성, 토지이용계획, 공시지가, GIS건물 --><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
 <script src="arap_tblcopy.js?v=20261207a"></script>
 <script>
 'use strict';
-const V = window.ArapVillaNearby, N = window.ArapAptNearby, A = window.ArapAptSise, SGG = window.ARAP_SGG_CODES || [];
+const V = window.ArapVillaNearby, LD = window.ArapVworldLand, N = window.ArapAptNearby, A = window.ArapAptSise, SGG = window.ARAP_SGG_CODES || [];
 const STATBL_VILLA = 'A_2024_00080', STATBL_APT = 'A_2024_00045'; // 부동산원 월간 연립다세대 / 아파트(권역 찾기용) 매매가격지수
 const PROXY = 'https://ongyeol-proxy.woojin-apr.workers.dev';
 const VW = 'https://api.vworld.kr', VKEY_DEFAULT = '8D5CB15B-426D-3015-9680-618B587ACBCB';
-const GEO_KEY = 'arap-villa-nearby-geo', GEO_VER = 2, MAX_SGG = 4, LAB_KEY = 'arap-villa-lab', LAST_KEY = 'arap-villa-nearby-last';
+const GEO_KEY = 'arap-villa-nearby-geo', GEO_VER = 3, MAX_SGG = 4, LAB_KEY = 'arap-villa-lab', LAST_KEY = 'arap-villa-nearby-last';
 const OWN_DIST_M = 3; // 본건 건물 = 같은 필지(PNU). 다세대 필지는 좁아 이웃 필지도 수십 m 안이라 거리로는 안 봄
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -346,9 +348,19 @@ async function infoOf(c){
   const g = GEO[c.id];
   if (!g || !g.pnu) return null;
   if (g.info) return g.info.none ? null : g.info;
-  const s = await bldOf(g.pnu);
+  let s = await bldOf(g.pnu);
   if (s.failed) return null; // 조회 실패는 기억하지 않음(다음에 다시)
+  if (s.none) s = (await LD.fetchGisBldg(g.x, g.y, vkey(), vworld)) || s; // 대장이 안 잡히면 GIS건물통합정보(세대수, 승강기, 주차는 없음)
   g.info = s; return s.none ? null : s;
+}
+/* 필지 토지특성(용도지역, 이용상황, 도로접면, 공시지가) - 말풍선 항목용, 기억 */
+async function landOf(c){
+  const g = GEO[c.id];
+  if (!g || !g.pnu) return null;
+  if (g.land !== undefined) return g.land;
+  const r = await LD.fetchLand(g.pnu, vkey(), vworld, {use: false, price: false});
+  if (r.char) g.land = r.char;
+  return r.char;
 }
 
 /* ── 조회 ── */
@@ -368,7 +380,8 @@ async function search(pick){
   const own = subj.pnu ? subj.pnu.slice(0, 5) : await reverseSgg(subj.x, subj.y);
   if (!own) throw new Error('이 주소의 시군구를 못 찾았어요. 지번 주소로 넣어보세요.');
   prog('본건 건축물대장 보는 중...');
-  const sInfo = subj.pnu ? await bldOf(subj.pnu) : {none: true};
+  const [sInfo, sLand] = await Promise.all([subj.pnu ? bldOf(subj.pnu) : {none: true},
+    subj.pnu ? LD.fetchLand(subj.pnu, vkey(), vworld) : null]);
   let yr = parseInt($('yr').value, 10);
   const yrAuto = !isFinite(yr) && sInfo && sInfo.apr ? +sInfo.apr.slice(0, 4) : null;
   if (yrAuto) { yr = yrAuto; $('yr').value = yr; }
@@ -406,7 +419,7 @@ async function search(pick){
     (inIds.has(c.id) ? blds : outs).push(c);
   });
   done = 0;
-  await pool(blds, 5, async c => { c.info = await infoOf(c); prog(`건축물대장 보는 중... ${++done}/${blds.length}`); });
+  await pool(blds, 5, async c => { [c.info, c.land] = await Promise.all([infoOf(c), landOf(c)]); prog(`건축물대장, 토지특성 보는 중... ${++done}/${blds.length}`); });
   saveGeo();
   blds.sort((a, b) => (b.own - a.own) || (a.dist - b.dist));
   prog('시점수정 지수 받는 중...');
@@ -419,7 +432,7 @@ async function search(pick){
   if (!blds.length) warns.push('조건에 맞는 건물이 없어요. 반경, 사용승인 ±년, 면적 허용폭을 넓혀보세요.');
   if (yrAuto) warns.push(`본건 사용승인 ${sInfo.apr.slice(0, 4)}년(건축물대장)으로 ${yearFrom}~${yearTo}년 준공 건물만 골랐어요. 칸을 고치고 다시 조회하면 바뀝니다.`);
   prog('');
-  return {subject: Object.assign(subj, {info: sInfo && !sInfo.failed && !sInfo.none ? sInfo : null}), candidates: cands.length > 1 ? cands : [], sggs, blds, outs, warns,
+  return {subject: Object.assign(subj, {info: sInfo && !sInfo.failed && !sInfo.none ? sInfo : null, land: sLand}), candidates: cands.length > 1 ? cands : [], sggs, blds, outs, warns,
           params: {area, tol, yr: isFinite(yr) ? yr : null, yrTol, yearFrom, yearTo, radius, months, date: to, from}, adj};
 }
 
@@ -448,11 +461,23 @@ function sortBy(id, list, val){
 }
 function headRow(id, cols){ const s = SORT[id]; return '<thead><tr>' + cols.map(([k, t]) => `<th data-sk="${k}">${t}<span class="ar">${s && s.k === k ? (s.dir > 0 ? '▲' : '▼') : ''}</span></th>`).join('') + '</tr></thead>'; }
 
+/* 본건 토지: 토지특성 한 줄 + 공시지가 최근 5년 + 토지이용계획(저촉·접함, 그린벨트, 토지거래허가) */
+function landKv(L){
+  if (!L || (!L.char && !L.use && !L.price)) return '';
+  const c = L.char || {}, u = L.use, p = (L.price || []).slice(-5);
+  const kv = [['지목', c.jimok], ['토지면적', c.area ? m2(c.area) + '㎡' : ''], ['용도지역', c.zone], ['이용상황', c.use], ['도로접면', c.road], ['형상', c.shape], ['지세', c.height]];
+  let h = '<div class="kv" style="margin-top:4px"><span class="hint">토지</span>' + kv.filter(([, v]) => v).map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`).join('') + '</div>';
+  if (p.length) h += '<div class="kv"><span class="hint">공시지가(원/㎡)</span>' + p.map(r => `<span>${r.year} <b>${num(r.price)}</b>${r.chg != null ? ` <small style="color:${r.chg < 0 ? '#dc2626' : '#64748b'}">${r.chg > 0 ? '+' : ''}${r.chg}%</small>` : ''}</span>`).join('') + '</div>';
+  if (u) h += '<div class="kv"><span class="hint">토지이용계획</span><span><b>' + esc(LD.landUseLine(u)) + '</b></span>'
+    + (u.greenbelt ? '<span class="tag bad">개발제한구역</span>' : '') + (u.permit ? '<span class="tag">토지거래허가구역</span>' : '')
+    + (u.incl.length ? `<span title="${esc(u.incl.join(', '))}" style="color:#64748b">그 밖 ${u.incl.length}개(마우스를 올리면 목록)</span>` : '') + '</div>';
+  return h;
+}
 function infoKv(f){
   if (!f) return '<div class="hint" style="margin-top:4px">건축물대장을 못 찾았어요.</div>';
   const kv = [['건물명', f.name], ['사용승인', V.aprText(f.apr)], ['용도', f.purps], ['구조', f.strct], ['층수', f.flr ? (f.ugrnd ? '지하 ' + f.ugrnd + ' / ' : '') + '지상 ' + f.flr + '층' : ''],
     ['세대수', f.hhld ? f.hhld + '세대' : ''], ['연면적', f.totArea ? m2(f.totArea) + '㎡' : ''], ['대지면적', f.platArea ? m2(f.platArea) + '㎡' : ''],
-    ['용적률', f.vlRat ? (Math.round(f.vlRat * 10) / 10) + '%' : ''], ['승강기', (f.elev || 0) + '대'], ['주차', (f.park || 0) + '대']];
+    ['용적률', f.vlRat ? (Math.round(f.vlRat * 10) / 10) + '%' : '']].concat(f.src === 'gis' ? [['자료', 'GIS건물통합정보(대장 못 찾음)']] : [['승강기', (f.elev || 0) + '대'], ['주차', (f.park || 0) + '대']]);
   return '<div class="kv">' + kv.filter(([, v]) => v).map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`).join('') + '</div>';
 }
 function listRows(){
@@ -474,7 +499,7 @@ function render(){
 
   const own = V.stat(R.blds.filter(c => c.own).flatMap(c => c.trades.filter(tradeOk).map(t => t.sp)));
   $('ownBox').classList.remove('hidden');
-  $('ownBox').innerHTML = `<span class="tag own">본건</span> <b>${esc(R.subject.addr)}</b>` + infoKv(R.subject.info)
+  $('ownBox').innerHTML = `<span class="tag own">본건</span> <b>${esc(R.subject.addr)}</b>` + infoKv(R.subject.info) + landKv(R.subject.land)
     + (own.n ? `<div style="margin-top:6px">같은 건물 거래 ${own.n}건(시점수정, 본건 면적 환산): 최저 <b>${W(own.min)}</b> / 중간 <b>${W(own.mid)}</b> / 최고 <b>${W(own.max)}</b> — 같은 건물 거래가 우선, 아래 주변 건물은 참고</div>` : '<div class="hint" style="margin-top:6px">같은 건물 거래는 기간 안에 없어요 — 주변 비슷한 건물로 봅니다.</div>');
 
   let h = headRow('list', [['on', ''], ['bub', '💬'], ['dist', '거리'], ['name', '건물'], ['addr', '법정동 지번'], ['apr', '사용승인'], ['hhld', '세대'], ['flr', '층'], ['totArea', '연면적(㎡)'],
@@ -484,7 +509,7 @@ function render(){
     h += `<tr class="cx ${cxOn(c) ? '' : 'off'} ${SEL === c.id ? 'sel' : ''}" data-id="${esc(c.id)}"><td class="c"><input type="checkbox" data-ck="${esc(c.id)}" ${OFF.has(c.id) ? '' : 'checked'}></td>
       <td class="c"><input type="checkbox" data-bub="${esc(c.id)}" title="지도 말풍선" ${SHOW.has(c.id) ? 'checked' : ''}></td>
       <td class="n">${distT(c.dist)}</td><td>${c.own ? '<span class="tag own">본건 건물</span> ' : ''}${esc(c.name || f.name || '')}<span class="tag">${esc(c.type || '')}</span></td>
-      <td>${esc(c.umd)} ${esc(c.jibun)}</td><td class="c">${f.apr ? V.aprText(f.apr) : (c.built ? c.built + '년' : '')}</td>
+      <td>${esc(c.umd)} ${esc(c.jibun)}</td><td class="c">${f.apr ? V.aprText(f.apr) : (c.built ? c.built + '년' : '')}${f.src === 'gis' ? ' <span class="tag" title="건축물대장을 못 찾아 GIS건물통합정보로 채움">GIS</span>' : ''}</td>
       <td class="n">${f.hhld ?? ''}</td><td class="c">${f.flr ? (f.ugrnd ? 'B' + f.ugrnd + '/' : '') + f.flr : ''}</td><td class="n">${m2(f.totArea)}</td>
       <td class="c">${c.info ? (f.elev || 0) : ''}</td><td class="c">${c.info ? (f.park || 0) : ''}</td>
       <td class="n">${s.n}</td><td class="n">${s.n ? num(s.min) : ''}</td><td class="n"><b>${s.n ? num(s.mid) : ''}</b></td><td class="n">${s.n ? num(s.max) : ''}</td>
@@ -621,7 +646,7 @@ async function drawMap(){
   if (R !== R0) return;
   const K = kakao.maps, sub = R.subject, center = new K.LatLng(sub.y, sub.x);
   if (!kmap){ box.innerHTML = ''; kmap = new K.Map(box, {center, level: mapLevel(R.params.radius)}); kmap.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
-    K.event.addListener(kmap, 'zoom_changed', () => layoutSoon()); R.drawn = true; }
+    K.event.addListener(kmap, 'zoom_changed', () => layoutSoon()); R.drawn = true; zoneOverlay(); }
   else if (!R.drawn){ kmap.relayout(); kmap.setCenter(center); kmap.setLevel(mapLevel(R.params.radius)); R.drawn = true; }
   kobjs.forEach(o => o.setMap(null)); kobjs = []; PINS = [];
   kobjs.push(new K.Circle({center, radius: R.params.radius, strokeWeight: 1.5, strokeColor: '#2563eb', strokeOpacity: 0.9, strokeStyle: 'dash', fillColor: '#2563eb', fillOpacity: 0.03, map: kmap}));
@@ -632,12 +657,12 @@ async function drawMap(){
     add({id: c.id, ll: new K.LatLng(c.y, c.x), cls: 'off', color: '#cbd5e1', z: 0, lab: null});
   for (const {c, tr, s} of rows){
     const on = cxOn(c) && s.n, sel = SEL === c.id;
-    const lab = on && SHOW.has(c.id) ? V.labelLines({name: c.name, umd: c.umd, jibun: c.jibun, dist: c.dist, info: c.info, trades: tr, built: c.built}, LABSEL) : null;
+    const lab = on && SHOW.has(c.id) ? V.labelLines({name: c.name, umd: c.umd, jibun: c.jibun, dist: c.dist, info: c.info, land: c.land, trades: tr, built: c.built}, LABSEL) : null;
     if (lab && c.own) lab.title = '본건 건물 · ' + lab.title;
     const tip = (c.own ? '본건 건물 · ' : '') + (c.name || (c.info || {}).name || c.umd + ' ' + c.jibun) + (s.n ? ' · ㎡당 ' + Math.round(s.mid / 1e4).toLocaleString('ko-KR') + '만' : '') + (on ? ' (누르면 말풍선)' : ' (집계 밖)');
     add({id: c.id, ll: new K.LatLng(c.y, c.x), cls: (sel ? 'sel ' : '') + (on ? '' : 'off'), color: on ? unitColor(s.mid, lo, hi) : '#94a3b8', z: lab ? 3 : sel ? 4 : on ? 2 : 1, lab, tip});
   }
-  const sl = V.labelLines({subject: true, info: sub.info}, LABSEL);
+  const sl = V.labelLines({subject: true, info: sub.info, land: sub.land && sub.land.char}, LABSEL);
   add({id: '__subj', subj: true, ll: center, cls: 'subj', color: '#0f172a', z: 6, lab: {title: sl.title, lines: sl.lines.length ? sl.lines : [sub.addr]}});
   layoutSoon();
   const nOn = rows.filter(r => cxOn(r.c) && r.s.n).length;
@@ -736,6 +761,10 @@ $('addr').addEventListener('input', () => { $('yr').value = ''; }); // 주소 �
 $('cands').onclick = e => { const p = e.target.dataset.pnu; if (p) { $('yr').value = ''; go(p); } };
 ['noDirect', 'noNew', 'showOff'].forEach(id => $(id).onchange = render);
 $('showOffPins').onchange = drawMap;
+/* 용도지역 색 덮기(카카오 지도 기본 제공 겹침) */
+function zoneOverlay(){ if (!kmap || !window.kakao) return; const id = kakao.maps.MapTypeId.USE_DISTRICT;
+  $('zoneOn').checked ? kmap.addOverlayMapTypeId(id) : kmap.removeOverlayMapTypeId(id); }
+$('zoneOn').onchange = zoneOverlay;
 $('bubNear').onclick = () => bubTop('near');
 $('bubSim').onclick = () => bubTop('sim');
 $('bubOff').onclick = () => { SHOW = new Set(); render(); };
