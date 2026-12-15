@@ -50,7 +50,17 @@
   .big .b.mid{border:2px solid var(--accent);background:var(--accent-soft)}
   .big .k{font-size:13px;color:var(--ink-2)}
   .big .v{font-size:26px;font-weight:800;letter-spacing:-.5px;margin-top:2px}
-  .big .s{font-size:12px;color:var(--ink-2);margin-top:3px}
+  .big .s{font-size:12px;color:var(--faint);margin-top:2px}
+  .big .u{font-size:13px;font-weight:600;color:var(--ink-2);margin-top:4px}
+  .big .x{font-size:12px;color:var(--ink-2);margin-top:6px}
+  .sub{margin:-4px 2px 12px;color:var(--ink-2);font-size:13px}
+  /* 실거래 목록 = 아파트 시점수정 거래표와 같은 모양(제목 줄 고정, 줄 누르면 선택 → 📋 복사, 가치형성요인 칸) */
+  #tradesWrap{max-height:70vh;padding:0}
+  #tradesWrap th{position:sticky;top:0;z-index:1}
+  td.note{white-space:normal;min-width:150px;font-size:12px}
+  td.fac{padding:3px 8px}
+  .facin{width:64px;padding:3px 6px;text-align:right;font-variant-numeric:tabular-nums}
+  .facin.bad{border-color:var(--danger);background:var(--danger-bg)}
   .tbl{overflow:auto}
   table{width:100%;border-collapse:collapse;font-size:13px}
   th,td{border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
@@ -117,7 +127,7 @@
       <div><label>준공 몇 년 이내</label><input id="age" value="10" inputmode="numeric"></div>
       <div><label>반경 km</label><input id="radius" value="2" inputmode="decimal"></div>
       <div><label>기간</label><select id="months"><option value="6">6개월</option><option value="12" selected>12개월</option><option value="24">24개월</option></select></div>
-      <div><label>기준일</label><input id="date" data-date placeholder="오늘"></div>
+      <div><label>작성일 <span class="hint" id="baseHint"></span></label><input id="date" data-date placeholder="오늘" autocomplete="off"></div>
       <div><button class="primary" id="go" type="button">조회</button></div>
     </div>
     <div class="hint" id="prog" style="margin-top:8px"></div>
@@ -141,6 +151,7 @@
 
     <div class="card hidden" id="ownBox"></div>
     <div class="big" id="big"></div>
+    <div class="sub" id="subline"></div>
 
     <div class="card">
       <h2>지도<span class="hint">★ 본건 · 점선 = 조회 반경 · 핀 색 = 단지 중위 거래가(연파랑 낮음 → 진남색 높음), 회색 = 뺀 단지 · 핀을 누르면 거래 내역</span></h2>
@@ -151,7 +162,7 @@
       <div class="card"><h2>단지 규모별</h2><div class="tbl"><table id="byScale"></table></div>
         <div class="hint" style="margin-top:6px">대단지 300세대 이상, 중규모 100~299세대, 소규모 100세대 미만</div></div>
       <div class="card"><h2>층 구간별</h2><div class="tbl"><table id="byFloor"></table></div>
-        <div class="hint" style="margin-top:6px">단지가 섞인 값, 기간 내 시세 변동 보정 없음</div></div>
+        <div class="hint" style="margin-top:6px">단지가 섞인 값, 시점수정한 기준시점 거래가격(본건 면적 환산)</div></div>
     </div>
 
     <div class="card">
@@ -170,23 +181,27 @@
     </div>
 
     <div class="card">
-      <h2>실거래 목록<span class="hint">최저·중위·최고의 근거 거래(짝수면 중위 = 가운데 두 건 평균) · 제목을 누르면 정렬 · 체크를 풀면 집계 제외</span></h2>
+      <h2>실거래 목록<span class="hint">최저·중간·최고의 근거 거래(짝수면 중간 = 가운데 두 건 평균) · 제목을 누르면 정렬 · 체크를 풀면 집계 제외</span></h2>
       <div class="row" style="margin-bottom:8px">
         <label><input type="checkbox" id="showOff"> 집계에서 빠진 거래도 보기 (직거래, 해제, 뺀 단지)</label>
         <span class="hint" id="trCnt"></span>
+        <span class="hint copytip" style="flex-basis:100%">📋 줄을 누르면 선택(Shift = 범위) → 아래 「복사」로 제목 줄까지 엑셀·구글 시트에 붙여넣기</span>
       </div>
-      <div class="tbl"><table id="trades"></table></div>
+      <div class="tbl" id="tradesWrap" data-copy data-rowsel><table id="trades"></table></div>
     </div>
   </div>
 </main>
-<footer class="tsign">출처: 국토교통부 아파트 매매, 분양권전매 실거래가, 건축물대장(세대수). 시점수정 없는 원 거래가</footer>
+<footer class="tsign">출처: 국토교통부 아파트 매매, 분양권전매 실거래가, 건축물대장(세대수), 한국부동산원 R-ONE 전국주택가격동향조사(월간)</footer>
 
 <script>window.ARAP_DATE_POPUP=true;</script><script src="arap_date.js"></script>
 <script src="arap_sgg_codes.js?v=20261111"></script>
-<script src="arap_apt_nearby.js?v=20261113b"></script><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
+<script src="arap_apt_sise.js?v=20261207b"></script><!-- 시점수정 기준월, 지수 지역(아파트 시점수정과 같은 엔진) -->
+<script src="arap_apt_nearby.js?v=20261215a"></script><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
+<script src="arap_tblcopy.js?v=20261207a"></script><!-- 실거래 목록 줄 누르면 선택 → 「📋 복사」(아파트 시점수정과 같음) -->
 <script>
 'use strict';
-const N = window.ArapAptNearby, SGG = window.ARAP_SGG_CODES || [];
+const N = window.ArapAptNearby, A = window.ArapAptSise, SGG = window.ARAP_SGG_CODES || [];
+const STATBL = 'A_2024_00045'; // 부동산원 월간 아파트 매매가격지수(아파트 시점수정과 같음)
 const PROXY = 'https://ongyeol-proxy.woojin-apr.workers.dev';
 const VW = 'https://api.vworld.kr', VKEY_DEFAULT = '8D5CB15B-426D-3015-9680-618B587ACBCB';
 const GEO_KEY = 'arap-apt-nearby-geo', GEO_VER = 2, MAX_SGG = 5;
@@ -309,6 +324,40 @@ async function rtmsMonth(lawd, ym, svc){ // svc: 없음(매매) | 'silv'(분양�
   return items;
 }
 
+/* 부동산원 R-ONE 한 달 전체(지역 236개) - 프록시 /rone, 같은 달은 한 번만 (m41z7ewj.html roneMonth와 같음) */
+const monthCache = {};
+function roneMonth(ym){
+  if (!monthCache[ym]) monthCache[ym] = (async () => {
+    const j = await getJson(PROXY + '/rone?STATBL_ID=' + STATBL + '&DTACYCLE_CD=MM&WRTTIME_IDTFR_ID=' + ym + '&pSize=1000&pIndex=1');
+    if (j && j.error) throw new Error('부동산원 지수 조회 실패: ' + j.error);
+    const rows = (j && j.SttsApiTblData && j.SttsApiTblData[1] && j.SttsApiTblData[1].row) || [];
+    return {vals: new Map(rows.map(r => [Number(r.CLS_ID), Number(r.DTA_VAL)])), list: rows.map(r => ({cls: Number(r.CLS_ID), path: r.CLS_FULLNM}))};
+  })().catch(e => { delete monthCache[ym]; throw e; });
+  return monthCache[ym];
+}
+/* 시점수정: 기준월 = 작성일 기준 공표된 최신월(자료 없으면 한 달씩 당김), 지수 = 단지 소재 시군구(없으면 시, 시도). 본건 전용면적으로 환산 */
+async function adjustAll(complexes, to, area){
+  const ruleYm = A.baseMonthByRule(to);
+  let baseYm = ruleYm, baseTbl = null;
+  for (let k = 0; k < 4; k++){ baseTbl = await roneMonth(baseYm); if (baseTbl.list.length) break; baseYm = A.ymAdd(baseYm, -1); }
+  if (!baseTbl.list.length) throw new Error('부동산원 기준월 지수를 못 가져왔어요.');
+  const back = Array.from({length: 18}, (_, i) => A.ymAdd(baseYm, -i)); // 지수 기준시점(=100) 찾기용
+  const yms = [...new Set([...complexes.flatMap(c => c.trades.map(t => t.date.slice(0, 4) + t.date.slice(5, 7))).filter(ym => ym <= baseYm), ...back])];
+  const tbls = {[baseYm]: baseTbl};
+  (await pool(yms, 6, ym => roneMonth(ym).catch(() => null))).forEach((t, i) => { if (t) tbls[yms[i]] = t; });
+  const idx = (cls, ym) => { const t = tbls[ym]; return (t && t.vals.get(Number(cls))) || null; };
+  const regions = new Map();
+  for (const c of complexes){
+    const ent = SGG.find(e => e.code === c.code) || {};
+    c.chain = A.roneChain(ent.sido, ent.sgg, baseTbl.list);
+    if (c.chain[0]) regions.set(c.chain[0].cls, c.chain[0]);
+    c.trades.forEach(t => N.timeAdjust(t, c.chain, baseYm, idx, area));
+  }
+  const c0 = [...regions.values()][0];
+  const idxBase = c0 ? back.find(ym => { const v = idx(c0.cls, ym); return v != null && Math.abs(v - 100) < 1e-9; }) || null : null;
+  return {baseYm, ruleYm, idxBase, regions: [...regions.values()]};
+}
+
 /* 프록시 판 번호 (5판부터 svc=silv). 4판은 svc=silv를 모르고 매매를 돌려주므로 먼저 확인 */
 let _proxyVer = null;
 async function proxyVer(){
@@ -395,33 +444,49 @@ async function search(pick){
     complexes.push(Object.assign(c, {x: f.x, y: f.y, dist, own: N.isOwn(subj.pnu, f.pnu, dist), hhld: f.hhld, flr: f.flr, sgg: (sggs.find(s => s.code === c.code) || {}).name || c.code}));
   });
   complexes.sort((a, b) => (b.own - a.own) || (a.dist - b.dist));
+  prog('시점수정 지수 받는 중...');
+  const adj = await adjustAll(complexes, to, area);
   const warns = [];
+  const noIdx = complexes.reduce((n, c) => n + c.trades.filter(t => t.ratio == null).length, 0);
+  if (noIdx) warns.push(`부동산원 지수가 없어 시점수정을 못 한 거래 ${noIdx}건은 집계에서 뺐어요.`);
   if (silvOff) warns.push(SILV_MSG[silvOff]);
   if (errs.length) warns.push(`실거래 조회 실패 ${errs.length}건 (예: ${errs[0]})`);
   if (nogeo) warns.push(`좌표를 못 찾아 빠진 단지 ${nogeo}곳`);
   if (!complexes.length) warns.push('조건에 맞는 단지가 없어요. 반경이나 준공 연수, 면적 허용폭을 넓혀보세요.');
   prog('');
   return {subject: subj, candidates: cands.length > 1 ? cands : [], sggs, complexes, warns,
-          params: {area, tol, age, radiusKm: radius / 1000, months, date: to, from, minYear}};
+          params: {area, tol, age, radiusKm: radius / 1000, months, date: to, from, minYear}, adj};
 }
 
 /* ── 화면 ── */
-const tradeOk = t => !t.cancelled && !($('noDirect').checked && t.direct) && !OFFT.has(t);
+const tradeOk = t => !t.cancelled && t.sp != null && !($('noDirect').checked && t.direct) && !OFFT.has(t); // 집계 값 = 기준시점 거래가격(시점수정, 본건 면적 환산)
 function cxOn(c){
   if (OFF.has(c.id)) return false;
   if (c.hhld == null) return $('unkH').checked;
   return c.hhld >= (parseInt($('minH').value, 10) || 0);
 }
 function used(){ const out = []; for (const c of R.complexes) if (cxOn(c)) for (const t of c.trades) if (tradeOk(t)) out.push({c, t}); return out; }
-const st = list => N.stat(list.map(x => x.t.price));
+const st = list => N.stat(list.map(x => x.t.sp));
 const nCx = list => new Set(list.map(x => x.c.id)).size;
 const ipjOf = v => N.ipj(v, $('kwon').value, $('bun').value, $('paid').value);
 const scopeText = () => { const P = R.params; return `${R.subject.addr} 반경 ${P.radiusKm}km, 전용 ${P.area}±${P.tol}㎡, ${P.minYear}년 이후 준공, ${P.from} ~ ${P.date} 계약`; };
+const idxText = () => { const J = R.adj; return `부동산원 지수 ${A.fmtYm(J.baseYm)} 기준 시점수정, 본건 ${R.params.area}㎡ 환산`; };
+const W = A.fmtWon, num = v => v == null ? '' : Math.round(v).toLocaleString('ko-KR');
+const dot = d => String(d || '').replace(/-/g, '.');
+/* 가치형성요인(아파트 시점수정과 같음): 줄마다 직접 넣는 값, 요인 반영가격 = 기준시점 거래가격 x 요인. 집계에는 안 넣음 */
+function parseFactor(v){
+  v = String(v == null ? '' : v).replace(/\s+/g, '').replace(/,/g, '.');
+  if (!v) return null;
+  const pct = /%$/.test(v), n = Number(pct ? v.slice(0, -1) : v);
+  return isFinite(n) && n > 0 ? (pct ? n / 100 : n) : NaN;
+}
+function facTxt(f){ if (f == null || !isFinite(f)) return ''; const d = (String(+f.toFixed(5)).split('.')[1] || '').length; return f.toFixed(Math.max(2, d)); }
+const facPrice = t => t.sp != null && t.factor != null ? t.sp * t.factor : null;
 
 /* 표 머리 클릭 정렬 (m41z7ewj.html과 같은 방식): 처음 누르면 오름, 다시 누르면 내림.
    원값 비교(금액, 날짜), 빈 값은 항상 맨 아래, 같으면 원래 순서. 구분, 기준 칸은 원래 순서(대단지→소규모, 저층→고층).
    표마다 따로 기억, 새로 조회해도 유지. 엑셀 단지, 거래목록 시트도 화면 단지 순서. */
-const SORT = {trades: {k: 'price', dir: 1}};
+const SORT = {trades: {k: 'sp', dir: 1}}; // 실거래 목록 처음엔 기준시점 거래가격 오름(최저 → 최고 표시와 같은 순서)
 function sortBy(id, list, val){
   const s = SORT[id]; if (!s) return list;
   const get = val || ((r, k) => r[k]);
@@ -435,11 +500,11 @@ function sortBy(id, list, val){
 }
 function headRow(id, cols){
   const s = SORT[id];
-  return '<tr>' + cols.map(([k, t]) => `<th data-sk="${k}">${t}<span class="ar">${s && s.k === k ? (s.dir > 0 ? '▲' : '▼') : ''}</span></th>`).join('') + '</tr>';
+  return '<thead><tr>' + cols.map(([k, t]) => `<th data-sk="${k}">${t}<span class="ar">${s && s.k === k ? (s.dir > 0 ? '▲' : '▼') : ''}</span></th>`).join('') + '</tr></thead>';
 }
 function listRows(){
   const rows = R.complexes.map(c => {
-    const ok = c.trades.filter(tradeOk), s = N.stat(ok.map(t => t.price)), last = ok[0];
+    const ok = c.trades.filter(tradeOk), s = N.stat(ok.map(t => t.sp)), last = ok[0];
     return {c, s, last, sc: N.scale(c.hhld)};
   });
   return sortBy('list', rows, ({c, s, last}, k) => ({
@@ -452,28 +517,34 @@ function render(){
   if (!R) return;
   const u = used(), all = st(u);
   $('scope').textContent = scopeText() + ` (${R.sggs.map(s => s.name).join(', ')})`;
-  const card = (k, v, cls) => { const x = ipjOf(v); return `<div class="b ${cls}"><div class="k">${k}</div><div class="v">${v != null ? eok(v) + '억' : '-'}</div><div class="s">${x != null ? '입주권 환산 ' + eok(x) + '억' : ''}</div></div>`; };
-  $('big').innerHTML = card('최저', all.min, '') + card(`중위 (${all.n}건, ${nCx(u)}개 단지)`, all.mid, 'mid') + card('최고', all.max, '');
+  // 아파트 시점수정과 같은 카드: 금액(억 만원), 원, ㎡당 + 입주권 환산
+  const card = (k, v, cls) => { const x = ipjOf(v); return `<div class="b ${cls}"><div class="k">${k}</div><div class="v">${v != null ? W(v) : '-'}</div><div class="s">${v != null ? num(v) + '원' : ''}</div>`
+    + `<div class="u">${v != null ? '㎡당 ' + num(v / R.params.area) + '원' : ''}</div>${x != null ? `<div class="x">입주권 환산 <b>${W(x)}</b></div>` : ''}</div>`; };
+  $('big').innerHTML = card('최저', all.min, '') + card('중간', all.mid, 'mid') + card('최고', all.max, '');
+  const J = R.adj, rg = J.regions.map(c => c.path.split('>').slice(-1)[0]);
+  $('subline').innerHTML = `집계 <b>${all.n}</b>건, ${nCx(u)}개 단지 / 전체 ${R.complexes.reduce((n, c) => n + c.trades.length, 0)}건, 지수 ${esc(rg.join(', ') || '-')} (단지 소재 시군구), 기준월 <b>${A.fmtYm(J.baseYm)}</b>`
+    + (J.idxBase ? ` (${A.fmtYm(J.idxBase)}=100)` : '') + (J.baseYm !== J.ruleYm ? ` <span class="tag bad">규칙상 ${A.fmtYm(J.ruleYm)} 자료 없음</span>` : '') + `, 본건 전용 ${R.params.area}㎡로 환산`;
 
-  const own = N.stat(R.complexes.filter(c => c.own).flatMap(c => c.trades.filter(tradeOk).map(t => t.price)));
+  const own = N.stat(R.complexes.filter(c => c.own).flatMap(c => c.trades.filter(tradeOk).map(t => t.sp)));
   $('ownBox').classList.toggle('hidden', !own.n);
-  if (own.n) { const x = ipjOf(own.mid); $('ownBox').innerHTML = `<span class="tag own">본건 단지</span> 같은 단지 거래 ${own.n}건: 최저 <b>${eok(own.min)}억</b> / 중위 <b>${eok(own.mid)}억</b> / 최고 <b>${eok(own.max)}억</b>${x != null ? ' (입주권 환산 중위 ' + eok(x) + '억)' : ''}<div class="hint" style="margin-top:4px">본건 단지 거래가 우선, 아래 주변 단지 집계는 참고</div>`; }
+  if (own.n) { const x = ipjOf(own.mid); $('ownBox').innerHTML = `<span class="tag own">본건 단지</span> 같은 단지 거래 ${own.n}건(시점수정): 최저 <b>${W(own.min)}</b> / 중간 <b>${W(own.mid)}</b> / 최고 <b>${W(own.max)}</b>${x != null ? ' (입주권 환산 중간 ' + W(x) + ')' : ''}<div class="hint" style="margin-top:4px">본건 단지 거래가 우선, 아래 주변 단지 집계는 참고</div>`; }
 
-  const GH = [['i', '구분'], ['nc', '단지 수'], ['n', '건수'], ['min', '최저'], ['mid', '중위'], ['max', '최고']];
+  const GH = [['i', '구분'], ['nc', '단지 수'], ['n', '건수'], ['min', '최저(억)'], ['mid', '중간(억)'], ['max', '최고(억)']];
   const grpRows = (id, names, fn) => sortBy(id, names.map((nm, i) => { const l = u.filter(x => fn(x) === nm), s = st(l); return s.n ? {i, nm, nc: nCx(l), n: s.n, min: s.min, mid: s.mid, max: s.max} : null; }).filter(Boolean))
     .map(r => `<tr><td>${r.nm}</td><td class="n">${r.nc}</td><td class="n">${r.n}</td><td class="n">${eok(r.min)}</td><td class="n"><b>${eok(r.mid)}</b></td><td class="n">${eok(r.max)}</td></tr>`).join('');
-  $('byScale').innerHTML = headRow('byScale', GH) + grpRows('byScale', N.SCALES, x => N.scale(x.c.hhld));
-  $('byFloor').innerHTML = headRow('byFloor', GH) + grpRows('byFloor', N.BANDS, x => N.band(x.t.floor));
+  const tb = h => h ? '<tbody>' + h + '</tbody>' : '';
+  $('byScale').innerHTML = headRow('byScale', GH) + tb(grpRows('byScale', N.SCALES, x => N.scale(x.c.hhld)));
+  $('byFloor').innerHTML = headRow('byFloor', GH) + tb(grpRows('byFloor', N.BANDS, x => N.band(x.t.floor)));
 
   const bun = parseFloat($('bun').value);
-  $('ipjT').innerHTML = ipjOf(0) == null ? '' : headRow('ipjT', [['i', '기준'], ['v', '준공 후 가치'], ['prem', '프레미엄'], ['ipj', '입주권']]) +
-    sortBy('ipjT', [['전체 최저', all.min], ['전체 중위', all.mid], ['전체 최고', all.max],
-     ...N.SCALES.map(sc => { const s = st(u.filter(x => N.scale(x.c.hhld) === sc)); return s.n ? [sc + ' 중위', s.mid] : null; }).filter(Boolean)]
+  $('ipjT').innerHTML = ipjOf(0) == null ? '' : headRow('ipjT', [['i', '기준'], ['v', '준공 후 가치(억)'], ['prem', '프레미엄(억)'], ['ipj', '입주권(억)']]) + '<tbody>' +
+    sortBy('ipjT', [['전체 최저', all.min], ['전체 중간', all.mid], ['전체 최고', all.max],
+     ...N.SCALES.map(sc => { const s = st(u.filter(x => N.scale(x.c.hhld) === sc)); return s.n ? [sc + ' 중간', s.mid] : null; }).filter(Boolean)]
       .filter(([, v]) => v != null).map(([k, v], i) => ({i, k, v, prem: v - bun * 1e8, ipj: ipjOf(v)})))
-    .map(r => `<tr><td>${r.k}</td><td class="n">${eok(r.v)}</td><td class="n">${eok(r.prem)}</td><td class="n"><b>${eok(r.ipj)}</b></td></tr>`).join('');
+    .map(r => `<tr><td>${r.k}</td><td class="n">${eok(r.v)}</td><td class="n">${eok(r.prem)}</td><td class="n"><b>${eok(r.ipj)}</b></td></tr>`).join('') + '</tbody>';
 
   let h = headRow('list', [['on', ''], ['dist', '거리'], ['name', '단지'], ['addr', '법정동 지번'], ['built', '준공'], ['hhld', '세대수'], ['flr', '최고층'],
-    ['n', '건수'], ['min', '최저'], ['mid', '중위'], ['max', '최고'], ['lastDate', '최근 계약'], ['lastPrice', '최근 거래가']]);
+    ['n', '건수'], ['min', '최저(억)'], ['mid', '중간(억)'], ['max', '최고(억)'], ['lastDate', '최근 계약'], ['lastPrice', '최근 거래가(억)']]) + '<tbody>';
   for (const {c, s, last, sc} of listRows()){
     h += `<tr class="cx ${cxOn(c) ? '' : 'off'} ${SEL === c.id ? 'sel' : ''}" data-id="${esc(c.id)}"><td class="c"><input type="checkbox" data-ck="${esc(c.id)}" ${OFF.has(c.id) ? '' : 'checked'}></td>
       <td class="n">${c.dist >= 1000 ? (c.dist / 1000).toFixed(2) + 'km' : c.dist + 'm'}</td>
@@ -481,12 +552,12 @@ function render(){
       <td>${esc(c.sgg)} ${esc(c.umd)} ${esc(c.jibun)}</td><td class="c">${c.built ?? '전매'}</td>
       <td class="n">${c.hhld != null ? c.hhld.toLocaleString('ko-KR') : '-'}</td><td class="n">${c.flr ?? '-'}</td>
       <td class="n">${s.n}</td><td class="n">${s.n ? eok(s.min) : ''}</td><td class="n"><b>${s.n ? eok(s.mid) : ''}</b></td><td class="n">${s.n ? eok(s.max) : ''}</td>
-      <td class="c">${last ? last.date : ''}</td><td class="n">${last ? eok(last.price) + ' (' + (last.floor ?? '-') + '층)' : ''}</td></tr>`;
+      <td class="c">${last ? dot(last.date) : ''}</td><td class="n">${last ? eok(last.price) + ' (' + (last.floor ?? '-') + '층)' : ''}</td></tr>`;
     if (OPEN.has(c.id)) for (const t of c.trades)
       h += `<tr class="tr ${tradeOk(t) ? '' : 'x'}"><td></td><td></td><td colspan="2">${t.date} 계약${t.dong ? ', ' + esc(t.dong) + '동' : ''}${t.kind !== '매매' ? '<span class="tag own">' + esc(t.kind) + ' 전매</span>' : ''}${t.direct ? '<span class="tag">직거래</span>' : ''}${t.cancelled ? '<span class="tag bad">해제</span>' : ''}</td>
-        <td></td><td class="n">${t.area.toFixed(2)}㎡</td><td class="n">${t.floor ?? '-'}층</td><td></td><td></td><td class="n"><b>${eok(t.price)}</b></td><td></td><td colspan="2" class="n">㎡당 ${Math.round(t.price / t.area / 1e4).toLocaleString('ko-KR')}만원</td></tr>`;
+        <td></td><td class="n">${t.area.toFixed(2)}㎡</td><td class="n">${t.floor ?? '-'}층</td><td class="n">거래 ${eok(t.price)}</td><td class="n">x ${t.ratio != null ? t.ratio.toFixed(5) : '-'}</td><td class="n"><b>${t.sp != null ? eok(t.sp) : '-'}</b></td><td></td><td colspan="2" class="n">시점수정 ㎡당 ${t.unit != null ? Math.round(t.unit / 1e4).toLocaleString('ko-KR') + '만원' : '-'}</td></tr>`;
   }
-  $('list').innerHTML = h;
+  $('list').innerHTML = h + '</tbody>';
   renderTrades(u, all);
   nearMap();
 }
@@ -534,11 +605,11 @@ async function nearMap(){
   else if (!R.drawn){ kmap.relayout(); kmap.setCenter(center); kmap.setLevel(mapLevel(radius)); R.drawn = true; }
   kobjs.forEach(o => o.setMap(null)); kobjs = [];
   kobjs.push(new K.Circle({center, radius, strokeWeight: 1.5, strokeColor: '#2563eb', strokeOpacity: 0.9, strokeStyle: 'dash', fillColor: '#2563eb', fillOpacity: 0.04, map: kmap}));
-  const pins = R.complexes.filter(c => c.x != null).map(c => ({c, on: cxOn(c), s: N.stat(c.trades.filter(tradeOk).map(t => t.price))}));
+  const pins = R.complexes.filter(c => c.x != null).map(c => ({c, on: cxOn(c), s: N.stat(c.trades.filter(tradeOk).map(t => t.sp))}));
   const ms = pins.filter(p => p.on && p.s.n).map(p => p.s.mid), lo = Math.min(...ms), hi = Math.max(...ms);
   for (const {c, on, s} of pins){
     const sel = SEL === c.id, live = on && s.n;
-    const line = !on ? '집계에서 뺀 단지' : s.n ? `중위 ${eok(s.mid)}억 · ${s.n}건` : '집계할 거래 없음';
+    const line = !on ? '집계에서 뺀 단지' : s.n ? `중간 ${eok(s.mid)}억 · ${s.n}건` : '집계할 거래 없음';
     const el = pinEl((sel ? 'sel ' : '') + (live ? '' : 'off'), live ? unitColor(s.mid, lo, hi) : '#cbd5e1', (c.own ? '본건 단지 · ' : '') + shortName(c.name), line, () => pinOpen(c.id));
     kobjs.push(new K.CustomOverlay({position: new K.LatLng(c.y, c.x), content: el, xAnchor: 0, yAnchor: 0, zIndex: sel ? 4 : live ? 2 : 1, clickable: true, map: kmap}));
   }
@@ -555,13 +626,14 @@ function pinOpen(id){
   if (row) row.scrollIntoView({behavior: 'smooth', block: 'center'});
 }
 
-/* 실거래 목록: 집계에 든 거래(+ 원하면 빠진 거래). 최저, 중위(짝수면 가운데 두 건), 최고 거래에 표시 */
+/* 실거래 목록 = 아파트 시점수정 거래표와 같은 칸(2026-12-15): 거래가 → 시점수정치 → 시점수정 ㎡단가 → 기준시점 거래가격(본건 면적 환산)
+   → 가치형성요인, 요인 반영가격. 거리, 준공, 세대수는 그대로. 최저, 중간(짝수면 가운데 두 건), 최고 거래에 표시. 줄 누르면 선택 → 「📋 복사」 */
 function renderTrades(u, all){
-  const byPrice = u.slice().sort((a, b) => a.t.price - b.t.price), mark = new Map();
-  if (byPrice.length){
-    const n = byPrice.length;
-    (n % 2 ? [byPrice[(n - 1) / 2]] : [byPrice[n / 2 - 1], byPrice[n / 2]]).forEach(x => mark.set(x.t, '중위'));
-    mark.set(byPrice[0].t, '최저'); mark.set(byPrice[n - 1].t, '최고');
+  const byVal = u.slice().sort((a, b) => a.t.sp - b.t.sp), mark = new Map();
+  if (byVal.length){
+    const n = byVal.length;
+    (n % 2 ? [byVal[(n - 1) / 2]] : [byVal[n / 2 - 1], byVal[n / 2]]).forEach(x => mark.set(x.t, '중간'));
+    mark.set(byVal[0].t, '최저'); mark.set(byVal[n - 1].t, '최고');
   }
   const showOff = $('showOff').checked;
   const rows = [];
@@ -571,18 +643,22 @@ function renderTrades(u, all){
   }
   TROWS = sortBy('trades', rows, ({c, t, on}, k) => ({
     on: on ? 0 : 1, date: t.date, name: c.name, dist: c.dist, built: c.built, hhld: c.hhld, dong: t.dong, floor: t.floor, area: t.area,
-    price: t.price, unit: t.price / t.area, kind: t.kind, note: mark.get(t) || ''})[k]);
+    price: t.price, ratio: t.ratio, unit: t.unit, sp: t.sp, factor: t.factor, facp: facPrice(t), kind: t.kind, note: mark.get(t) || ''})[k]);
   $('trCnt').textContent = `집계 ${u.length}건${showOff ? `, 빠진 거래 ${rows.length - u.length}건 같이 표시` : ''}`;
-  const markTag = m => m ? `<span class="tag ${m === '중위' ? 'own' : 'big3'}">${m}</span>` : '';
-  $('trades').innerHTML = headRow('trades', [['on', ''], ['date', '계약일'], ['name', '단지'], ['dist', '거리'], ['built', '준공'], ['hhld', '세대수'],
-    ['dong', '동'], ['floor', '층'], ['area', '전용㎡'], ['price', '거래가(억)'], ['unit', '㎡당(만원)'], ['kind', '구분'], ['note', '비고']]) +
-    TROWS.map(({c, t, on}, i) => `<tr class="${on ? '' : 'off'}"><td class="c"><input type="checkbox" data-ti="${i}" ${OFFT.has(t) ? '' : 'checked'}></td>
-      <td class="c">${t.date}</td><td>${c.own ? '<span class="tag own">본건 단지</span> ' : ''}${esc(c.name)}</td>
+  const markTag = m => m ? `<span class="tag ${m === '중간' ? 'own' : 'big3'}">${m}</span>` : '';
+  $('trades').innerHTML = headRow('trades', [['on', '집계'], ['date', '계약일'], ['name', '단지'], ['dist', '거리'], ['built', '준공'], ['hhld', '세대수'],
+    ['dong', '동'], ['floor', '층'], ['area', '전용(㎡)'], ['price', '거래가'], ['ratio', '시점수정치'], ['unit', '시점수정 ㎡단가'], ['sp', '기준시점 거래가격'],
+    ['factor', '가치형성요인'], ['facp', '요인 반영가격'], ['kind', '구분'], ['note', '비고']]) + '<tbody>' +
+    TROWS.map(({c, t, on}, i) => { const fp = facPrice(t); return `<tr class="${on ? '' : 'off'}"><td class="c"><input type="checkbox" data-ti="${i}" ${OFFT.has(t) ? '' : 'checked'}></td>
+      <td class="c">${dot(t.date)}</td><td>${c.own ? '<span class="tag own">본건 단지</span> ' : ''}${esc(c.name)}</td>
       <td class="n">${c.dist >= 1000 ? (c.dist / 1000).toFixed(2) + 'km' : c.dist + 'm'}</td><td class="c">${c.built ?? '전매'}</td>
-      <td class="n">${c.hhld != null ? c.hhld.toLocaleString('ko-KR') : '-'}</td><td class="c">${esc(t.dong || '')}</td><td class="n">${t.floor ?? '-'}</td>
-      <td class="n">${t.area.toFixed(2)}</td><td class="n"><b>${eok(t.price)}</b></td><td class="n">${Math.round(t.price / t.area / 1e4).toLocaleString('ko-KR')}</td>
+      <td class="n">${c.hhld != null ? c.hhld.toLocaleString('ko-KR') : '-'}</td><td class="c">${esc(t.dong || '')}</td><td class="c">${t.floor ?? ''}</td>
+      <td class="n">${t.area.toFixed(2)}</td><td class="n" data-v="${t.price}">${W(t.price)}</td><td class="n">${t.ratio != null ? t.ratio.toFixed(5) : ''}</td>
+      <td class="n">${t.unit != null ? num(t.unit) : ''}</td><td class="n" data-v="${t.sp != null ? Math.round(t.sp) : ''}"><b>${t.sp != null ? W(t.sp) : ''}</b></td>
+      <td class="c fac"><input class="facin" data-fi="${i}" inputmode="decimal" autocomplete="off" aria-label="가치형성요인" value="${facTxt(t.factor)}"></td>
+      <td class="n facp" data-v="${fp != null ? Math.round(fp) : ''}">${fp != null ? '<b>' + W(fp) + '</b>' : ''}</td>
       <td class="c">${t.kind === '매매' ? '매매' : esc(t.kind) + ' 전매'}</td>
-      <td>${markTag(on && mark.get(t))}${t.direct ? '<span class="tag">직거래</span>' : ''}${t.cancelled ? '<span class="tag bad">해제</span>' : ''}${!cxOn(c) ? '<span class="tag">뺀 단지</span>' : ''}</td></tr>`).join('');
+      <td class="note">${markTag(on && mark.get(t))}${t.idxNote ? `<span class="tag ${t.ratio == null ? 'bad' : ''}">${esc(t.idxNote)}</span>` : ''}${t.direct ? '<span class="tag">직거래</span>' : ''}${t.cancelled ? '<span class="tag bad">해제</span>' : ''}${!cxOn(c) ? '<span class="tag">뺀 단지</span>' : ''}</td></tr>`; }).join('') + '</tbody>';
 }
 
 function showMsg(list, cls){ $('msg').innerHTML = (list || []).map(m => `<div class="msg ${cls}">${esc(m)}</div>`).join(''); }
@@ -604,9 +680,9 @@ async function go(pick){
 function conclusion(){
   const u = used(), a = st(u);
   let s = `[인근 유사 신축 실거래] ${scopeText()}\n`;
-  s += `전체 ${a.n}건: 최저 ${a.n ? eok(a.min) : '-'}억 / 중위 ${a.n ? eok(a.mid) : '-'}억 / 최고 ${a.n ? eok(a.max) : '-'}억\n`;
+  s += `전체 ${a.n}건: 최저 ${a.n ? W(a.min) : '-'} / 중간 ${a.n ? W(a.mid) : '-'} / 최고 ${a.n ? W(a.max) : '-'} (${idxText()})\n`;
   for (const sc of N.SCALES){ const t = st(u.filter(x => N.scale(x.c.hhld) === sc)); if (t.n) s += `${sc} ${t.n}건: ${eok(t.min)} / ${eok(t.mid)} / ${eok(t.max)}억\n`; }
-  if (ipjOf(0) != null && a.n) s += `입주권 환산(권리가액 ${$('kwon').value}억, 분양가 ${$('bun').value}억, 기납부 ${$('paid').value || 0}억): 최저 ${eok(ipjOf(a.min))} / 중위 ${eok(ipjOf(a.mid))} / 최고 ${eok(ipjOf(a.max))}억\n`;
+  if (ipjOf(0) != null && a.n) s += `입주권 환산(권리가액 ${$('kwon').value}억, 분양가 ${$('bun').value}억, 기납부 ${$('paid').value || 0}억): 최저 ${eok(ipjOf(a.min))} / 중간 ${eok(ipjOf(a.mid))} / 최고 ${eok(ipjOf(a.max))}억\n`;
   return s;
 }
 
@@ -630,16 +706,17 @@ async function buildXlsx(){
     head.forEach((h, j) => { const w = Math.max(String(h).length, ...data.map(r => String(r[j] ?? '').length)) * 1.7 + 2; const col = ws.getColumn(j + 1); col.width = Math.min(40, Math.max(col.width || 8, w)); });
     return r0 + data.length + 2;
   }
-  const sh = ['구분', '단지 수', '건수', '최저(억원)', '중위(억원)', '최고(억원)'];
+  const sh = ['구분', '단지 수', '건수', '최저(억원)', '중간(억원)', '최고(억원)'];
   const grp = (names, fn) => names.map(nm => { const l = u.filter(x => fn(x) === nm), s = st(l); return s.n ? [nm, nCx(l), s.n, E(s.min), E(s.mid), E(s.max)] : null; }).filter(Boolean);
 
   const ws = wb.addWorksheet('요약', {views: [{showGridLines: false}]});
   title(ws, `${R.subject.addr} 인근 유사 신축 실거래`);
-  [`출처: 국토교통부 아파트 매매 실거래가 자료 (${R.sggs.map(s => s.name).join(', ')}), 조회일 ${todayIso()}`,
+  [`출처: 국토교통부 아파트 매매 실거래가 자료 (${R.sggs.map(s => s.name).join(', ')}), 한국부동산원 R-ONE 월간 아파트 매매가격지수, 조회일 ${todayIso()}`,
    `조건: 반경 ${P.radiusKm}km, 전용 ${P.area}±${P.tol}㎡, ${P.minYear}년 이후 준공, 계약 ${P.from} ~ ${P.date}, 해제 제외${$('noDirect').checked ? ', 직거래 제외' : ''}`,
-   '세대수, 최고층: 건축물대장. 금액은 시점수정 없는 원 거래가. 대단지 300세대 이상, 중규모 100~299, 소규모 100 미만']
+   `금액 = 기준시점 거래가격: 거래가 x 시점수정치(기준월 ${A.fmtYm(R.adj.baseYm)} 지수 / 계약월 지수, 단지 소재 시군구) ÷ 전용면적 x 본건 ${P.area}㎡`,
+   '세대수, 최고층: 건축물대장. 대단지 300세대 이상, 중규모 100~299, 소규모 100 미만']
     .forEach((t, i) => { const c = ws.getCell('A' + (2 + i)); c.value = t; c.font = {size: 9, color: {argb: 'FF595959'}}; c.alignment = {wrapText: false}; });
-  let r = 6;
+  let r = 7;
   const block = (name, head, data) => { ws.getCell('A' + r).value = name; ws.getCell('A' + r).font = {bold: true}; r = table(ws, r + 1, head, data); };
   block('전체', sh, a.n ? [['전체', nCx(u), a.n, E(a.min), E(a.mid), E(a.max)]] : []);
   block('단지 규모별', sh, grp(N.SCALES, x => N.scale(x.c.hhld)));
@@ -651,12 +728,16 @@ async function buildXlsx(){
   const cxs = listRows().map(r => r.c);
   title(ws2, SORT.list ? '단지 목록 (화면 정렬 순)' : '단지 목록 (거리순)');
   table(ws2, 3, ['집계', '거리(m)', '시군구', '법정동', '지번', '단지', '준공', '세대수', '최고층', '규모', '건수', '최저(억원)', '중위(억원)', '최고(억원)'],
-    cxs.map(c => { const s = N.stat(c.trades.filter(tradeOk).map(t => t.price)); return [cxOn(c) ? 'O' : '', c.dist, c.sgg, c.umd, c.jibun, (c.own ? '[본건 단지] ' : '') + c.name, c.built, c.hhld, c.flr, N.scale(c.hhld), s.n, E(s.min), E(s.mid), E(s.max)]; }));
+    cxs.map(c => { const s = N.stat(c.trades.filter(tradeOk).map(t => t.sp)); return [cxOn(c) ? 'O' : '', c.dist, c.sgg, c.umd, c.jibun, (c.own ? '[본건 단지] ' : '') + c.name, c.built, c.hhld, c.flr, N.scale(c.hhld), s.n, E(s.min), E(s.mid), E(s.max)]; }));
   const ws3 = wb.addWorksheet('거래목록', {views: [{showGridLines: false, state: 'frozen', ySplit: 3}]});
-  title(ws3, '거래 목록');
-  const th = ['집계', '거리(m)', '법정동', '단지', '준공', '세대수', '구분', '계약일', '거래가(억원)', '전용(㎡)', '층', '동', '거래유형', '해제', '㎡당(만원)'];
-  const tr = cxs.flatMap(c => c.trades.map(t => [cxOn(c) && tradeOk(t) ? 'O' : '', c.dist, c.umd, c.name, c.built, c.hhld, t.kind, t.date, E(t.price), Math.round(t.area * 100) / 100 + 1e-9, t.floor, t.dong, t.direct ? '직거래' : '중개', t.cancelled ? '해제' : '', Math.round(t.price / t.area / 1e4)]));
+  title(ws3, `거래 목록 (시점수정 기준월 ${A.fmtYm(R.adj.baseYm)}, 본건 ${P.area}㎡ 환산)`);
+  const R0 = v => v == null ? null : Math.round(v);
+  const th = ['집계', '거리(m)', '법정동', '단지', '준공', '세대수', '구분', '계약일', '동', '층', '전용(㎡)', '거래가(원)', '계약월 지수', '기준월 지수', '시점수정치', '시점수정 거래가(원)', '시점수정 ㎡단가(원)', '기준시점 거래가격(원)', '가치형성요인', '요인 반영가격(원)', '거래유형', '해제', '비고'];
+  const tr = cxs.flatMap(c => c.trades.map(t => [cxOn(c) && tradeOk(t) ? 'O' : '', c.dist, c.umd, c.name, c.built, c.hhld, t.kind, t.date.replace(/-/g, '.'), t.dong, t.floor, Math.round(t.area * 100) / 100 + 1e-9,
+    t.price, t.iCon, t.iBase, t.ratio != null ? Math.round(t.ratio * 1e5) / 1e5 + 1e-12 : null, R0(t.adj), R0(t.unit), R0(t.sp), t.factor ?? null, R0(facPrice(t)), t.direct ? '직거래' : '중개', t.cancelled ? '해제' : '', t.idxNote || '']));
   table(ws3, 3, th, tr);
+  const FMT = {'계약월 지수': '0.000', '기준월 지수': '0.000', '시점수정치': '0.00000', '가치형성요인': '0.00###', '전용(㎡)': '0.00'};
+  th.forEach((h, j) => { if (FMT[h]) tr.forEach((_, i) => { const c = ws3.getRow(4 + i).getCell(j + 1); if (typeof c.value === 'number') c.numFmt = FMT[h]; }); });
   ws3.autoFilter = {from: {row: 3, column: 1}, to: {row: 3 + tr.length, column: th.length}};
   return wb.xlsx.writeBuffer();
 }
@@ -683,6 +764,25 @@ $('trades').onclick = e => {
   const i = e.target.dataset.ti; if (i == null) return;
   const t = TROWS[+i].t; e.target.checked ? OFFT.delete(t) : OFFT.add(t); render();
 };
+/* 가치형성요인 칸: 치는 동안 그 줄 요인 반영가격만 다시 그림(표를 다시 그리지 않아 커서 유지), 나가면 0.9 → 0.90, Enter·↓ 아랫줄, ↑ 윗줄 */
+$('trades').addEventListener('input', e => {
+  const fi = e.target.dataset.fi; if (fi == null) return;
+  const t = TROWS[+fi].t, f = parseFactor(e.target.value);
+  e.target.classList.toggle('bad', Number.isNaN(f)); t.factor = f == null || Number.isNaN(f) ? undefined : f;
+  const td = e.target.closest('tr').querySelector('.facp'), v = facPrice(t);
+  td.dataset.v = v != null ? Math.round(v) : ''; td.innerHTML = v != null ? '<b>' + W(v) + '</b>' : '';
+});
+$('trades').addEventListener('change', e => { const fi = e.target.dataset.fi; if (fi != null && TROWS[+fi].t.factor != null) e.target.value = facTxt(TROWS[+fi].t.factor); });
+$('trades').addEventListener('keydown', e => {
+  if (!e.target.classList.contains('facin') || !['Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+  const tr = e.target.closest('tr'), to = e.key === 'ArrowUp' ? tr.previousElementSibling : tr.nextElementSibling, nx = to && to.querySelector('.facin');
+  e.preventDefault(); if (nx){ nx.focus(); nx.select(); } else e.target.blur();
+});
+/* 작성일 → 공표 규칙대로 기준월 안내(아파트 시점수정과 같음) */
+function paintBaseHint(){ const iso = readDate($('date').value) || todayIso(); $('baseHint').textContent = '(지수 ' + A.fmtYm(A.baseMonthByRule(iso)) + ')'; }
+$('date').value = todayIso().replace(/-/g, '.');
+['input', 'change'].forEach(ev => $('date').addEventListener(ev, paintBaseHint));
+paintBaseHint();
 $('showOff').onchange = render;
 $('list').onclick = e => {
   const ck = e.target.dataset.ck;

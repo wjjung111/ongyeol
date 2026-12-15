@@ -23,16 +23,19 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
           {id:'c',name:'트리마제',sgg:'성동구',umd:'성수동1가',jibun:'718',built:2017,hhld:688,flr:47,dist:3190,own:false,trades:[T('2025-10-08',36.5,10),T('2026-01-08',37,20)]},
           {id:'d',name:'현대펠리스',sgg:'광진구',umd:'구의동',jibun:'231-18',built:2022,hhld:27,flr:7,dist:4310,own:false,trades:[]},
         ]};
+      R.adj={baseYm:'202610',ruleYm:'202610',idxBase:null,regions:[{cls:1,path:'서울>성동구'}]};R.complexes.forEach(c=>c.trades.forEach(t=>N.timeAdjust(t,[{cls:1,path:'서울>성동구'}],'202610',()=>100,59.9)));
       document.getElementById('result').classList.remove('hidden');render();
     });
     const col=(sel,j)=>page.$$eval(sel+' tr',(rs,j)=>rs.slice(1).map(r=>r.children[j]?.textContent.trim()),j);
     const big=async()=>(await page.textContent('#big')).replace(/\s+/g,'');
 
     // 실거래 목록: 집계 5건(직거래 빠짐), 처음엔 거래가 오름차순, 최저·중위·최고 표시
-    assert.deepEqual(await col('#trades',9),['8.10','10.50','13.80','36.50','37.00']);
-    assert.deepEqual(await col('#trades',12),['최저','','중위','','최고']);
-    await page.click('#trades th[data-sk=price]');
-    assert.deepEqual(await col('#trades',9),['37.00','36.50','13.80','10.50','8.10']);
+    assert.deepEqual(await col('#trades',9),['8억 1,000만원','10억 5,000만원','13억 8,000만원','36억 5,000만원','37억원']);
+    assert.deepEqual(await col('#trades',16),['최저','','중간','','최고']);
+    assert.deepEqual(await col('#trades',10),Array(5).fill('1.00000'),'시점수정치 칸');
+    assert.deepEqual(await col('#trades',12),['8억 1,000만원','10억 5,000만원','13억 8,000만원','36억 5,000만원','37억원'],'기준시점 거래가격(같은 면적, 지수 그대로)');
+    await page.click('#trades th[data-sk=sp]');
+    assert.deepEqual(await col('#trades',9),['37억원','36억 5,000만원','13억 8,000만원','10억 5,000만원','8억 1,000만원']);
 
     // 단지 목록: 최고 오름 → 내림, 거래 없는 단지(빈 값)는 늘 맨 아래
     await page.click('#list th[data-sk=max]');
@@ -46,19 +49,28 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
     assert.deepEqual(await col('#byScale',0),['소규모','대단지']);
 
     // 거래 하나(37억) 빼면 집계 다시: 4건 중위 = (10.50+13.80)/2 = 12.15, 뺀 줄은 회색으로 남음
-    const i=await page.$$eval('#trades tr',rs=>rs.findIndex(r=>r.children[9]?.textContent.trim()==='37.00')-1);
+    const i=await page.$$eval('#trades tr',rs=>rs.findIndex(r=>r.children[9]?.textContent.trim()==='37억원')-1);
     await page.click(`#trades input[data-ti="${i}"]`);
-    assert.match(await big(),/중위\(4건,3개단지\)12\.15억/);
-    assert.match(await big(),/최고36\.50억/);
+    assert.match(await big(),/중간12억1,500만원/);
+    assert.match(await page.textContent('#subline'),/집계 4건, 3개 단지/);
+    assert.match(await big(),/최고36억5,000만원/);
     assert.equal(await page.$$eval('#trades tr.off',rs=>rs.length),1);
-    assert.deepEqual(await col('#trades',12),['','최고','중위','중위','최저']);
+    assert.deepEqual(await col('#trades',16),['','최고','중간','중간','최저']);
     // 다시 켜면 원래대로
     await page.click(`#trades input[data-ti="${i}"]`);
-    assert.match(await big(),/중위\(5건,3개단지\)13\.80억/);
+    assert.match(await big(),/중간13억8,000만원/);
 
     // 빠진 거래도 보기: 직거래 줄이 같이 보이고 중위 표시는 안 붙음
     await page.check('#showOff');
-    assert.equal((await col('#trades',12)).filter(x=>x==='직거래').length,1);
+    assert.equal((await col('#trades',16)).filter(x=>x==='직거래').length,1);
+
+    // 줄 누르면 선택(아파트 시점수정과 같은 줄 선택 → 복사 막대)
+    await page.click('#trades tbody tr:nth-child(2) td:nth-child(3)');
+    assert.equal(await page.$$eval('#trades tbody tr.rsel',e=>e.length)>=1,true);
+    // 가치형성요인 0.9 → 요인 반영가격 = 기준시점 거래가격 x 0.9
+    const fr=await page.$$eval('#trades tbody tr',rs=>rs.findIndex(r=>r.children[12]?.textContent.trim()==='10억 5,000만원'));
+    await page.fill(`#trades tbody tr:nth-child(${fr+1}) .facin`,'0.9');
+    assert.equal(await page.textContent(`#trades tbody tr:nth-child(${fr+1}) .facp`),'9억 4,500만원');
 
     // 입주권 환산 표: 입주권 내림
     await page.fill('#kwon','5.4');await page.fill('#bun','4.84');

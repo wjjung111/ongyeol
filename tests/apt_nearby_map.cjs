@@ -30,6 +30,7 @@ const KAKAO=`window.kakao={maps:{load:function(cb){cb();},LatLng:function(y,x){t
           {id:'c',name:'트리마제(성수)',sgg:'성동구',umd:'성수동1가',jibun:'718',built:2017,hhld:688,flr:47,dist:1900,own:false,x:127.05,y:37.55,trades:[T('2025-10-08',36.5,10)]},
           {id:'d',name:'현대펠리스',sgg:'광진구',umd:'구의동',jibun:'231-18',built:2022,hhld:27,flr:7,dist:1990,own:false,x:127.06,y:37.56,trades:[]},
         ]};
+      R.adj={baseYm:'202610',ruleYm:'202610',idxBase:null,regions:[{cls:1,path:'서울>성동구'}]};R.complexes.forEach(c=>c.trades.forEach(t=>N.timeAdjust(t,[{cls:1,path:'서울>성동구'}],'202610',()=>100,59.9)));
       document.getElementById('result').classList.remove('hidden');render();
     });
     await page.waitForSelector('#nMap .npin',{state:'attached'});
@@ -38,7 +39,7 @@ const KAKAO=`window.kakao={maps:{load:function(cb){cb();},LatLng:function(y,x){t
     assert.equal(await page.$$eval('#nMap .npin.subj',e=>e.length),1);
     // 거래 없는 단지는 회색(off), 이름표에 중위
     assert.equal(await page.$$eval('#nMap .npin.off',e=>e.length),1);
-    assert.match(await page.textContent('#nMap .npin:has-text("보문파크뷰자이")'),/중위 12\.15억 · 2건/);
+    assert.match(await page.textContent('#nMap .npin:has-text("보문파크뷰자이")'),/중간 12\.15억 · 2건/);
     assert.match(await page.textContent('#nMap'),/트리마제/);
     assert.doesNotMatch(await page.textContent('#nMap'),/\(성수\)/,'괄호 뗀 짧은 이름');
     // 핀 누르면 강조 + 목록에서 거래 내역 펼침

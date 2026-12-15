@@ -4,7 +4,7 @@
  *  - 범위 = 본건 좌표 반경 원. 원 둘레 8방향 + 절반 지점 4방향이 속한 시군구(인접 구)도 실거래 수집
  *  - 대상 = 전용 본건 ± 허용폭(㎡), 준공 N년 이내(기준연도 - N 이후), 계약일 기준일 이전 M개월
  *  - 규모 = 대단지 300세대 이상, 중규모 100~299, 소규모 100 미만 (건축물대장 세대수)
- *  - 집계 = 해제 제외, 직거래는 선택. 시점수정 없는 원 거래가
+ *  - 집계 = 해제 제외, 직거래는 선택. 부동산원 월간 아파트 매매가격지수로 시점수정해 본건 면적으로 환산한 기준시점 거래가격(2026-12-15, timeAdjust)
  *  - 분양권, 입주권 전매 실거래(프록시 /rtms svc=silv, 5판)도 같이: 입주 직후 신축은 등기 전까지 전매로만 신고됨
  *  - 본건 단지 = 본건과 같은 필지(PNU)이거나 좌표 60m 이내. 맨 위에 따로 보여주고, 없으면 경고
  *  - 입주권 = 권리가액 + 납입액 + 프레미엄(준공 후 가치 - 분양가)
@@ -114,11 +114,33 @@
     return Math.round((k + pd) * 1e8 + (valueWon - b * 1e8));
   }
 
+  /**
+   * 시점수정(2026-12-15, 아파트 시점수정 m41z7ewj.html과 같은 규칙): 거래 t에 붙임
+   *  ratio = 기준월 지수 / 계약월 지수(chain = 단지 소재 구 → 시 → 시도, 앞에서 둘 다 있는 지역), 기준월 이후 계약은 1
+   *  adj = 시점수정 거래가, unit = 시점수정 ㎡단가, sp = 기준시점 거래가격(unit x 본건 전용면적, 집계 값). 지수 없으면 셋 다 null
+   */
+  function timeAdjust(t, chain, baseYm, idx, subjectArea) {
+    const ym = t.date.slice(0, 4) + t.date.slice(5, 7);
+    t.ratio = null; t.iCon = null; t.iBase = null; t.idxNote = '';
+    if (ym > baseYm) { t.ratio = 1; t.idxNote = '기준월 이후 계약, 보정 없음'; }
+    else {
+      for (const c of chain || []) {
+        const a = idx(c.cls, ym), b = idx(c.cls, baseYm);
+        if (a && b) { t.ratio = b / a; t.iCon = a; t.iBase = b; if (c !== chain[0]) t.idxNote = '지수 ' + c.path.split('>').slice(-1)[0] + ' 사용'; break; }
+      }
+      if (t.ratio == null) t.idxNote = '지수 없음';
+    }
+    t.adj = t.ratio != null ? t.price * t.ratio : null;
+    t.unit = t.adj != null ? t.adj / t.area : null;
+    t.sp = t.unit != null && subjectArea ? t.unit * subjectArea : null;
+    return t;
+  }
+
   const OWN_DIST_M = 60;
   /** 본건 단지 여부: 같은 필지이거나 좌표 60m 이내 */
   const isOwn = (subjPnu, cxPnu, dist) => !!(subjPnu && cxPnu && subjPnu === cxPnu) || dist <= OWN_DIST_M;
 
-  const api = { SCALES, BANDS, OWN_DIST_M, isOwn, distM, ringPoints, pickSggs, cutDate, collect, bldInfo, scale, band, median, stat, ipj };
+  const api = { SCALES, BANDS, OWN_DIST_M, isOwn, timeAdjust, distM, ringPoints, pickSggs, cutDate, collect, bldInfo, scale, band, median, stat, ipj };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   g.ArapAptNearby = api;
 })(typeof window !== 'undefined' ? window : globalThis);

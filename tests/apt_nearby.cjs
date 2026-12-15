@@ -89,3 +89,20 @@ assert.equal(N.ipj(30e8, '7.67', '16.96', '2'), 2271000000);
 assert.equal(N.ipj(30e8, '', '16.96', ''), null);
 
 console.log('apt_nearby OK');
+
+// 시점수정(2026-12-15): 기준월 지수 / 계약월 지수, 구 지수 없으면 시 지수, 기준월 이후 계약은 1
+{
+  const chain = [{cls: 1, path: '서울>강남구'}, {cls: 2, path: '서울'}];
+  const T = {'1|202501': 100, '1|202610': 110, '2|202503': 50, '2|202610': 60};
+  const idx = (c, ym) => T[c + '|' + ym] || null;
+  const t1 = N.timeAdjust({date: '2025-01-10', price: 20e8, area: 84}, chain, '202610', idx, 84.98);
+  assert.ok(Math.abs(t1.ratio - 1.1) < 1e-12); assert.equal(Math.round(t1.adj), 22e8);
+  assert.equal(Math.round(t1.sp), Math.round(22e8 / 84 * 84.98)); assert.equal(t1.idxNote, '');
+  const t2 = N.timeAdjust({date: '2025-03-02', price: 10e8, area: 84}, chain, '202610', idx, 84);
+  assert.ok(Math.abs(t2.ratio - 1.2) < 1e-12); assert.equal(t2.idxNote, '지수 서울 사용');
+  const t3 = N.timeAdjust({date: '2026-11-20', price: 10e8, area: 84}, chain, '202610', idx, 84);
+  assert.equal(t3.ratio, 1); assert.equal(t3.sp, 10e8);
+  const t4 = N.timeAdjust({date: '2024-01-02', price: 10e8, area: 84}, chain, '202610', idx, 84);
+  assert.equal(t4.ratio, null); assert.equal(t4.sp, null); assert.equal(t4.idxNote, '지수 없음');
+  console.log('apt_nearby timeAdjust OK');
+}
