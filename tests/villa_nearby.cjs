@@ -117,3 +117,8 @@ const landB = { name: '해피빌', trades: [], info: null, land: { zone: '제2�
 assert.deepEqual(V.labelLines(landB, ['zone', 'luse', 'road', 'jiga']).lines, ['제2종일주', '다세대', '세로각지(가)', '공시 791만/㎡']);
 assert.deepEqual(V.labelLines({ name: 'x', trades: [] }, ['zone', 'jiga']).lines, [], '토지 자료 없으면 빈칸');
 console.log('villa_nearby land labels ok');
+
+// ── 이름 없는 건물: mhouseNm이 '(117-1)'처럼 지번 괄호 ──
+const noName = V.collect([{ code: '11440', items: [it({ mhouseNm: '(117-1)', jibun: '117-1' })] }], { area: 49.5, tol: 10, from: '2026-01-01', to: '2026-12-31' });
+assert.equal(noName[0].name, '', '괄호 지번은 건물명 아님');
+console.log('villa_nearby noname ok');

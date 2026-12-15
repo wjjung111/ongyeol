@@ -23,7 +23,7 @@
  *  /eum?pnu=<19자리>                   토지이음 토지이용계획 「지역지구등 지정여부」 세 칸 → JSON {kuk, other, sihang, text}
  *                                     text = 토지이음 화면에서 복사해 붙이는 글과 같은 모양(앱의 토이계 정리 함수가 그대로 받음) - 7판부터
  *
- * 버전: 7 (2026-12-15 — /eum 토지이음 토지이용계획. 6판: /rtms svc=rh 연립다세대 매매. 5판: svc=silv 전매, 4판: /rtms 아파트 실거래). 상태 확인(/) 응답의 ver 값으로 확인.
+ * 버전: 8 (2026-12-15 — 연립다세대 매매 주소 RTMSDataSvcRHTrade2로 고침. 7판: /eum 토지이음 토지이용계획. 6판: /rtms svc=rh 연립다세대 매매. 5판: svc=silv 전매, 4판: /rtms 아파트 실거래). 상태 확인(/) 응답의 ver 값으로 확인.
  *
  * 설치법: 문서/클라우드플레어_프록시_설정.md 참고.
  * 환경변수(Settings → Variables and Secrets):
@@ -121,7 +121,7 @@ export default {
           : svcName === "silv"
             ? "RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade"
             : svcName === "rh"
-              ? "RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade"
+              ? "RTMSDataSvcRHTrade2/getRTMSDataSvcRHTrade2" // 연립다세대 매매는 2026 새 주소(…Trade2, 옛 주소는 키 미등록으로 막힘)
               : "RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade";
         const key = /%[0-9A-Fa-f]{2}/.test(env.DATAGO_KEY) ? env.DATAGO_KEY : encodeURIComponent(env.DATAGO_KEY);
         const target = `https://apis.data.go.kr/1613000/${svc}?serviceKey=${key}&LAWD_CD=${lawd}&DEAL_YMD=${ymd}&numOfRows=${numOfRows}&pageNo=${pageNo}`;
@@ -144,7 +144,7 @@ export default {
       }
 
       // ── 상태 확인: / ──
-      return json({ ok: true, service: "ongyeol-proxy", ver: 7, paths: ["/bld?pnu=", "/rone?...", "/rtms?LAWD_CD=&DEAL_YMD=", "/eum?pnu="] }, 200, cors);
+      return json({ ok: true, service: "ongyeol-proxy", ver: 8, paths: ["/bld?pnu=", "/rone?...", "/rtms?LAWD_CD=&DEAL_YMD=", "/eum?pnu="] }, 200, cors);
     } catch (e) {
       return json({ error: String(e && e.message || e) }, 502, cors);
     }

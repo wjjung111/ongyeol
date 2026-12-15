@@ -43,7 +43,7 @@
         if (p.tol != null && p.area && Math.abs(area - p.area) > p.tol + 1e-9) continue;
         if (!groups.has(id)) groups.set(id, { id, code, umd, jibun, name: '', type: '', built: null, trades: [] });
         const grp = groups.get(id);
-        grp.name = grp.name || txt(r.mhouseNm); grp.type = grp.type || txt(r.houseType); grp.built = grp.built || built;
+        grp.name = grp.name || txt(r.mhouseNm).replace(/^\([^)]*\)$/, ''); // 이름 없는 건물은 '(117-1)'처럼 지번이 괄호로 옴 grp.type = grp.type || txt(r.houseType); grp.built = grp.built || built;
         grp.trades.push({
           date, price, area,
           land: num(r.landAr),

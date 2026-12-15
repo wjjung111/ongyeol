@@ -196,7 +196,7 @@
 <script src="arap_sgg_codes.js?v=20261111"></script>
 <script src="arap_apt_sise.js?v=20261207b"></script><!-- 기준월 규칙, 시도 이름 -->
 <script src="arap_apt_nearby.js?v=20261215a"></script><!-- 거리, 반경 둘레 시군구 -->
-<script src="arap_villa_nearby.js?v=20261215d"></script>
+<script src="arap_villa_nearby.js?v=20261215e"></script>
 <script src="arap_vworld_land.js?v=20261215a"></script><!-- 토지특성, 토지이용계획, 공시지가, GIS건물 --><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
 <script src="arap_tblcopy.js?v=20261207a"></script>
 <script>
@@ -291,7 +291,7 @@ async function rtmsMonth(lawd, ym){
   rtmsCache[key] = items;
   return items;
 }
-const PROXY_MSG = '프록시에 연립다세대 실거래(svc=rh)가 아직 없어요. 문서/클라우드플레어_프록시.js 6판을 클라우드플레어 대시보드에 붙여넣어 재배포해 주세요.';
+const PROXY_MSG = '프록시에 연립다세대 실거래(svc=rh)가 아직 없어요. 문서/클라우드플레어_프록시.js 8판을 클라우드플레어 대시보드에 붙여넣어 재배포해 주세요.';
 const KEY_MSG = '공공데이터포털 키에 「국토교통부_연립다세대 매매 실거래가 자료」 활용신청이 필요해요(승인 직후면 1~2시간 기다리면 열립니다).';
 
 /* 부동산원 R-ONE 한 달 전체 - 프록시 /rone */
@@ -372,7 +372,7 @@ async function search(pick){
   const tol = isFinite(tolV) ? tolV : null, yrTol = parseInt($('yrTol').value, 10);
   const radius = parseFloat($('radius').value) || 500, months = parseInt($('months').value, 10) || 24;
   const to = readDate($('date').value) || todayIso(), from = N.cutDate(to, months);
-  if ((await proxyVer()) < 6) throw new Error(PROXY_MSG);
+  if ((await proxyVer()) < 8) throw new Error(PROXY_MSG);
 
   prog('주소 찾는 중...');
   const cands = await findSubject(q);
