@@ -673,6 +673,7 @@
 <script src="arap_cheonggu.js?v=20261208a"></script>
 <script src="arap_fee.js"></script><!-- 감정평가수수료 자동 계산(보수에 관한 기준 별표) — 수수료 사이트 대신 --><!-- 청구서(한글 hwpx) 공용 엔진 — 집합건물 청구서와 동일 양식·계산 -->
 <script src="arap_addr.js"></script><!-- 도로명주소(갯벌로 72)도 지번·PNU로 찾기 -->
+<script src="arap_eum.js?v=20261215a"></script><!-- 토지이음 토지이용계획 가져오기(프록시 8판 /eum) -->
 <script src="arap_bldfetch.js"></script><!-- 건축물대장 프록시 호출: 일시 장애 자동 재시도·동시 호출 제한·한도 초과 안내 -->
 <script src="arap_map.js"></script>
 <script src="arap_filebak.js"></script><!-- 💾 백업 파일 내려받기/불러오기 -->
@@ -1388,7 +1389,8 @@
 
         <div class="card land-calc">
           <h2>토지이용계획 (요항표 4번 칸)</h2>
-          <div class="note"><a href="https://www.eum.go.kr/web/am/amMain.jsp" target="_blank" rel="noreferrer" style="color:#2563eb;font-weight:600">토지이음(eum.go.kr)</a> 「지역·지구등 지정여부」를 필지별로 붙여넣으세요.</div>
+          <div class="note"><a href="https://www.eum.go.kr/web/am/amMain.jsp" target="_blank" rel="noreferrer" style="color:#2563eb;font-weight:600">토지이음(eum.go.kr)</a> 「지역·지구등 지정여부」를 필지별로 붙여넣거나
+            <button type="button" class="btn gh" id="btnToiceEum" style="padding:3px 10px;font-size:12px" onclick="toiceFromEum(this)">토지이음에서 가져오기</button> <span class="hint" id="toiceEumMsg"></span></div>
           <div id="toiceBox"></div>
           <div style="margin-top:10px">
             <div class="hint" style="margin-bottom:4px">요항표에 들어갈 모습</div>
@@ -6249,6 +6251,19 @@ function assembleToice(){
     if(!body)return '';
     return multi?((i+1)+') '+((L['소재지']||'')+' '+(L['지번']||'')).trim()+'\n'+body):body;
   }).filter(Boolean).join('\n\n');
+}
+// 토지이음 자동 가져오기(arap_eum.js, 프록시 8판 /eum) — 필지 PNU가 있으면 바로, 없으면 시군구+소재지+지번으로 검색. 글이 있는 칸은 그대로 둔다
+function toiceFromEum(btn){
+  var msg=document.getElementById('toiceEumMsg');
+  if(!window.ArapEum){if(msg)msg.textContent='arap_eum.js를 못 불러왔어요. 새로고침해 주세요.';return;}
+  var list=LANDS.filter(function(L){return String(L['지번']||'').trim();}).map(function(L){
+    return {jibun:L['지번'],pnu:L.pnu||'',address:[landLoc(L),L['지번']].join(' ').replace(/\s+/g,' ').trim()};});
+  if(!list.length){if(msg)msg.textContent='본건 필지(지번)를 먼저 넣어 주세요.';return;}
+  btn.disabled=true;if(msg)msg.textContent='토지이음에서 가져오는 중...';
+  ArapEum.fill(list,TOICE).then(function(r){
+    if(r.done.length){TOICE=r.raws;saveForm();renderToice();}
+    if(msg)msg.textContent=ArapEum.summary(r);
+  }).finally(function(){btn.disabled=false;});
 }
 function toiceSet(jibun,val){TOICE[jibun]=val;saveForm();renderToicePreview();}
 function renderToice(){

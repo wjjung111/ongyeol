@@ -71,6 +71,7 @@
   <script src="arap_partner.js" defer></script><!-- 파트너법인 단가·총액 비교(시산가액 결정·감정평가액 결정 아래, 토건과 같은 표). 단일·여러 호수 공용 -->
   <script src="arap_bldcmp.js" defer></script><!-- 본건·사례 건물 비교(표제부 나란히, 본건 기준 ▲우세/▼열세 + 단지 내부요인 의견 초안). 단일·여러 호수 공용 -->
   <script src="arap_jiphap_parcels.js"></script>
+  <script src="arap_eum.js?v=20261215a"></script><!-- 토지이음 토지이용계획 가져오기(프록시 8판 /eum) -->
   <script src="arap_multi_hwpx.js"></script>
   <script src="arap_trade_old.js"></script><!-- 사례선정이유 서두: 선정 사례가 기준시점에서 3년 넘으면 「3년 초과」 문장 -->
   <script src="arap_purpose_law.js"></script><!-- 의견서 목적 문장: 자산재평가면 외부감사법 문구 -->
@@ -2177,7 +2178,10 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
     {/* 토지이용계획 (의견서 개황표 '토지이용계획 및 공법상 제한사항' 칸) */}
     <div style={S.card}>
       <div style={S.h2}>토지이용계획 (의견서용)</div>
-      <div style={{fontSize:11,color:"#64748b",marginBottom:8}}><a href="https://www.eum.go.kr/" target="_blank" rel="noopener noreferrer" style={{color:C.acc,textDecoration:"underline"}}>토지이음(eum.go.kr)</a> 「지역·지구등 지정여부」를 필지별로 붙여넣으세요.</div>
+      <div style={{fontSize:11,color:"#64748b",marginBottom:8,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}><span><a href="https://www.eum.go.kr/" target="_blank" rel="noopener noreferrer" style={{color:C.acc,textDecoration:"underline"}}>토지이음(eum.go.kr)</a> 「지역·지구등 지정여부」를 필지별로 붙여넣거나</span>
+        {window.ArapEum&&<button type="button" style={{...S.btn,...BTN.p,fontSize:11,padding:"3px 10px"}} onClick={e=>{const b=e.currentTarget,msg=b.nextSibling;b.disabled=true;msg.textContent="토지이음에서 가져오는 중...";
+          ArapEum.fill(_toiceParcels(ov),ov.toiceRaw||{}).then(r=>{if(r.done.length)u("toiceRaw",r.raws);msg.textContent=ArapEum.summary(r);}).finally(()=>{b.disabled=false;});}}>토지이음에서 가져오기</button>}
+        <span style={{color:"#475569"}}></span></div>
       {_toiceParcels(ov).map((p,i,arr)=>(
         <div key={(p.jibun||"")+i} style={{marginBottom:8}}>
           <div style={{fontSize:12,fontWeight:600,color:C.pri,marginBottom:2}}>{arr.length>1?`${i+1}) `:""}{p.dong||_toiceDong(ov)} {p.jibun||"(지번)"}</div>
@@ -6729,7 +6733,10 @@ function Step2({ov,setOv,propType,setPropType,pushUndo}){
     {/* 토지이용계획 (의견서 개황표 '토지이용계획 및 공법상 제한사항' 칸) */}
     <div style={S.card}>
       <div style={S.h2}>토지이용계획 (의견서용)</div>
-      <div style={{fontSize:11,color:"#64748b",marginBottom:8}}><a href="https://www.eum.go.kr/" target="_blank" rel="noopener noreferrer" style={{color:C.acc,textDecoration:"underline"}}>토지이음(eum.go.kr)</a> 「지역·지구등 지정여부」를 필지별로 붙여넣으세요.</div>
+      <div style={{fontSize:11,color:"#64748b",marginBottom:8,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}><span><a href="https://www.eum.go.kr/" target="_blank" rel="noopener noreferrer" style={{color:C.acc,textDecoration:"underline"}}>토지이음(eum.go.kr)</a> 「지역·지구등 지정여부」를 필지별로 붙여넣거나</span>
+        {window.ArapEum&&<button type="button" style={{...S.btn,...BTN.p,fontSize:11,padding:"3px 10px"}} onClick={e=>{const b=e.currentTarget,msg=b.nextSibling;b.disabled=true;msg.textContent="토지이음에서 가져오는 중...";
+          ArapEum.fill(_toiceParcels(ov),ov.toiceRaw||{}).then(r=>{if(r.done.length)u("toiceRaw",r.raws);msg.textContent=ArapEum.summary(r);}).finally(()=>{b.disabled=false;});}}>토지이음에서 가져오기</button>}
+        <span style={{color:"#475569"}}></span></div>
       {_toiceParcels(ov).map((p,i,arr)=>(
         <div key={(p.jibun||"")+i} style={{marginBottom:8}}>
           <div style={{fontSize:12,fontWeight:600,color:C.pri,marginBottom:2}}>{arr.length>1?`${i+1}) `:""}{p.dong||_toiceDong(ov)} {p.jibun||"(지번)"}</div>
