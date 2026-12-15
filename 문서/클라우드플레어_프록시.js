@@ -17,10 +17,11 @@
  *  /bld?op=getBrAtchJibunInfo&pnu=...  부속지번 (대장의 관련지번 — 3판부터)
  *    공통 추가 파라미터: pageNo(기본 1), numOfRows(기본 200, 최대 1000), dongNm, hoNm — 있으면 그대로 국토부 API에 전달
  *  /rone?...                          부동산원 R-ONE (지가변동률 등 — 쿼리 그대로 전달)
- *  /rtms?LAWD_CD=41480&DEAL_YMD=202608[&pageNo=1&numOfRows=1000][&svc=rent|silv]
- *                                     국토부 아파트 매매 실거래가 자료(svc=rent면 전월세, svc=silv면 분양권, 입주권 전매 - 5판부터). XML 그대로 전달 (4판부터)
+ *  /rtms?LAWD_CD=41480&DEAL_YMD=202608[&pageNo=1&numOfRows=1000][&svc=rent|silv|rh]
+ *                                     국토부 아파트 매매 실거래가 자료(svc=rent면 전월세, svc=silv면 분양권, 입주권 전매 - 5판부터,
+ *                                     svc=rh면 연립다세대 매매 - 6판부터). XML 그대로 전달 (4판부터)
  *
- * 버전: 5 (2026-11-13 — /rtms svc=silv 분양권, 입주권 전매 추가. 4판: /rtms 아파트 실거래). 상태 확인(/) 응답의 ver 값으로 확인.
+ * 버전: 6 (2026-12-15 — /rtms svc=rh 연립다세대 매매 추가. 5판: svc=silv 전매, 4판: /rtms 아파트 실거래). 상태 확인(/) 응답의 ver 값으로 확인.
  *
  * 설치법: 문서/클라우드플레어_프록시_설정.md 참고.
  * 환경변수(Settings → Variables and Secrets):
@@ -104,7 +105,7 @@ export default {
         return new Response(body, { status: r.status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } });
       }
 
-      // ── 국토부 아파트 실거래: /rtms?LAWD_CD=<5자리>&DEAL_YMD=<YYYYMM>[&pageNo&numOfRows][&svc=rent] ──
+      // ── 국토부 실거래: /rtms?LAWD_CD=<5자리>&DEAL_YMD=<YYYYMM>[&pageNo&numOfRows][&svc=rent|silv|rh] ──
       if (url.pathname === "/rtms") {
         const lawd = String(url.searchParams.get("LAWD_CD") || "");
         const ymd = String(url.searchParams.get("DEAL_YMD") || "");
@@ -117,7 +118,9 @@ export default {
           ? "RTMSDataSvcAptRent/getRTMSDataSvcAptRent"
           : svcName === "silv"
             ? "RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade"
-            : "RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade";
+            : svcName === "rh"
+              ? "RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade"
+              : "RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade";
         const key = /%[0-9A-Fa-f]{2}/.test(env.DATAGO_KEY) ? env.DATAGO_KEY : encodeURIComponent(env.DATAGO_KEY);
         const target = `https://apis.data.go.kr/1613000/${svc}?serviceKey=${key}&LAWD_CD=${lawd}&DEAL_YMD=${ymd}&numOfRows=${numOfRows}&pageNo=${pageNo}`;
         const r = await fetch(target);
@@ -126,7 +129,7 @@ export default {
       }
 
       // ── 상태 확인: / ──
-      return json({ ok: true, service: "ongyeol-proxy", ver: 5, paths: ["/bld?pnu=", "/rone?...", "/rtms?LAWD_CD=&DEAL_YMD="] }, 200, cors);
+      return json({ ok: true, service: "ongyeol-proxy", ver: 6, paths: ["/bld?pnu=", "/rone?...", "/rtms?LAWD_CD=&DEAL_YMD="] }, 200, cors);
     } catch (e) {
       return json({ error: String(e && e.message || e) }, 502, cors);
     }
