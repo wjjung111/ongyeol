@@ -194,7 +194,7 @@
 <script src="arap_sgg_codes.js?v=20261111"></script>
 <script src="arap_apt_sise.js?v=20261207b"></script><!-- 기준월 규칙, 시도 이름 -->
 <script src="arap_apt_nearby.js?v=20261215a"></script><!-- 거리, 반경 둘레 시군구 -->
-<script src="arap_villa_nearby.js?v=20261215a"></script><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
+<script src="arap_villa_nearby.js?v=20261215b"></script><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
 <script src="arap_tblcopy.js?v=20261207a"></script>
 <script>
 'use strict';
@@ -602,6 +602,15 @@ function layout(){
   live.forEach((p, i) => { p.dx = pos[i].dx; p.dy = pos[i].dy; posBub(p); });
 }
 let layoutT = null;
+/* 오버레이가 붙어 크기가 잡힌 뒤 배치(창이 가려지면 requestAnimationFrame이 멈춰서 타이머로, 크기 0이면 다시) */
+function layoutSoon(tries){
+  clearTimeout(layoutT);
+  layoutT = setTimeout(() => {
+    const b = PINS.map(p => p.el.querySelector('.bub')).filter(Boolean);
+    if (b.length && b.some(x => !x.offsetWidth) && (tries || 0) < 30) return layoutSoon((tries || 0) + 1);
+    layout();
+  }, tries ? 100 : 30);
+}
 async function drawMap(){
   const box = $('vMap'), R0 = R;
   if (!R0) return;
@@ -609,7 +618,7 @@ async function drawMap(){
   if (R !== R0) return;
   const K = kakao.maps, sub = R.subject, center = new K.LatLng(sub.y, sub.x);
   if (!kmap){ box.innerHTML = ''; kmap = new K.Map(box, {center, level: mapLevel(R.params.radius)}); kmap.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
-    K.event.addListener(kmap, 'zoom_changed', () => { clearTimeout(layoutT); layoutT = setTimeout(layout, 60); }); R.drawn = true; }
+    K.event.addListener(kmap, 'zoom_changed', () => layoutSoon()); R.drawn = true; }
   else if (!R.drawn){ kmap.relayout(); kmap.setCenter(center); kmap.setLevel(mapLevel(R.params.radius)); R.drawn = true; }
   kobjs.forEach(o => o.setMap(null)); kobjs = []; PINS = [];
   kobjs.push(new K.Circle({center, radius: R.params.radius, strokeWeight: 1.5, strokeColor: '#2563eb', strokeOpacity: 0.9, strokeStyle: 'dash', fillColor: '#2563eb', fillOpacity: 0.03, map: kmap}));
@@ -626,7 +635,7 @@ async function drawMap(){
   }
   const sl = V.labelLines({subject: true, info: sub.info}, LABSEL);
   add({id: '__subj', subj: true, ll: center, cls: 'subj', color: '#0f172a', z: 6, lab: {title: sl.title, lines: sl.lines.length ? sl.lines : [sub.addr]}});
-  requestAnimationFrame(layout);
+  layoutSoon();
   const nOn = rows.filter(r => cxOn(r.c) && r.s.n).length;
   $('mapNote').textContent = `건물 ${nOn}곳${HIDE.size ? `, 말풍선 끈 ${HIDE.size}곳` : ''}${Object.keys(MOVED).length ? `, 옮긴 말풍선 ${Object.keys(MOVED).length}개` : ''}`;
 }

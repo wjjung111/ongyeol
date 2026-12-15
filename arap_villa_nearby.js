@@ -209,32 +209,53 @@
    * 나머지는 위에서부터, 핀 둘레 8방향 x 거리 4단계 중 다른 말풍선, 핀과 안 겹치는 첫 자리(없으면 가장 덜 겹치는 자리)
    */
   function placeLabels(pts, opt) {
-    const o = Object.assign({ gap: 14, dot: 11, pad: 3 }, opt || {});
-    const boxes = [], out = new Array(pts.length);
+    const o = Object.assign({ gap: 14, dot: 11, pad: 3, rounds: 3 }, opt || {});
+    const out = new Array(pts.length), boxes = new Array(pts.length);
     const dots = pts.map(p => ({ l: p.x - o.dot, t: p.y - o.dot, r: p.x + o.dot, b: p.y + o.dot }));
     const ov = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l) + o.pad) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t) + o.pad);
     const boxAt = (p, dx, dy) => ({ l: p.x + dx, t: p.y + dy, r: p.x + dx + p.w, b: p.y + dy + p.h });
-    pts.forEach((p, i) => { if (p.fixed) { out[i] = { dx: p.fixed.dx, dy: p.fixed.dy, fixed: true }; boxes.push(boxAt(p, p.fixed.dx, p.fixed.dy)); } });
-    const order = pts.map((p, i) => i).filter(i => !pts[i].fixed).sort((a, b) => pts[a].y - pts[b].y || pts[a].x - pts[b].x);
-    for (const i of order) {
-      const p = pts[i], g0 = o.gap, cands = [];
-      for (const s of [1, 2, 3.2, 4.6]) {
-        const gx = g0 * s, gy = g0 * s;
-        cands.push([gx, -p.h / 2], [-gx - p.w, -p.h / 2], [gx * 0.7, -gy * 0.7 - p.h], [-gx * 0.7 - p.w, -gy * 0.7 - p.h],
-          [gx * 0.7, gy * 0.7], [-gx * 0.7 - p.w, gy * 0.7], [-p.w / 2, -gy - p.h], [-p.w / 2, gy]);
+    // 후보: 핀 둘레 16방향 x 거리 8단계(가까운 것부터). 말풍선 중심이 그 방향에 오도록
+    const cands = p => {
+      const c = [];
+      for (const s of [1, 2, 3.2, 4.6, 6.5, 9, 12.5, 17]) for (let k = 0; k < 16; k++) {
+        const th = k * Math.PI / 8, ex = Math.cos(th), ey = Math.sin(th);
+        const cx = ex * (p.w / 2 + o.gap * s), cy = ey * (p.h / 2 + o.gap * s);
+        c.push([cx - p.w / 2, cy - p.h / 2, s]);
       }
+      return c;
+    };
+    const costAt = (i, dx, dy, s) => {
+      const p = pts[i], bx = boxAt(p, dx, dy);
+      let cost = 0;
+      boxes.forEach((b, j) => { if (b && j !== i) cost += ov(bx, b) * 4; });
+      dots.forEach((d, j) => { cost += ov(bx, d) * (j === i ? 10 : 2); });
+      return cost + s * 3; // 겹치지 않으면 가까운 자리
+    };
+    const place = i => {
+      const p = pts[i];
       let best = null, bestCost = Infinity;
-      for (const [dx, dy] of cands) {
-        const bx = boxAt(p, dx, dy);
-        let cost = 0;
-        for (const b of boxes) cost += ov(bx, b) * 4;
-        dots.forEach((d, j) => { cost += ov(bx, d) * (j === i ? 10 : 2); });
-        cost += Math.hypot(dx + p.w / 2, dy + p.h / 2) * 0.01; // 가까운 자리 우선
-        if (cost < bestCost) { bestCost = cost; best = [dx, dy]; }
-        if (cost < 1) break;
+      for (const [dx, dy, s] of cands(p)) {
+        const c = costAt(i, dx, dy, s);
+        if (c < bestCost) { bestCost = c; best = [dx, dy]; }
       }
       out[i] = { dx: Math.round(best[0]), dy: Math.round(best[1]) };
-      boxes.push(boxAt(p, best[0], best[1]));
+      boxes[i] = boxAt(p, best[0], best[1]);
+    };
+    pts.forEach((p, i) => { if (p.fixed) { out[i] = { dx: p.fixed.dx, dy: p.fixed.dy, fixed: true }; boxes[i] = boxAt(p, p.fixed.dx, p.fixed.dy); } });
+    // 빽빽한 곳(주변 핀이 많은 것)부터 자리 잡기
+    const near = i => pts.reduce((n, q) => n + (Math.hypot(q.x - pts[i].x, q.y - pts[i].y) < 200 ? 1 : 0), 0);
+    const order = pts.map((p, i) => i).filter(i => !pts[i].fixed).sort((a, b) => near(b) - near(a) || pts[a].y - pts[b].y);
+    for (const i of order) place(i);
+    // 아직 겹친 말풍선은 다른 것들을 둔 채 다시 놓기(몇 번)
+    for (let r = 0; r < o.rounds; r++) {
+      let moved = 0;
+      for (const i of order) {
+        const hitAny = boxes.some((b, j) => j !== i && b && ov(boxes[i], b) > o.pad * o.pad);
+        if (!hitAny) continue;
+        const before = out[i]; boxes[i] = null; place(i);
+        if (out[i].dx !== before.dx || out[i].dy !== before.dy) moved++;
+      }
+      if (!moved) break;
     }
     return out;
   }
