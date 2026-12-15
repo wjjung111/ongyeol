@@ -1142,10 +1142,10 @@
           <button class="btn gh sm" onclick="mapRefresh(true)" title="소재지 칸의 주소를 다시 조회해 핀을 새로 찍습니다(직접 옮긴 핀도 초기화)">↻ 주소 다시 찾기</button>
         </div>
         <div id="mapLegend" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0 6px;font-size:12px;font-weight:600">
-          <label class="mapchk kindchk" title="체크를 끄면 지도에서 감춥니다(값은 그대로)"><i class="lgd" style="background:#dc2626"></i>본건<input type="checkbox" class="kindbox" data-kind="본건" checked onchange="mapToggleKind()"></label>
-          <label class="mapchk kindchk" title="체크를 끄면 지도에서 감춥니다(값은 그대로)"><i class="lgd" style="background:#2563eb"></i>비교표준지<input type="checkbox" class="kindbox" data-kind="비교표준지" checked onchange="mapToggleKind()"></label>
-          <label class="mapchk kindchk" title="체크를 끄면 지도에서 감춥니다(값은 그대로)"><i class="lgd" style="background:#16a34a"></i>거래사례<input type="checkbox" class="kindbox" data-kind="거래사례" checked onchange="mapToggleKind()"></label>
-          <label class="mapchk kindchk" title="체크를 끄면 지도에서 감춥니다(값은 그대로)"><i class="lgd" style="background:#ea580c"></i>평가사례<input type="checkbox" class="kindbox" data-kind="평가사례" checked onchange="mapToggleKind()"></label>
+          <label class="mapchk kindchk" title="체크를 끄면 지도에서 감춥니다(값은 그대로)"><i class="lgd" style="background:#dc2626"></i>본건<input type="checkbox" class="kindbox" data-kind="본건" checked onchange="mapToggleKind(this)"></label>
+          <label class="mapchk kindchk" title="체크를 끄면 지도에서 감춥니다(값은 그대로)"><i class="lgd" style="background:#2563eb"></i>비교표준지<input type="checkbox" class="kindbox" data-kind="비교표준지" checked onchange="mapToggleKind(this)"></label>
+          <label class="mapchk kindchk" title="체크를 끄면 지도에서 감춥니다(값은 그대로)"><i class="lgd" style="background:#16a34a"></i>거래사례<input type="checkbox" class="kindbox" data-kind="거래사례" checked onchange="mapToggleKind(this)"></label>
+          <label class="mapchk kindchk" title="체크를 끄면 지도에서 감춥니다(값은 그대로)"><i class="lgd" style="background:#ea580c"></i>평가사례<input type="checkbox" class="kindbox" data-kind="평가사례" checked onchange="mapToggleKind(this)"></label>
           <button class="btn gh sm" onclick="mapCheckKinds(true)">모두 체크</button>
           <button class="btn gh sm" onclick="mapCheckKinds(false)">모두 체크해제</button>
         </div>
@@ -7528,7 +7528,13 @@ function mapAllBubbles(on){
 }
 function mapBubbleOn(kind,i){var o=(kind==='비교표준지'?STDS:kind==='거래사례'?TRADES:APPRS)[i];if(!o)return;o.labOff=false;saveForm();mapRestyle();}
 // ── 항목 하나씩 켜고 끄기(2026-12-14 사용자: 「본건이나 사례들도 각각 하나씩 껐다 켰다 — 본건 1~4번만 보고 싶을 때」) ──
-// 칩을 누르면 그 항목(o.mapOff)만 지도에서 감춘다. 좌표·말풍선 자리는 그대로, 건과 함께 저장. 분류 체크(범례)와는 따로 — 둘 중 하나라도 꺼져 있으면 안 보인다.
+// 칩을 누르면 그 항목(o.mapOff)만 지도에서 감춘다. 좌표·말풍선 자리는 그대로, 건과 함께 저장.
+// 분류 체크(범례, MAPKV)와 칩은 한 상태로 보인다(2026-12-15 사용자: 「분류는 다 체크해제인데 칩은 켜져 있어 모순」) —
+//  칩은 분류가 꺼져도 꺼짐으로 그리고, 범례 체크는 그 분류 칩이 다 켜짐 = 체크, 일부 = 반쯤(indeterminate), 다 꺼짐 = 해제.
+//  분류를 체크하면 그 분류 칩이 모두 켜지고, 분류가 꺼진 채 칩 하나를 누르면 그 분류를 켜고 그 칩만 켠다.
+var MAPKV={'본건':true,'비교표준지':true,'거래사례':true,'평가사례':true};
+function mapKindOn(k){return MAPKV[k]!==false;}
+function mapItemShown(x){return mapKindOn(x.kind)&&!x.o.mapOff;}
 function mapItemList(){
   var out=[],hid={t:opHiddenList('t'),a:opHiddenList('a')};
   LANDS.forEach(function(L,i){if(isSub(L))return;var loc=String(L.fullAddr||'').trim()||((L['소재지']||'')+' '+(L['지번']||'')).trim();
@@ -7545,20 +7551,33 @@ function mapSubjectOff(L){return function(){
   var grp=ILDANJI&&(!isLandGroup()||grpIn(L));
   LANDS.forEach(function(M){if(M===L||(grp&&!isSub(M)&&(!isLandGroup()||grpIn(M))))M.mapOff=true;});
   saveForm();mapRestyle();};}
-function mapItemToggle(n){var it=mapItemList()[n];if(!it)return;it.o.mapOff=!it.o.mapOff;saveForm();mapRestyle();}
+function mapItemToggle(n){var l=mapItemList(),it=l[n];if(!it)return;
+  if(!mapKindOn(it.kind)){MAPKV[it.kind]=true;l.forEach(function(x){if(x.kind===it.kind)x.o.mapOff=x!==it;});mapApplyKinds();}
+  else it.o.mapOff=!it.o.mapOff;
+  saveForm();mapRestyle();}
 // 한 분류를 통째로 — 하나라도 꺼져 있으면 모두 켜고, 다 켜져 있으면 모두 끈다
-function mapItemKind(kind){var l=mapItemList().filter(function(x){return x.kind===kind;}),anyOff=l.some(function(x){return x.o.mapOff;});
+function mapItemKind(kind){var l=mapItemList().filter(function(x){return x.kind===kind;}),anyOff=l.some(function(x){return !mapItemShown(x);});
+  if(!mapKindOn(kind)){MAPKV[kind]=true;mapApplyKinds();}
   l.forEach(function(x){x.o.mapOff=!anyOff;});saveForm();mapRestyle();}
+// 범례 체크를 칩 상태에 맞춘다 — 분류가 꺼졌거나 그 분류 칩이 다 꺼지면 해제, 일부만 꺼지면 반쯤
+function mapSyncKindBoxes(l){
+  l=l||mapItemList();
+  mapKindBoxes().forEach(function(b){var k=b.getAttribute('data-kind'),m=l.filter(function(x){return x.kind===k;}),nOn=m.filter(mapItemShown).length;
+    var on=mapKindOn(k)&&(!m.length||nOn>0);
+    b.checked=on;b.indeterminate=on&&m.length>0&&nOn<m.length;b.setAttribute('data-part',b.indeterminate?'1':'');});
+}
 function mapItemsAllOn(){mapItemList().forEach(function(x){x.o.mapOff=false;});}
 function renderMapItems(){
   var el=document.getElementById('mapItemPanel');if(!el)return;var l=mapItemList();
-  if(l.length<2&&!l.some(function(x){return x.o.mapOff;})){el.innerHTML='';el.style.display='none';return;}
+  mapSyncKindBoxes(l);
+  if(l.length<2&&l.every(mapItemShown)){el.innerHTML='';el.style.display='none';return;}
   el.style.display='';
   var h='<span class="mih" title="칩을 누르면 그 항목만 지도에서 감춥니다(값·말풍선 자리는 그대로). 분류 이름을 누르면 그 분류 전부 켜기/끄기">👁 하나씩 켜고 끄기</span>',prev='';
   l.forEach(function(x,n){
     if(x.kind!==prev){prev=x.kind;h+='<span class="mik" style="cursor:pointer" title="'+x.kind+' 전부 켜기/끄기" onclick="mapItemKind(\''+x.kind+'\')">'+x.kind+'</span>';}
-    h+='<span class="mitem'+(x.o.mapOff?' off':'')+'" style="--mc:'+x.color+'" title="'+esc(x.tip)+(x.o.mapOff?' — 꺼짐(눌러서 켜기)':' — 눌러서 끄기')+'" onclick="mapItemToggle('+n+')">'+esc(x.label)+'</span>';});
-  var nOff=l.filter(function(x){return x.o.mapOff;}).length;
+    var off=!mapItemShown(x);
+    h+='<span class="mitem'+(off?' off':'')+'" style="--mc:'+x.color+'" title="'+esc(x.tip)+(off?' — 꺼짐(눌러서 켜기)':' — 눌러서 끄기')+'" onclick="mapItemToggle('+n+')">'+esc(x.label)+'</span>';});
+  var nOff=l.filter(function(x){return !mapItemShown(x);}).length;
   if(nOff)h+='<span class="mik" style="color:#b91c1c">'+nOff+'곳 꺼짐</span>';
   el.innerHTML=h;
 }
@@ -7717,17 +7736,28 @@ function mapToggleOverlay(){mapView().toggleOverlay();}
 // ── 범례 토글(본건·비교표준지·거래사례·평가사례를 지도에서 켜고 끈다) ──
 // 값·좌표·이름표 위치는 손대지 않고 그리기만 건너뛰므로, 다시 체크하면 있던 자리에 그대로 돌아온다.
 function mapKindBoxes(){return Array.prototype.slice.call(document.querySelectorAll('#mapLegend input.kindbox'));}
-function mapToggleKind(){
+// box를 주면(사용자가 범례 체크를 누름) 그 분류만 — 체크하면 그 분류 칩을 모두 켠다.
+// box 없이 부르면(위치도 캡처 스킬·테스트) 체크박스 그대로 분류 보이기만 맞추고 칩(mapOff)은 건드리지 않는다.
+function mapToggleKind(box){
+  // 반쯤(일부만 켜짐) 상태를 누르면 브라우저는 해제로 바꾸지만, 사용자 뜻은 「이 분류 전부 켜기」라 체크로 받는다
+  if(box&&box.getAttribute('data-part')==='1'&&!box.checked)box.checked=true;
+  if(box){var k=box.getAttribute('data-kind');MAPKV[k]=box.checked;
+    if(box.checked){mapItemList().forEach(function(x){if(x.kind===k)x.o.mapOff=false;});saveForm();}}
+  else mapKindBoxes().forEach(function(b){MAPKV[b.getAttribute('data-kind')]=b.checked;});
+  mapApplyKinds();
+  if(box&&box.checked)mapRestyle();else renderMapItems();
+}
+function mapApplyKinds(){
   var vis={},on=[],off=[];
   mapKindBoxes().forEach(function(b){
     var k=b.getAttribute('data-kind');
-    vis[k]=b.checked;(b.checked?on:off).push(k);
+    vis[k]=mapKindOn(k);(vis[k]?on:off).push(k);
   });
   mapView().setVisible(vis);
   mapView().status(off.length?('👁️ 지도 표시 : '+(on.length?on.join(' · '):'없음')+' (숨김 : '+off.join(' · ')+')')
                              :'👁️ 모두 표시 중입니다.');
 }
-function mapCheckKinds(on){mapKindBoxes().forEach(function(b){b.checked=!!on;});if(on){mapItemsAllOn();saveForm();mapRestyle();}mapToggleKind();}   // 「모두 체크」는 하나씩 끈 항목도 다시 켠다
+function mapCheckKinds(on){Object.keys(MAPKV).forEach(function(k){MAPKV[k]=!!on;});if(on){mapItemsAllOn();saveForm();}mapApplyKinds();if(on)mapRestyle();else renderMapItems();}   // 「모두 체크」는 하나씩 끈 항목도 다시 켠다
 </script>
 <script src="arap_purpose_law.js"></script><!-- 의견서 목적 문장: 자산재평가면 외부감사법 문구 -->
 <script src="arap_tbl_border.js"></script><!-- 한글 표 테두리 통일(겉 0.4mm·본문 회색 #A6A6A6) -->

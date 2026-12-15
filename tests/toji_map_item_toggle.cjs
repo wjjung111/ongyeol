@@ -85,9 +85,23 @@ const labelsOf=page=>page.evaluate(()=>[...document.querySelectorAll('#mapBox .m
   await page.evaluate(()=>mapItemKind('본건'));
   assert.deepEqual(await labelsOf(page),['거래 #1','평가 a','표준지 A'].sort());
 
-  // ⑤ 분류 체크와 따로 — 거래사례 분류를 꺼도 칩 상태는 그대로, 「모두 체크」면 전부 다시
+  // ⑤ 분류 체크와 칩은 한 상태(2026-12-15) — 거래사례 분류를 끄면 그 칩도 꺼짐으로, 「모두 체크」면 전부 다시
   await page.evaluate(()=>{const x=document.querySelector('#mapLegend input.kindbox[data-kind="거래사례"]');x.checked=false;mapToggleKind();});
   assert.deepEqual(await labelsOf(page),['평가 a','표준지 A'].sort());
+  assert.deepEqual(await chips(),['1x','2x','3x','A','#1x','#2x','a'],'꺼진 분류의 칩도 꺼짐');
+  const box=k=>page.evaluate(k=>{const b=document.querySelector('#mapLegend input.kindbox[data-kind="'+k+'"]');return b.indeterminate?'반':b.checked?'켬':'끔';},k);
+  assert.equal(await box('본건'),'끔','본건 칩이 다 꺼졌으면 본건 체크도 해제');
+  // 모두 체크해제 → 칩 전부 꺼짐, 칩 하나 누르면 그 분류는 그 칩만 켜지고 체크는 반쯤
+  await page.evaluate(()=>mapCheckKinds(false));
+  assert.deepEqual(await chips(),['1x','2x','3x','Ax','#1x','#2x','ax'],'모두 체크해제면 칩도 전부 꺼짐');
+  await page.evaluate(()=>document.querySelectorAll('#mapItemPanel .mitem')[4].click());
+  assert.deepEqual(await labelsOf(page),['거래 #1']);
+  assert.deepEqual(await chips(),['1x','2x','3x','Ax','#1','#2x','ax']);
+  assert.equal(await box('거래사례'),'반');assert.equal(await box('비교표준지'),'끔');
+  // 반쯤 체크된 분류를 누르면 그 분류 전부 켜짐
+  await page.click('#mapLegend input.kindbox[data-kind="거래사례"]');
+  assert.deepEqual(await labelsOf(page),['거래 #1','거래 #2']);
+  assert.equal(await box('거래사례'),'켬');
   await page.evaluate(()=>mapCheckKinds(true));
   const e=await labelsOf(page);console.log('⑤ 모두 체크',e,await chips());
   assert.deepEqual(e,all);
