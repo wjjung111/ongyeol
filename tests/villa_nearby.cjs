@@ -103,3 +103,11 @@ assert.deepEqual(V.leaderEnd(20, -60, 100, 40), { x: 20, y: -20 });
 assert.deepEqual(V.leaderEnd(-50, -10, 100, 20), { x: 0, y: 0 });
 
 console.log('villa_nearby ok');
+
+// ── 비슷한 순: 사용승인, 전용, 거리 ──
+const subjP = { yr: 2015, area: 49.5 };
+const near = { dist: 50, built: 1995, info: null, trades: [{ area: 49.5 }] };
+const like = { dist: 300, info: { apr: '20160301' }, trades: [{ area: 50 }] };
+assert.ok(V.similarity(like, subjP) < V.similarity(near, subjP), '가까워도 20년 차이 나면 덜 비슷');
+assert.ok(Math.abs(V.similarity(like, subjP) - (1 / 5 + 0.5 / 10 + 300 / 500)) < 1e-9);
+console.log('villa_nearby similarity ok');

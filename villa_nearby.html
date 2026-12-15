@@ -160,10 +160,11 @@
     <div class="sub" id="subline"></div>
 
     <div class="card">
-      <h2>지도<span class="hint">★ 본건 · 점 색 = 시점수정 ㎡단가(연파랑 낮음 → 진남색 높음) · 말풍선은 끌어서 옮기기, ×로 끄기, 점 누르면 다시 켜고 목록에서 그 건물</span></h2>
+      <h2>지도<span class="hint">★ 본건 · 점 색 = 시점수정 ㎡단가(연파랑 낮음 → 진남색 높음) · 점에 마우스를 올리면 건물명, 누르면 말풍선 켜기/끄기 · 말풍선은 끌어서 옮기기, ×로 끄기</span></h2>
       <div class="labs" id="labs"></div>
       <div class="maptools">
-        <button type="button" id="bubOn">💬 말풍선 모두 켜기</button>
+        <button type="button" id="bubNear">💬 가까운 5곳 켜기</button>
+        <button type="button" id="bubSim">💬 비슷한 5곳 켜기</button>
         <button type="button" id="bubOff">말풍선 모두 끄기</button>
         <button type="button" id="bubReset">↺ 자리 다시 잡기</button>
         <label style="margin:0;font-size:12px;color:var(--ink)"><input type="checkbox" id="showOffPins"> 조건 밖 건물도 점으로</label>
@@ -173,7 +174,7 @@
     </div>
 
     <div class="card">
-      <h2>건물 목록<span class="hint">거리순 · 제목을 누르면 정렬 · 체크를 풀면 집계 제외 · 줄을 누르면 지도에서 강조</span></h2>
+      <h2>건물 목록<span class="hint">거리순 · 제목을 누르면 정렬 · 첫 칸 체크를 풀면 집계 제외 · 💬 체크 = 지도 말풍선 · 줄을 누르면 지도에서 그 건물로</span></h2>
       <div class="tbl" id="listWrap"><table id="list"></table></div>
     </div>
 
@@ -194,7 +195,7 @@
 <script src="arap_sgg_codes.js?v=20261111"></script>
 <script src="arap_apt_sise.js?v=20261207b"></script><!-- 기준월 규칙, 시도 이름 -->
 <script src="arap_apt_nearby.js?v=20261215a"></script><!-- 거리, 반경 둘레 시군구 -->
-<script src="arap_villa_nearby.js?v=20261215b"></script><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
+<script src="arap_villa_nearby.js?v=20261215c"></script><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
 <script src="arap_tblcopy.js?v=20261207a"></script>
 <script>
 'use strict';
@@ -210,7 +211,7 @@ const pad = n => String(n).padStart(2, '0');
 const todayIso = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 function readDate(v){ const m = String(v || '').replace(/\s/g, '').match(/^(\d{4})\D?(\d{1,2})\D?(\d{1,2})$/); return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : null; }
 const vkey = () => { try { return localStorage.getItem('exact-vworld-key') || VKEY_DEFAULT; } catch (e) { return VKEY_DEFAULT; } };
-let R = null, OFF = new Set(), OFFT = new Set(), TROWS = [], SEL = null, HIDE = new Set(), MOVED = {};
+let R = null, OFF = new Set(), OFFT = new Set(), TROWS = [], SEL = null, SHOW = new Set(), MOVED = {}; // SHOW: 말풍선 켠 건물(기본은 없음, 본건만)
 
 /* ── 호출 (apt_nearby.html과 같은 방식) ── */
 async function getJson(url, ms){ const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 20000);
@@ -457,7 +458,7 @@ function infoKv(f){
 function listRows(){
   const rows = R.blds.map(c => { const ok = c.trades.filter(tradeOk); return {c, s: V.stat(ok.map(t => t.unit)), sp: V.stat(ok.map(t => t.sp)), last: ok[0]}; });
   return sortBy('list', rows, ({c, s, sp, last}, k) => { const f = c.info || {}; return ({
-    on: cxOn(c) ? 0 : 1, dist: c.dist, name: c.name || f.name, addr: `${c.umd} ${c.jibun}`, apr: f.apr || (c.built ? c.built + '0000' : null), hhld: f.hhld, flr: f.flr,
+    on: cxOn(c) ? 0 : 1, bub: SHOW.has(c.id) ? 0 : 1, dist: c.dist, name: c.name || f.name, addr: `${c.umd} ${c.jibun}`, apr: f.apr || (c.built ? c.built + '0000' : null), hhld: f.hhld, flr: f.flr,
     totArea: f.totArea, elev: f.elev, park: f.park, n: s.n, umin: s.min, umid: s.mid, umax: s.max, spmid: sp.mid, lastDate: last ? last.date : null})[k]; });
 }
 
@@ -476,11 +477,12 @@ function render(){
   $('ownBox').innerHTML = `<span class="tag own">본건</span> <b>${esc(R.subject.addr)}</b>` + infoKv(R.subject.info)
     + (own.n ? `<div style="margin-top:6px">같은 건물 거래 ${own.n}건(시점수정, 본건 면적 환산): 최저 <b>${W(own.min)}</b> / 중간 <b>${W(own.mid)}</b> / 최고 <b>${W(own.max)}</b> — 같은 건물 거래가 우선, 아래 주변 건물은 참고</div>` : '<div class="hint" style="margin-top:6px">같은 건물 거래는 기간 안에 없어요 — 주변 비슷한 건물로 봅니다.</div>');
 
-  let h = headRow('list', [['on', ''], ['dist', '거리'], ['name', '건물'], ['addr', '법정동 지번'], ['apr', '사용승인'], ['hhld', '세대'], ['flr', '층'], ['totArea', '연면적(㎡)'],
+  let h = headRow('list', [['on', ''], ['bub', '💬'], ['dist', '거리'], ['name', '건물'], ['addr', '법정동 지번'], ['apr', '사용승인'], ['hhld', '세대'], ['flr', '층'], ['totArea', '연면적(㎡)'],
     ['elev', '승강기'], ['park', '주차'], ['n', '건수'], ['umin', '㎡단가 최저'], ['umid', '㎡단가 중간'], ['umax', '㎡단가 최고'], ['spmid', '본건 환산 중간'], ['lastDate', '최근 계약']]) + '<tbody>';
   for (const {c, s, sp, last} of listRows()){
     const f = c.info || {};
     h += `<tr class="cx ${cxOn(c) ? '' : 'off'} ${SEL === c.id ? 'sel' : ''}" data-id="${esc(c.id)}"><td class="c"><input type="checkbox" data-ck="${esc(c.id)}" ${OFF.has(c.id) ? '' : 'checked'}></td>
+      <td class="c"><input type="checkbox" data-bub="${esc(c.id)}" title="지도 말풍선" ${SHOW.has(c.id) ? 'checked' : ''}></td>
       <td class="n">${distT(c.dist)}</td><td>${c.own ? '<span class="tag own">본건 건물</span> ' : ''}${esc(c.name || f.name || '')}<span class="tag">${esc(c.type || '')}</span></td>
       <td>${esc(c.umd)} ${esc(c.jibun)}</td><td class="c">${f.apr ? V.aprText(f.apr) : (c.built ? c.built + '년' : '')}</td>
       <td class="n">${f.hhld ?? ''}</td><td class="c">${f.flr ? (f.ugrnd ? 'B' + f.ugrnd + '/' : '') + f.flr : ''}</td><td class="n">${m2(f.totArea)}</td>
@@ -557,9 +559,10 @@ function pinEl(p){
   d.innerHTML = `<svg class="ld"><line x1="0" y1="0" x2="0" y2="0" stroke="${p.color}"/></svg><div class="dot" style="background:${p.color}">${p.cls.includes('subj') ? '★' : ''}</div>`
     + (L ? `<div class="bub" style="border-color:${p.color}">${p.subj ? '' : '<i class="x" title="말풍선 끄기">×</i>'}<b>${esc(L.title)}</b>${L.lines.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : '');
   const dotEl = d.querySelector('.dot');
-  if (!p.subj) dotEl.addEventListener('click', e => { e.stopPropagation(); HIDE.delete(p.id); pinOpen(p.id); });
+  if (p.tip) dotEl.title = p.tip;
+  if (!p.subj && !p.cls.includes('off')) dotEl.addEventListener('click', e => { e.stopPropagation(); toggleBub(p.id); });
   const x = d.querySelector('.x');
-  if (x) x.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); HIDE.add(p.id); drawMap(); });
+  if (x) x.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); SHOW.delete(p.id); render(); });
   const bub = d.querySelector('.bub');
   if (bub) bindDrag(bub, p);
   return d;
@@ -580,7 +583,7 @@ function bindDrag(bub, p){
       bub.removeEventListener('pointermove', mv); bub.removeEventListener('pointerup', up); bub.removeEventListener('pointercancel', up);
       kmap.setDraggable(true);
       if (moved) { MOVED[p.id] = {dx: p.dx, dy: p.dy}; p.el.classList.add('moved'); }
-      else if (!p.subj) pinOpen(p.id);
+      else if (!p.subj) selectRow(p.id);
     };
     bub.addEventListener('pointermove', mv); bub.addEventListener('pointerup', up); bub.addEventListener('pointercancel', up);
   });
@@ -629,28 +632,41 @@ async function drawMap(){
     add({id: c.id, ll: new K.LatLng(c.y, c.x), cls: 'off', color: '#cbd5e1', z: 0, lab: null});
   for (const {c, tr, s} of rows){
     const on = cxOn(c) && s.n, sel = SEL === c.id;
-    const lab = on && !HIDE.has(c.id) ? V.labelLines({name: c.name, umd: c.umd, jibun: c.jibun, dist: c.dist, info: c.info, trades: tr, built: c.built}, LABSEL) : null;
+    const lab = on && SHOW.has(c.id) ? V.labelLines({name: c.name, umd: c.umd, jibun: c.jibun, dist: c.dist, info: c.info, trades: tr, built: c.built}, LABSEL) : null;
     if (lab && c.own) lab.title = '본건 건물 · ' + lab.title;
-    add({id: c.id, ll: new K.LatLng(c.y, c.x), cls: (sel ? 'sel ' : '') + (on ? '' : 'off'), color: on ? unitColor(s.mid, lo, hi) : '#94a3b8', z: sel ? 4 : on ? 2 : 1, lab});
+    const tip = (c.own ? '본건 건물 · ' : '') + (c.name || (c.info || {}).name || c.umd + ' ' + c.jibun) + (s.n ? ' · ㎡당 ' + Math.round(s.mid / 1e4).toLocaleString('ko-KR') + '만' : '') + (on ? ' (누르면 말풍선)' : ' (집계 밖)');
+    add({id: c.id, ll: new K.LatLng(c.y, c.x), cls: (sel ? 'sel ' : '') + (on ? '' : 'off'), color: on ? unitColor(s.mid, lo, hi) : '#94a3b8', z: lab ? 3 : sel ? 4 : on ? 2 : 1, lab, tip});
   }
   const sl = V.labelLines({subject: true, info: sub.info}, LABSEL);
   add({id: '__subj', subj: true, ll: center, cls: 'subj', color: '#0f172a', z: 6, lab: {title: sl.title, lines: sl.lines.length ? sl.lines : [sub.addr]}});
   layoutSoon();
   const nOn = rows.filter(r => cxOn(r.c) && r.s.n).length;
-  $('mapNote').textContent = `건물 ${nOn}곳${HIDE.size ? `, 말풍선 끈 ${HIDE.size}곳` : ''}${Object.keys(MOVED).length ? `, 옮긴 말풍선 ${Object.keys(MOVED).length}개` : ''}`;
+  $('mapNote').textContent = `건물 ${nOn}곳, 말풍선 ${[...SHOW].filter(id => rows.some(r => r.c.id === id && cxOn(r.c) && r.s.n)).length}곳`
+    + `${!SHOW.size ? ' — 점을 누르거나 목록 💬, 위 버튼으로 켜세요' : ''}${Object.keys(MOVED).length ? `, 옮긴 말풍선 ${Object.keys(MOVED).length}개` : ''}`;
 }
-function pinOpen(id){
-  SEL = SEL === id ? null : id;
-  render();
-  const row = SEL && document.querySelector(`#list tr.cx[data-id="${CSS.escape(id)}"]`);
+/* 점 누름: 그 건물 말풍선 켜기/끄기 + 목록 줄 강조(스크롤은 안 함 — 지도를 보던 자리 유지) */
+function toggleBub(id){ SHOW.has(id) ? SHOW.delete(id) : SHOW.add(id); SEL = id; render(); }
+/* 말풍선 누름(끌지 않고): 목록에서 그 줄로 */
+function selectRow(id){
+  SEL = id; render();
+  const row = document.querySelector(`#list tr.cx[data-id="${CSS.escape(id)}"]`);
   if (row) row.scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+/* 빠른 버튼: 집계에 든 건물 중 가까운 / 비슷한 5곳 말풍선 켜기(켠 것에 더함) */
+function bubTop(kind){
+  if (!R) return;
+  const P = R.params, cand = R.blds.filter(c => cxOn(c) && c.trades.some(tradeOk));
+  const score = c => kind === 'near' ? c.dist : V.similarity({dist: c.dist, built: c.built, info: c.info, trades: c.trades.filter(tradeOk)}, {yr: P.yr, area: P.area});
+  cand.filter(c => !c.own).sort((a, b) => score(a) - score(b)).slice(0, 5).forEach(c => SHOW.add(c.id));
+  cand.filter(c => c.own).forEach(c => SHOW.add(c.id)); // 본건 건물 거래가 있으면 늘 같이
+  render();
 }
 
 function showMsg(list, cls){ $('msg').innerHTML = (list || []).map(m => `<div class="msg ${cls}">${esc(m)}</div>`).join(''); }
 async function go(pick){
   $('go').disabled = true; $('go').textContent = '조회 중...'; showMsg([]);
   try {
-    R = await search(pick); OFF = new Set(); OFFT = new Set(); SEL = null; HIDE = new Set(); MOVED = {};
+    R = await search(pick); OFF = new Set(); OFFT = new Set(); SEL = null; SHOW = new Set(); MOVED = {};
     showMsg(R.warns, 'warn');
     const cd = $('cands');
     cd.classList.toggle('hidden', !R.candidates.length);
@@ -720,8 +736,9 @@ $('addr').addEventListener('input', () => { $('yr').value = ''; }); // 주소 �
 $('cands').onclick = e => { const p = e.target.dataset.pnu; if (p) { $('yr').value = ''; go(p); } };
 ['noDirect', 'noNew', 'showOff'].forEach(id => $(id).onchange = render);
 $('showOffPins').onchange = drawMap;
-$('bubOn').onclick = () => { HIDE = new Set(); drawMap(); };
-$('bubOff').onclick = () => { HIDE = new Set(R ? R.blds.map(c => c.id) : []); drawMap(); };
+$('bubNear').onclick = () => bubTop('near');
+$('bubSim').onclick = () => bubTop('sim');
+$('bubOff').onclick = () => { SHOW = new Set(); render(); };
 $('bubReset').onclick = () => { MOVED = {}; drawMap(); };
 $('result').addEventListener('click', e => {
   const th = e.target.closest('th[data-sk]'); if (!th || !R) return;
@@ -746,8 +763,10 @@ $('trades').addEventListener('keydown', e => {
 $('list').onclick = e => {
   const ck = e.target.dataset.ck;
   if (ck) { e.target.checked ? OFF.delete(ck) : OFF.add(ck); render(); return; }
+  const bb = e.target.dataset.bub;
+  if (bb) { e.target.checked ? SHOW.add(bb) : SHOW.delete(bb); SEL = bb; render(); return; }
   const row = e.target.closest('tr.cx');
-  if (row) { const id = row.dataset.id; SEL = SEL === id ? null : id; HIDE.delete(id); render();
+  if (row) { const id = row.dataset.id; SEL = SEL === id ? null : id; render();
     const c = R.blds.find(b => b.id === id); if (SEL && c && kmap) kmap.panTo(new kakao.maps.LatLng(c.y, c.x)); }
 };
 $('copy').onclick = async () => { await navigator.clipboard.writeText(conclusion()); $('copy').textContent = '복사됨'; setTimeout(() => $('copy').textContent = '결론 복사', 1200); };

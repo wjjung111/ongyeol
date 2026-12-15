@@ -260,12 +260,24 @@
     return out;
   }
 
+  /**
+   * 본건과 비슷한 순 점수(작을수록 비슷): 사용승인 연도 차 / 5 + 전용 중간 차(㎡) / 10 + 거리(m) / 500.
+   * b = {dist, built, info, trades}, subj = {yr, area}. 연도를 모르면 연도 항은 1(보통 차이로 봄)
+   */
+  function similarity(b, subj) {
+    const f = b.info || {}, y = f.apr ? +String(f.apr).slice(0, 4) : (b.built || null);
+    const a = median((b.trades || []).map(t => t.area).filter(x => x != null));
+    const yt = subj && subj.yr && y ? Math.abs(y - subj.yr) / 5 : 1;
+    const at = subj && subj.area && a != null ? Math.abs(a - subj.area) / 10 : 1;
+    return yt + at + (b.dist || 0) / 500;
+  }
+
   /** 지시선 끝점: 핀(0,0)에서 말풍선 사각형(dx, dy, w, h) 가장 가까운 점 */
   function leaderEnd(dx, dy, w, h) {
     return { x: Math.max(dx, Math.min(0, dx + w)), y: Math.max(dy, Math.min(0, dy + h)) };
   }
 
-  const api = { EXTRA_REGION, LAB_FIELDS, DEFAULT_LAB, collect, bldSummary, aprText, villaChain, timeAdjust, stat, median, labelLines, placeLabels, leaderEnd, eokMan };
+  const api = { EXTRA_REGION, LAB_FIELDS, DEFAULT_LAB, similarity, collect, bldSummary, aprText, villaChain, timeAdjust, stat, median, labelLines, placeLabels, leaderEnd, eokMan };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   g.ArapVillaNearby = api;
 })(typeof window !== 'undefined' ? window : globalThis);
