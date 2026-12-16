@@ -79,10 +79,16 @@ const bb = { name: '해피빌', umd: '망원동', jibun: '413-5', dist: 230, inf
   trades: [{ date: '2026-07-03', floor: 4, area: 49.5, price: 335000000, land: 24.1, unit: 7000000, sp: 346500000 }, { date: '2026-05-03', floor: 3, area: 49.5, price: 320000000, land: 24.1, unit: 6800000, sp: 336600000 }] };
 const L = V.labelLines(bb, ['name', 'hhld', 'apr', 'last', 'unit', 'dist']);
 assert.equal(L.title, '해피빌');
-assert.deepEqual(L.lines, ['230m', '사용승인 2015.06.12', '14세대', '26.07.03 4층 49.5㎡ 3억 3,500만', '㎡당 680~700만']);
+assert.deepEqual(L.lines, ['230m', '사용승인 2015.06.12', '14세대', '㎡당 680~700만']);
+assert.deepEqual(L.rows.head, ['계약시점', '층', '전용', '거래가', '㎡단가(원)']);
+assert.deepEqual(L.rows.list, [['26.07.03', '4층', '49.5㎡', '3억 3,500만', '6,767,677'], ['26.05.03', '3층', '49.5㎡', '3억 2,000만', '6,464,646']], '거래 표: 최근순, 단가는 거래가 ÷ 전용');
+assert.equal(L.rows.more, 0);
+assert.equal(V.labelLines({ ...bb, trades: Array(7).fill(bb.trades[0]) }, ['last']).rows.more, 2, '5건 넘으면 외 n건');
 const LS = V.labelLines({ subject: true, info: s }, ['apr', 'last', 'unit', 'elev']);
 assert.equal(LS.title, '본건 해피빌');
 assert.deepEqual(LS.lines, ['사용승인 2015.06.12', '승강기 1대']);
+assert.equal(LS.rows, undefined, '본건 건물 거래 없으면 표 없음');
+assert.equal(V.labelLines({ subject: true, info: s, trades: bb.trades }, ['last']).rows.list.length, 2, '본건 건물 거래도 한 건씩');
 assert.equal(V.eokMan(320000000), '3억 2,000만');
 assert.equal(V.eokMan(300000000), '3억');
 assert.equal(V.eokMan(95000000), '9,500만');

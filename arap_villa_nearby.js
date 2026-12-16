@@ -159,8 +159,8 @@
     ['apr', '사용승인일', 1], ['totArea', '연면적', 0], ['platArea', '대지면적', 0], ['hhld', '세대수', 1],
     ['flr', '층수', 0], ['strct', '구조', 0], ['purps', '용도', 0], ['elev', '승강기', 0], ['park', '주차', 0], ['vlRat', '용적률', 0],
     ['zone', '용도지역', 0], ['luse', '이용상황', 0], ['road', '도로접면', 0], ['jiga', '공시지가', 0],
-    ['n', '거래 건수', 0], ['last', '최근 거래', 1], ['area', '거래 전용면적', 0], ['land', '거래 대지권', 0],
-    ['unit', '시점수정 ㎡단가', 1], ['sp', '기준시점 거래가격', 0],
+    ['n', '거래 건수', 0], ['last', '거래 내역', 1], ['area', '거래 전용면적', 0], ['land', '거래 대지권', 0],
+    ['unit', '시점수정 ㎡단가 범위', 0], ['sp', '기준시점 거래가격', 0],
   ];
   const DEFAULT_LAB = LAB_FIELDS.filter(f => f[2]).map(f => f[0]);
   const won = v => Math.round(v).toLocaleString('ko-KR');
@@ -174,6 +174,7 @@
    */
   function labelLines(b, sel) {
     const S = new Set(sel || DEFAULT_LAB), f = b.info || {}, ld = b.land || {}, tr = b.trades || [], out = [];
+    let rows = null;
     const title = b.subject ? '본건' + (f.name ? ' ' + f.name : '') : (b.name || f.name || (b.umd + ' ' + b.jibun));
     const last = tr[0], st = stat(tr.map(t => t.unit)), sp = stat(tr.map(t => t.sp));
     const area = stat(tr.map(t => t.area)), land = stat(tr.map(t => t.land));
@@ -196,16 +197,24 @@
       else if (k === 'luse') v = ld.use || '';
       else if (k === 'road') v = ld.road || '';
       else if (k === 'jiga') v = ld.price ? '공시 ' + won(ld.price / 1e4) + '만/㎡' : '';
+      else if (k === 'last') { rows = tradeRows(tr); continue; }
       else if (b.subject) v = '';
       else if (k === 'n') v = tr.length ? '거래 ' + tr.length + '건' : '';
-      else if (k === 'last') v = last ? last.date.slice(2).replace(/-/g, '.') + ' ' + (last.floor != null ? last.floor + '층 ' : '') + m2(last.area) + ' ' + eokMan(last.price) : '';
       else if (k === 'area') v = area.n ? '전용 ' + rng(area.min, area.max, m2) : '';
       else if (k === 'land') v = land.n ? '대지권 ' + rng(land.min, land.max, m2) : '';
       else if (k === 'unit') v = st.n ? '㎡당 ' + (st.n > 1 ? rng(st.min, st.max, x => won(x / 1e4)) : won(st.mid / 1e4)) + '만' : '';
       else if (k === 'sp') v = sp.n ? '본건환산 ' + eokMan(sp.mid) : '';
       if (v) out.push(v);
     }
-    return { title, lines: out };
+    return rows ? { title, lines: out, rows } : { title, lines: out };
+  }
+
+  /* 말풍선 거래 표: 거래 한 건씩 계약시점 / 층 / 전용 / 거래가 / ㎡단가(거래가 ÷ 전용, 원, 시점수정 전). 본건 건물 거래도. 최근순 최대 TRADE_MAX건, 넘치면 more */
+  const TRADE_MAX = 5;
+  function tradeRows(tr) {
+    if (!tr.length) return null;
+    const list = tr.slice(0, TRADE_MAX).map(t => [t.date.slice(2).replace(/-/g, '.'), t.floor != null ? t.floor + '층' : '', (Math.round(t.area * 10) / 10) + '㎡', eokMan(t.price), won(t.price / t.area)]);
+    return { head: ['계약시점', '층', '전용', '거래가', '㎡단가(원)'], list, more: Math.max(0, tr.length - TRADE_MAX) };
   }
 
   /**
