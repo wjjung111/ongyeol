@@ -170,6 +170,7 @@
     .hist:not(.open) #histList,.hist:not(.open) .hnote{display:none}
   }
 </style>
+<script src="arap_busy.js?v=20261216a" defer></script><!-- 조회·계산 진행 표시(도는 시계, 걸린 시간, 단계) 공통 -->
 </head>
 <body>
 <script>window.ARAP_ACCESS_OWN={hash:"8a67189c846429231c649d3964b4b1a77e0ddff017325ea8597eb51ad9b3040c",key:"arap-access-aptsise"};</script><!-- 이 화면 전용 접속코드(2026-12-06, 공통 코드와 다름). 바꾸려면 새 코드의 SHA-256 -->
@@ -292,6 +293,7 @@
 
 <script>window.ARAP_DATE_POPUP=true;</script><script src="arap_date.js"></script><!-- 작성일 칸 누르면 집건과 같은 달력 -->
 <script src="arap_sgg_codes.js?v=20261111"></script>
+<script src="arap_rtms_cache.js?v=20261216a"></script><!-- 실거래 지난 달 자료 브라우저 저장(30일) -->
 <script src="arap_bldrgst.js?v=20261207a"></script><!-- 주소 검색: 건축물대장 조회와 같은 모듈(ArapBldrgst.search, V-World 지번/도로명 → 필지 후보) -->
 <script src="arap_apt_nearby.js?v=20261113b"></script><!-- 주변 단지: 거리, 시군구 고르기, 세대수 -->
 <script src="arap_apt_sise.js?v=20261207b"></script>
@@ -354,6 +356,8 @@ const rtmsCache = {}, rtmsRecent = {}; // rtmsRecent: 최근 3개월(계산 때�
 async function rtmsMonth(lawd, ym, maxAgeMs){
   const key = lawd + '|' + ym;
   if (rtmsCache[key]) return rtmsCache[key];
+  const RC = window.ArapRtmsCache, ck = '아파트|' + key + '|'; // 인근 신축 실거래(apt_nearby)와 같은 키 — 두 화면이 나눠 씀
+  { const hit = RC && await RC.get(ck, ym); if (hit) { rtmsCache[key] = hit; return hit; } } // 지난 달은 브라우저에 저장된 것(30일 안)
   if (maxAgeMs && rtmsRecent[key] && Date.now() - rtmsRecent[key].t < maxAgeMs) return rtmsRecent[key].items;
   const items = [];
   for (let page = 1; page < 20; page++){
@@ -380,6 +384,7 @@ async function rtmsMonth(lawd, ym, maxAgeMs){
     if (page * 1000 >= total) break;
   }
   const now = todayIso().slice(0, 7).replace('-', '');
+  if (RC) RC.put(ck, ym, items);
   if (A.ymDiff(now, ym) > 3) rtmsCache[key] = items; // 최근 3개월은 지연 신고, 해제가 들어오니 매번 새로
   else rtmsRecent[key] = {t: Date.now(), items};
   return items;

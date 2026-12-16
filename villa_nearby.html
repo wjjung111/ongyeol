@@ -157,6 +157,7 @@
     .hist:not(.open) #histList,.hist:not(.open) .hnote{display:none}
   }
 </style>
+<script src="arap_busy.js?v=20261216a" defer></script><!-- 조회·계산 진행 표시(도는 시계, 걸린 시간, 단계) 공통 -->
 </head>
 <body>
 <header class="ttop">
@@ -245,6 +246,7 @@
 
 <script>window.ARAP_DATE_POPUP=true;</script><script src="arap_date.js"></script>
 <script src="arap_sgg_codes.js?v=20261111"></script>
+<script src="arap_rtms_cache.js?v=20261216a"></script><!-- 실거래 지난 달 자료 브라우저 저장(30일) -->
 <script src="arap_apt_sise.js?v=20261207b"></script><!-- 기준월 규칙, 시도 이름 -->
 <script src="arap_apt_nearby.js?v=20261215a"></script><!-- 거리, 반경 둘레 시군구 -->
 <script src="arap_villa_nearby.js?v=20261216f"></script>
@@ -324,6 +326,8 @@ const rtmsCache = {};
 async function rtmsMonth(lawd, ym){
   const key = lawd + '|' + ym;
   if (rtmsCache[key]) return rtmsCache[key];
+  const RC = window.ArapRtmsCache, ck = '연립|' + key;
+  { const hit = RC && await RC.get(ck, ym); if (hit) { rtmsCache[key] = hit; return hit; } } // 지난 달은 브라우저에 저장된 것(30일 안)
   const items = [];
   for (let page = 1; page < 20; page++){
     let t = '';
@@ -345,6 +349,7 @@ async function rtmsMonth(lawd, ym){
     const total = +((doc.querySelector('totalCount') || {}).textContent || 0);
     if (page * 1000 >= total) break;
   }
+  if (RC) RC.put(ck, ym, items);
   rtmsCache[key] = items;
   return items;
 }
