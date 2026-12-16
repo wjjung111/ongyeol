@@ -122,6 +122,31 @@
   .vp.sel .dot{box-shadow:0 0 0 3px var(--accent),0 2px 6px rgba(0,0,0,.4)}
   .vp.moved .bub{border-style:solid}
   .vp:hover{z-index:5}
+  /* 왼쪽 「조회 기록」 = 아파트 시점수정(m41z7ewj.html)과 같은 모양(.jr-rail 232px). 좁은 화면은 위로 올라가고 접힘 */
+  .layout{display:flex;align-items:stretch;width:100%;flex:1 0 auto}
+  .layout .page{flex:1;min-width:0}
+  .hist{width:232px;flex-shrink:0;background:var(--a-card);border-right:1px solid var(--a-line)}
+  .hist-in{position:sticky;top:50px;max-height:calc(100vh - 50px);overflow-y:auto;padding:10px 8px;font-size:12px;display:flex;flex-direction:column;gap:8px}
+  .hhead{border:none;background:none;padding:0;font:inherit;font-size:13px;font-weight:700;color:var(--a-pri);cursor:default;text-align:left}
+  .hhead:hover{background:none}
+  .hhead span{color:var(--ink-2);font-weight:400;margin-left:4px}
+  #histList{list-style:none;display:flex;flex-direction:column;gap:2px}
+  #histList li.jr-item{display:flex;align-items:flex-start;gap:4px;padding:0}
+  .hopen{flex:1;min-width:0;border:none;background:none;text-align:left;padding:6px 0 6px 8px;cursor:pointer;font-weight:400;font-size:12px;border-radius:0}
+  .hopen:hover{background:none}
+  .hopen b{display:block;font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hopen span{display:block;font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hdel.jr-del{margin:6px 6px 0 0}
+  .hdel.jr-del:hover{background:#fff}
+  .hempty{list-style:none}
+  @media (max-width:1100px){
+    .layout{flex-direction:column}
+    .hist{width:100%;border-right:0;border-bottom:1px solid var(--line)}
+    .hist-in{position:static;max-height:none}
+    .hhead{cursor:pointer}
+    .hhead::after{content:' ▾'}
+    .hist:not(.open) #histList,.hist:not(.open) .hnote{display:none}
+  }
 </style>
 </head>
 <body>
@@ -131,6 +156,12 @@
   <span class="tb-right"><span class="tb-tag">탁상용</span></span>
 </header>
 
+<div class="layout">
+<aside class="hist" id="histPanel"><div class="hist-in">
+  <div class="jr-head"><button type="button" class="hhead" id="histToggle">조회 기록<span id="histCount">0</span></button></div>
+  <div class="jr-sub hnote">이 브라우저에만 저장 · 최근 50건</div>
+  <ul id="histList"></ul>
+</div></aside>
 <main class="page">
   <h1>인근 연립다세대 실거래</h1>
   <div class="lede">같은 건물 거래가 드문 연립, 다세대 — 반경 안 비슷한 건물(사용승인, 전용)의 거래를 지도 말풍선으로 비교하고 시점수정해 본건 면적으로 환산.</div>
@@ -200,13 +231,14 @@
     </div>
   </div>
 </main>
+</div>
 <footer class="tsign">출처: 국토교통부 연립다세대 매매 실거래가, 건축물대장, 한국부동산원 R-ONE 전국주택가격동향조사(월간, 연립다세대 매매가격지수)</footer>
 
 <script>window.ARAP_DATE_POPUP=true;</script><script src="arap_date.js"></script>
 <script src="arap_sgg_codes.js?v=20261111"></script>
 <script src="arap_apt_sise.js?v=20261207b"></script><!-- 기준월 규칙, 시도 이름 -->
 <script src="arap_apt_nearby.js?v=20261215a"></script><!-- 거리, 반경 둘레 시군구 -->
-<script src="arap_villa_nearby.js?v=20261216d"></script>
+<script src="arap_villa_nearby.js?v=20261216e"></script>
 <script src="arap_vworld_land.js?v=20261215a"></script><!-- 토지특성, 토지이용계획, 공시지가, GIS건물 --><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
 <script src="arap_tblcopy.js?v=20261207a"></script>
 <script>
@@ -534,6 +566,7 @@ function render(){
   $('list').innerHTML = h + '</tbody>';
   renderTrades(u);
   drawMap();
+  histTouch();
 }
 
 function renderTrades(u){
@@ -629,7 +662,7 @@ function bindDrag(bub, p){
     const up = () => {
       bub.removeEventListener('pointermove', mv); bub.removeEventListener('pointerup', up); bub.removeEventListener('pointercancel', up);
       kmap.setDraggable(true);
-      if (moved) { MOVED[p.id] = {dx: p.dx, dy: p.dy}; p.el.classList.add('moved'); }
+      if (moved) { MOVED[p.id] = {dx: p.dx, dy: p.dy}; p.el.classList.add('moved'); histTouch(); }
       else if (!p.subj) selectRow(p.id);
     };
     bub.addEventListener('pointermove', mv); bub.addEventListener('pointerup', up); bub.addEventListener('pointercancel', up);
@@ -711,6 +744,8 @@ function bubTop(kind){
 
 function showMsg(list, cls){ $('msg').innerHTML = (list || []).map(m => `<div class="msg ${cls}">${esc(m)}</div>`).join(''); }
 async function go(pick){
+  const histIn = histInput(); // 조회 기록용(누른 순간의 입력)
+  curHist = null; clearTimeout(histTimer); // 새 조회가 보고 있던 기록을 덮어쓰지 않게
   $('go').disabled = true; $('go').textContent = '조회 중...'; showMsg([]);
   try {
     R = await search(pick); OFF = new Set(); OFFT = new Set(); SEL = null; SHOW = new Set(); MOVED = {};
@@ -719,10 +754,88 @@ async function go(pick){
     cd.classList.toggle('hidden', !R.candidates.length);
     cd.innerHTML = R.candidates.length ? '<span class="hint">같은 주소 후보:</span>' + R.candidates.map(c => `<button type="button" data-pnu="${c.pnu}">${esc(c.addr)}</button>`).join('') : '';
     $('result').classList.remove('hidden');
-    render();
+    render(); histRecord(histIn, pick);
     try { localStorage.setItem(LAST_KEY, JSON.stringify({addr: $('addr').value, area: $('area').value, tol: $('tol').value, yrTol: $('yrTol').value, radius: $('radius').value, months: $('months').value})); } catch (e) {}
   } catch (e) { prog(''); showMsg([e.message || String(e)], 'err'); }
   finally { $('go').disabled = false; $('go').textContent = '조회'; }
+}
+
+/* ── 조회 기록: 이 브라우저(localStorage)에 최근 50건(아파트 시점수정과 같은 방식). 같은 입력이면 덮어씀.
+      누르면 다시 조회하지 않고 저장된 결과(건물, 거래, 대장, 지수)와 그때 상태(집계 체크, 뺀 거래, 말풍선, 옮긴 자리, 가치형성요인, 정렬)를 그대로 보여줌.
+      지도 회색 점(조건 밖 건물)은 용량 때문에 저장하지 않음. ── */
+const HIST_KEY = 'arap-villa-nearby-history', HIST_MAX = 50;
+let curHist = null, histTimer = null;
+function histLoad(){ let v; try { v = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (e) { v = []; } return Array.isArray(v) ? v.filter(h => h && h.res && h.res.blds) : []; }
+function histSave(list){
+  for (let n = list.length; n >= 0; n = n ? Math.floor(n * 0.8) : -1){ // 용량이 넘치면 오래된 것부터 덜어냄
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, n))); return true; } catch (e) {}
+  }
+  return false;
+}
+function histInput(){ const o = {}; ['addr', 'area', 'tol', 'yr', 'yrTol', 'radius', 'months', 'date'].forEach(k => { o[k] = $(k).value.trim(); }); return o; }
+const histKeyOf = (i, pick) => [String(i.addr).replace(/\s+/g, ' '), +i.area || '', i.tol, i.yr, i.yrTol, i.radius, i.months, i.date, pick || ''].join('|');
+const tKey = (c, t) => c.id + '#' + c.trades.indexOf(t);
+function histState(){
+  const offt = []; for (const c of R.blds) for (const t of c.trades) if (OFFT.has(t)) offt.push(tKey(c, t));
+  return {off: [...OFF], offt, show: [...SHOW], moved: MOVED, noDirect: $('noDirect').checked, noNew: $('noNew').checked, sort: SORT};
+}
+const histRes = () => Object.assign({}, R, {outs: [], candidates: [], drawn: false});
+function histRecord(inp, pick){
+  if (!R || !R.blds.length) return;
+  const list = histLoad(), key = histKeyOf(inp, pick), old = list.findIndex(h => h.key === key);
+  const id = old >= 0 ? list[old].id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  if (old >= 0) list.splice(old, 1);
+  list.unshift({id, key, t: Date.now(), input: inp, pick: pick || null, res: histRes(), st: histState()});
+  histSave(list.slice(0, HIST_MAX)); curHist = id; paintHist();
+}
+function histTouch(){ // 체크, 말풍선, 요인, 정렬이 바뀌면 지금 보고 있는 기록에도(0.6초 모아서)
+  if (!curHist || !R) return;
+  clearTimeout(histTimer);
+  histTimer = setTimeout(() => { const list = histLoad(), h = list.find(x => x.id === curHist); if (!h || !R) return; h.res = histRes(); h.st = histState(); histSave(list); paintHist(); }, 600);
+}
+function histLabel(h){
+  const r = h.res, i = h.input || {}, sub = r.subject || {};
+  const addr = String(sub.addr || i.addr || '').replace(/^\S+[시도]\s+/, '');
+  const ok = []; const off = new Set((h.st || {}).off || []), offt = new Set((h.st || {}).offt || []);
+  for (const c of r.blds) if (!off.has(c.id)) c.trades.forEach((t, k) => { if (!t.cancelled && t.sp != null && !offt.has(c.id + '#' + k) && !((h.st || {}).noDirect && t.direct) && !((h.st || {}).noNew && t.newSale)) ok.push(t.sp); });
+  const s = V.stat(ok);
+  return {title: `${addr} ${r.params.area}㎡`, sub: `${s.n ? W(s.mid) : '-'} · ${s.n}건 · ${r.params.radius}m / ${dot(r.params.date)}`};
+}
+function paintHist(){
+  const list = histLoad();
+  $('histCount').textContent = list.length;
+  const ul = $('histList');
+  ul.innerHTML = list.length ? '' : '<li class="hempty jr-empty">아직 조회 기록이 없어요</li>';
+  list.forEach(h => {
+    let L; try { L = histLabel(h); } catch (e) { return; }
+    const li = document.createElement('li'); li.className = 'jr-item' + (h.id === curHist ? ' on cur' : '');
+    li.innerHTML = `<button type="button" class="hopen" title="${esc(L.title)}"><b>${esc(L.title)}</b><span>${esc(L.sub)}</span></button><button type="button" class="hdel jr-del" title="이 기록 삭제">삭제</button>`;
+    li.querySelector('.hopen').onclick = () => histOpen(h.id);
+    li.querySelector('.hdel').onclick = () => { histSave(histLoad().filter(z => z.id !== h.id)); if (curHist === h.id) curHist = null; paintHist(); };
+    ul.appendChild(li);
+  });
+}
+function histOpen(id){
+  const h = histLoad().find(x => x.id === id);
+  if (!h) return;
+  const i = h.input || {}, st = h.st || {};
+  ['addr', 'area', 'tol', 'yr', 'yrTol', 'radius', 'months', 'date'].forEach(k => { if (i[k] != null) $(k).value = i[k]; });
+  paintBaseHint();
+  curHist = null; // 열기 중 render가 기록을 덮어쓰지 않게
+  R = h.res; R.drawn = false;
+  const byId = new Map(R.blds.map(c => [c.id, c]));
+  OFF = new Set(st.off || []); SHOW = new Set(st.show || []); MOVED = st.moved || {}; SEL = null;
+  OFFT = new Set((st.offt || []).map(k => { const j = k.lastIndexOf('#'), c = byId.get(k.slice(0, j)); return c && c.trades[+k.slice(j + 1)]; }).filter(Boolean));
+  $('noDirect').checked = !!st.noDirect; $('noNew').checked = !!st.noNew;
+  if (st.sort) Object.keys(SORT).forEach(k => delete SORT[k]), Object.assign(SORT, st.sort);
+  $('cands').classList.add('hidden'); $('cands').innerHTML = '';
+  $('result').classList.remove('hidden');
+  render();
+  curHist = id; paintHist();
+  $('msg').innerHTML = `<div class="msg warn">저장된 결과예요 (${esc(new Date(h.t).toLocaleString('ko-KR'))} 조회). <button type="button" id="reRun">다시 조회</button></div>`;
+  $('reRun').onclick = () => go(h.pick || undefined);
+  if (window.innerWidth <= 1100) $('histPanel').classList.remove('open');
+  window.scrollTo({top: 0, behavior: 'smooth'});
 }
 
 function conclusion(){
@@ -790,7 +903,7 @@ $('zoneOn').onchange = zoneOverlay;
 $('bubNear').onclick = () => bubTop('near');
 $('bubSim').onclick = () => bubTop('sim');
 $('bubOff').onclick = () => { SHOW = new Set(); render(); };
-$('bubReset').onclick = () => { MOVED = {}; drawMap(); };
+$('bubReset').onclick = () => { MOVED = {}; drawMap(); histTouch(); };
 $('result').addEventListener('click', e => {
   const th = e.target.closest('th[data-sk]'); if (!th || !R) return;
   const id = th.closest('table').id, k = th.dataset.sk, s = SORT[id];
@@ -804,6 +917,7 @@ $('trades').addEventListener('input', e => {
   e.target.classList.toggle('bad', Number.isNaN(f)); t.factor = f == null || Number.isNaN(f) ? undefined : f;
   const td = e.target.closest('tr').querySelector('.facp'), v = facPrice(t);
   td.dataset.v = v != null ? Math.round(v) : ''; td.innerHTML = v != null ? '<b>' + W(v) + '</b>' : '';
+  histTouch();
 });
 $('trades').addEventListener('change', e => { const fi = e.target.dataset.fi; if (fi != null && TROWS[+fi].t.factor != null) e.target.value = facTxt(TROWS[+fi].t.factor); });
 $('trades').addEventListener('keydown', e => {
@@ -825,7 +939,8 @@ $('xlsx').onclick = () => exportXlsx().catch(e => showMsg([e.message || String(e
 function paintBaseHint(){ const iso = readDate($('date').value) || todayIso(); $('baseHint').textContent = '(지수 ' + A.fmtYm(A.baseMonthByRule(iso)) + ')'; }
 $('date').value = todayIso().replace(/-/g, '.');
 ['input', 'change'].forEach(ev => $('date').addEventListener(ev, paintBaseHint));
-paintBaseHint(); paintLabs();
+paintBaseHint(); paintLabs(); paintHist();
+$('histToggle').onclick = () => $('histPanel').classList.toggle('open');
 try { const l = JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); if (l) for (const k of ['addr', 'area', 'tol', 'yrTol', 'radius', 'months']) if (l[k] != null) $(k).value = l[k]; } catch (e) {}
 </script>
 </body>
