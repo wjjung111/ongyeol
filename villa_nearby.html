@@ -238,7 +238,7 @@
 <script src="arap_sgg_codes.js?v=20261111"></script>
 <script src="arap_apt_sise.js?v=20261207b"></script><!-- 기준월 규칙, 시도 이름 -->
 <script src="arap_apt_nearby.js?v=20261215a"></script><!-- 거리, 반경 둘레 시군구 -->
-<script src="arap_villa_nearby.js?v=20261216e"></script>
+<script src="arap_villa_nearby.js?v=20261216f"></script>
 <script src="arap_vworld_land.js?v=20261215a"></script><!-- 토지특성, 토지이용계획, 공시지가, GIS건물 --><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
 <script src="arap_tblcopy.js?v=20261207a"></script>
 <script>
@@ -292,8 +292,8 @@ async function reverseSgg(x, y){
     return String(d.response.result[0].structure.level4LC).slice(0, 5); } catch (e) { return null; }
 }
 /* 건축물대장: 공공데이터포털이 자주 SERVICETIMEOUT(503)을 내서 4번까지 다시(1, 2, 3초 쉬고). 끝내 안 되면 null(실패, 기억 안 함) */
-async function bldItems(pnu, op){
-  for (let tries = 0; tries < 4; tries++){
+async function bldItems(pnu, op, max){
+  for (let tries = 0; tries < (max || 4); tries++){
     if (tries) await new Promise(r => setTimeout(r, 1000 * tries));
     try { const d = await getJson(PROXY + '/bld?op=' + op + '&pnu=' + pnu + '&numOfRows=100');
       if (!d || !d.response || (d.response.header && !/^0+$/.test(String(d.response.header.resultCode || '00')))) continue;
@@ -302,8 +302,8 @@ async function bldItems(pnu, op){
   }
   return null;
 }
-async function bldOf(pnu){
-  const [titles, recap] = await Promise.all([bldItems(pnu, 'getBrTitleInfo'), bldItems(pnu, 'getBrRecapTitleInfo')]);
+async function bldOf(pnu, max){
+  const [titles, recap] = await Promise.all([bldItems(pnu, 'getBrTitleInfo', max), bldItems(pnu, 'getBrRecapTitleInfo', max)]);
   if (titles === null || recap === null) return {failed: true}; // 하나라도 실패면 '대장 없음'으로 기억하지 않음
   return V.bldSummary(titles, recap) || {none: true}; // 대장 없음(무허가, 대장 미등재)
 }
@@ -392,11 +392,12 @@ async function geoOf(c){
   g.x = p[0].x; g.y = p[0].y; g.pnu = p[0].pnu;
   GEO[k] = g; return g;
 }
-async function infoOf(c){
+async function infoOf(c, max){ // max = 대장 시도 횟수(첫 조회는 1번만, 빈 곳은 결과를 띄운 뒤 fillInfo가 4번까지)
   const g = GEO[c.id];
   if (!g || !g.pnu) return null;
   if (g.info) return g.info.none ? null : g.info;
-  let s = await bldOf(g.pnu);
+  let s = await bldOf(g.pnu, max);
+  c.infoFailed = !!s.failed;
   if (s.failed) return null; // 조회 실패는 기억하지 않음(다음에 다시)
   if (s.none) s = (await LD.fetchGisBldg(g.x, g.y, vkey(), vworld)) || s; // 대장이 안 잡히면 GIS건물통합정보(세대수, 승강기, 주차는 없음)
   g.info = s; return s.none ? null : s;
@@ -467,7 +468,7 @@ async function search(pick){
     (inIds.has(c.id) ? blds : outs).push(c);
   });
   done = 0;
-  await pool(blds, 5, async c => { [c.info, c.land] = await Promise.all([infoOf(c), landOf(c)]); prog(`건축물대장, 토지특성 보는 중... ${++done}/${blds.length}`); });
+  await pool(blds, 5, async c => { [c.info, c.land] = await Promise.all([infoOf(c, 1), landOf(c)]); prog(`건축물대장, 토지특성 보는 중... ${++done}/${blds.length}`); });
   saveGeo();
   blds.sort((a, b) => (b.own - a.own) || (a.dist - b.dist));
   prog('시점수정 지수 받는 중...');
@@ -754,7 +755,7 @@ async function go(pick){
     cd.classList.toggle('hidden', !R.candidates.length);
     cd.innerHTML = R.candidates.length ? '<span class="hint">같은 주소 후보:</span>' + R.candidates.map(c => `<button type="button" data-pnu="${c.pnu}">${esc(c.addr)}</button>`).join('') : '';
     $('result').classList.remove('hidden');
-    render(); histRecord(histIn, pick);
+    render(); histRecord(histIn, pick); fillInfo();
     try { localStorage.setItem(LAST_KEY, JSON.stringify({addr: $('addr').value, area: $('area').value, tol: $('tol').value, yrTol: $('yrTol').value, radius: $('radius').value, months: $('months').value})); } catch (e) {}
   } catch (e) { prog(''); showMsg([e.message || String(e)], 'err'); }
   finally { $('go').disabled = false; $('go').textContent = '조회'; }
@@ -836,6 +837,25 @@ function histOpen(id){
   $('reRun').onclick = () => go(h.pick || undefined);
   if (window.innerWidth <= 1100) $('histPanel').classList.remove('open');
   window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+/* 첫 조회에서 대장을 못 받은 건물(공공데이터포털 SERVICETIMEOUT)은 결과를 먼저 띄우고 뒤에서 다시 받아 채움 */
+async function fillInfo(){
+  const R0 = R, miss = R0.blds.filter(c => c.infoFailed);
+  if (!miss.length) return;
+  let done = 0;
+  prog(`건축물대장 못 받은 ${miss.length}곳 다시 받는 중... (결과는 먼저 보여요)`);
+  await pool(miss, 3, async c => {
+    if (R !== R0) return;
+    const info = await infoOf(c, 4);
+    if (R !== R0) return;
+    if (info) c.info = info;
+    prog(`건축물대장 다시 받는 중... ${++done}/${miss.length}`);
+  });
+  if (R !== R0) return;
+  const left = R0.blds.filter(c => c.infoFailed).length;
+  prog(left ? `건축물대장 ${left}곳은 끝내 못 받았어요(공공데이터포털 지연) — 다시 조회하면 그곳만 다시 봐요.` : '');
+  render();
 }
 
 function conclusion(){
