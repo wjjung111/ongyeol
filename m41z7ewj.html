@@ -133,6 +133,18 @@
   .dhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
   .dhead .t{font-size:16px;font-weight:700}
   .dhead .x{margin-left:auto;display:flex;gap:6px}
+  /* 본건 vs 이 단지 비교 */
+  .cmp{margin:4px 0 10px;border:1px solid var(--line);border-radius:var(--a-radius);overflow:hidden;max-width:760px}
+  .cmph{font-size:12px;font-weight:700;padding:6px 10px;background:var(--a-hdr);border-bottom:1px solid var(--line)}
+  .cmp table{width:100%;border-collapse:collapse;font-size:13px}
+  .cmp th,.cmp td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:right;position:static}
+  .cmp thead th{background:#fff;font-size:12px;color:var(--ink-2)}
+  .cmp thead th:nth-child(2){color:var(--a-pri)}
+  .cmp tbody th{text-align:left;font-weight:600;color:var(--ink-2);background:#fff;width:150px}
+  .cmp tbody td:nth-child(2){color:var(--a-pri);font-weight:600}
+  .cmp tbody td:nth-child(3){font-weight:700}
+  .cmp td.cw{background:#fff7ed;color:#c2410c}
+  .cmp tr:last-child th,.cmp tr:last-child td{border-bottom:0}
   .dhead .x button{padding:5px 11px}
   #nDetail .big{margin:10px 0}
   #nDetail .tbl{max-height:50vh;border:1px solid var(--line);border-radius:var(--a-radius)}
@@ -362,10 +374,10 @@ async function rtmsMonth(lawd, ym, maxAgeMs){
   const items = [];
   for (let page = 1; page < 20; page++){
     let t = '';
-    for (let tries = 0; tries < 4; tries++){ // 국토부 초당 호출 제한에 걸리면 잠깐 쉬었다 다시
+    for (let tries = 0; tries < 8; tries++){ // 국토부 초당 호출 제한에 걸리면 쉬었다 다시(1~6초씩 늘리고 흩뜨림 — 주변 단지 255번에서 42건 실패하던 것)
       t = await getText(PROXY + '/rtms?LAWD_CD=' + lawd + '&DEAL_YMD=' + ym + '&numOfRows=1000&pageNo=' + page);
       if (!/PER_SECOND_EXCEEDS/.test(t)) break;
-      await new Promise(r => setTimeout(r, 800 + tries * 700));
+      await new Promise(r => setTimeout(r, Math.min(6000, 1000 + tries * 800) + Math.random() * 600));
     }
     if (/^\s*\{/.test(t)){
       let j = {}; try { j = JSON.parse(t); } catch (e) {}
@@ -715,12 +727,14 @@ async function bldItems(pnu, op){
     return it ? (Array.isArray(it) ? it : [it]) : [];
   } catch (e) { return null; }
 }
-async function complexBld(g){
-  if (g.bld || !g.pnu) return g;
+async function complexBld(g){ // 세대수, 최고층 + 본건 비교용 단지 정보(cx: 사용승인, 동수, 주차 — 본건 단지 정보와 같은 계산 A.complexInfo)
+  if ((g.bld && g.cx) || !g.pnu) return g;
   const [recap, titles] = await Promise.all([bldItems(g.pnu, 'getBrRecapTitleInfo'), bldItems(g.pnu, 'getBrTitleInfo')]);
-  if (recap === null && titles === null) return g; // 조회 실패는 기억하지 않음
+  if (recap === null || titles === null) return g; // 조회 실패는 기억하지 않음(반쪽 실패도)
   const b = N.bldInfo(recap, titles);
-  g.hhld = b.hhld; g.flr = b.flr; g.bld = true;
+  g.hhld = b.hhld ?? g.hhld; g.flr = b.flr ?? g.flr; g.bld = true;
+  const cx = A.complexInfo({titles, recap: recap[0] || null}, null, ctx ? ctx.writeIso : todayIso());
+  g.cx = cx ? {useApr: cx.useApr, useAprTo: cx.useAprTo, dongs: cx.dongs, hhld: cx.hhld, grndMax: cx.grndMax, park: cx.park, perHhld: cx.perHhld, scope: cx.scope} : {none: true};
   return g;
 }
 
@@ -838,7 +852,7 @@ async function findNearby(){
     const months = Array.from({length: C.lookback + 1}, (_, i) => A.ymAdd(endYm, -i));
     const jobs = codes.flatMap(code => months.map(ym => ({code, ym})));
     let done = 0; const errs = [];
-    const res = await pool(jobs, 6, async j => {
+    const res = await pool(jobs, 4, async j => { // 4개씩(6개면 국토부 초당 제한에 자주 걸림, 저장된 달은 기다림 없이)
       let items = [];
       try { items = await rtmsMonth(j.code, j.ym, RECENT_MS); } catch (e) { errs.push(e.message || String(e)); }
       info(`실거래 받는 중... ${++done}/${jobs.length} (${sggs.map(s => s.name).join(', ')})`);
@@ -869,7 +883,7 @@ async function findNearby(){
       list.push(c);
     });
     done = 0;
-    await pool(list, 5, async c => { await complexBld(c.geo); c.hhld = c.geo.hhld; c.flr = c.geo.flr; info(`세대수 확인 중... ${++done}/${list.length}`); });
+    await pool(list, 5, async c => { await complexBld(c.geo); c.hhld = c.geo.hhld; c.flr = c.geo.flr; c.cx = c.geo.cx || null; info(`세대수 확인 중... ${++done}/${list.length}`); });
     const og = subj.pnu ? await complexBld({pnu: subj.pnu, bld: false}) : {}; // 본건 단지 세대수(목록 첫 줄)
     saveNGeo();
 
@@ -1001,9 +1015,34 @@ function nearOpen(id){
   nearList(); nearMap(); nearDetail();
   if (NSEL) $('nDetail').scrollIntoView({behavior: 'smooth', block: 'nearest'});
 }
+/* 본건 vs 이 단지 나란히(2026-12-16 사용자 요청 「유사 단지 볼 때 본건하고 사용승인, 세대수 같은 걸 바로 비교」).
+   본건 = 위 단지 정보(건축물대장), 이 단지 = 같은 계산. 차이가 크면 색(연식 5년 넘게, 세대수 절반 아래·두 배 위, 층 5층 넘게, 세대당 주차 0.3대 넘게) */
+function cmpTable(c){
+  const S = (last && last.cx && !last.cx.none) ? last.cx : {}, X = c.cx && !c.cx.none ? c.cx : {};
+  const yr = d => d ? parseInt(String(d).slice(0, 4), 10) : null;
+  const sY = yr(S.useApr) || subjBuilt(), xY = yr(X.useApr) || c.built;
+  const sMid = A.summarize(last.rows).mid, A0 = ctx.subjectArea, xMid = c.sum && c.sum.mid;
+  const cell = (v, warn) => `<td class="${warn ? 'cw' : ''}">${v == null || v === '' ? '<span class="hint">-</span>' : v}</td>`;
+  const diff = (a, b, f) => a == null || b == null ? '' : f(a, b);
+  const pct = (a, b) => { const p = Math.round((b / a - 1) * 100); return (p > 0 ? '+' : '') + p + '%'; };
+  const rows = [
+    ['사용승인', S.useApr || (sY ? sY + '년' : ''), X.useApr || (xY ? xY + '년' : ''), diff(sY, xY, (a, b) => b === a ? '같은 해' : (b > a ? b - a + '년 늦음' : a - b + '년 이름')), sY && xY && Math.abs(xY - sY) > 5],
+    ['세대수', S.hhld ? n0(S.hhld) + '세대' : '', (X.hhld || c.hhld) ? n0(X.hhld || c.hhld) + '세대' : '', diff(S.hhld, X.hhld || c.hhld, pct), S.hhld && (X.hhld || c.hhld) && ((X.hhld || c.hhld) / S.hhld < 0.5 || (X.hhld || c.hhld) / S.hhld > 2)],
+    ['동수', S.dongs ? S.dongs + '개동' : '', X.dongs ? X.dongs + '개동' : '', diff(S.dongs, X.dongs, (a, b) => b === a ? '같음' : (b > a ? '+' : '') + (b - a) + '개동'), false],
+    ['최고층', S.grndMax ? S.grndMax + '층' : '', (X.grndMax || c.flr) ? (X.grndMax || c.flr) + '층' : '', diff(S.grndMax, X.grndMax || c.flr, (a, b) => b === a ? '같음' : (b > a ? '+' : '') + (b - a) + '층'), S.grndMax && (X.grndMax || c.flr) && Math.abs((X.grndMax || c.flr) - S.grndMax) > 5],
+    ['주차(세대당)', S.perHhld != null ? S.perHhld.toFixed(2) + '대' : '', X.perHhld != null ? X.perHhld.toFixed(2) + '대' : '', diff(S.perHhld, X.perHhld, (a, b) => (b - a > 0 ? '+' : '') + (b - a).toFixed(2) + '대'), S.perHhld != null && X.perHhld != null && Math.abs(X.perHhld - S.perHhld) > 0.3],
+    ['거리', '본건', distTxt(c.dist), '', false],
+    ['㎡단가 중간(시점수정)', sMid != null ? n0(Math.round(sMid / A0)) + '원' : '', xMid != null ? n0(Math.round(xMid / A0)) + '원' : '', diff(sMid, xMid, pct), false],
+  ];
+  const wait = !c.cx ? '<span class="hint"> · 이 단지 건축물대장 확인 중...</span>' : c.cx.none ? '<span class="hint"> · 이 단지 건축물대장을 못 찾았어요</span>' : (X.scope === '필지' ? '<span class="hint"> · 이 단지는 총괄표제부가 없어 이 필지 표제부만 셈</span>' : '');
+  return `<div class="cmp"><div class="cmph">본건과 비교${wait}</div><table><thead><tr><th></th><th>본건 ${esc(ownNm() || '')}</th><th>${esc(c.name)}</th><th>차이</th></tr></thead><tbody>`
+    + rows.map(([k, a, b, d, w]) => `<tr><th>${k}</th>${cell(a)}${cell(b, w)}${cell(d, w)}</tr>`).join('') + '</tbody></table></div>';
+}
 function nearDetail(){
   const box = $('nDetail'), c = NSEL && NEAR && NEAR.list.find(x => x.id === NSEL);
   if (!c){ box.classList.add('hidden'); box.innerHTML = ''; return; }
+  if (!c.cx && c.geo && !c.cxLoading){ c.cxLoading = true; // 목록을 예전에 받아 단지 정보가 없으면 열 때 받음
+    complexBld(c.geo).then(g => { c.cx = g.cx || {none: true}; c.cxLoading = false; saveNGeo(); if (NSEL === c.id) nearDetail(); }); }
   box.classList.remove('hidden');
   const s = c.sum, A0 = ctx.subjectArea, c0 = c.res.chain[0];
   const big = (k, v, extra) => `<div class="b ${k === '중간' ? 'min' : ''}"><div class="k">${k} <span class="hint">(본건 면적 환산)</span></div><div class="v">${v != null ? A.fmtWon(v) : '-'}</div>`
@@ -1012,6 +1051,7 @@ function nearDetail(){
   box.innerHTML = `<div class="dhead"><span class="t">📍 ${esc(c.name)}</span>
       <span class="hint">${esc(c.sgg)} ${esc(c.umd)} ${esc(c.jibun)} · 본건에서 ${distTxt(c.dist)}${c.built ? ' · ' + c.built + '년 준공' : ''}${c.hhld != null ? ' · ' + c.hhld.toLocaleString('ko-KR') + '세대' : ''}${c.flr ? ' · 최고 ' + c.flr + '층' : ''}${c.names.length > 1 ? ' · 같은 지번 ' + esc(c.names.join(', ')) : ''}</span>
       <span class="x"><button type="button" id="nXlsx">이 단지 엑셀</button><button type="button" id="nCopy">결론 복사</button><button type="button" id="nClose">✕ 닫기</button></span></div>
+    ${cmpTable(c)}
     <div class="hint">이 단지 전용면적 (본건 ${A0}㎡와 같게 볼 면적을 고르세요. 처음엔 본건 ±${Math.round(NEAR.tol * 100)}% 안 면적이 골라져 있어요. 누르면 켜고 꺼짐)</div>
     <div class="chips" id="nChips"></div>
     <div class="big">${big('최저', s.min)}${big('중간', s.mid, pm ? ` · 본건 중간보다 <b class="${pctCls(s.mid)}">${pm}</b>` : '')}${big('최고', s.max)}</div>

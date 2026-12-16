@@ -120,6 +120,7 @@ const KAKAO=`window.kakao={maps:{load:function(cb){cb();},LatLng:function(y,x){t
     await page.click('#nMap .npin:has-text("한양1") .lab');
     assert.ok(await page.isVisible('#nDetail'));
     assert.match(await page.textContent('#nDetail .t'),/한양1/);
+    { const cmp=await page.textContent('#nDetail .cmp'); assert.match(cmp,/본건과 비교/); assert.match(cmp,/사용승인/); assert.match(cmp,/세대수/); assert.match(cmp,/㎡단가 중간/); } // 본건 vs 이 단지 비교표(2026-12-16)
     assert.deepEqual(await page.$$eval('#nChips button',bs=>bs.map(b=>b.textContent+(b.classList.contains('on')?'*':''))),['106㎡ (2건)','163.58㎡ (3건)*']);
     const exp=[850000e4*1,800000e4*100/98,790000e4*100/98].map(p=>p/163.58*160.28).sort((a,b)=>a-b);
     assert.equal((await page.textContent('#nDetail .b.min .v')).trim(),await page.evaluate(v=>ArapAptSise.fmtWon(v),exp[1]),'중간 = 본건 면적 환산 중위');
