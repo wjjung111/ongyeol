@@ -95,7 +95,7 @@
       elev: rows.reduce((s, t) => s + int(t.rideUseElvtCnt) + int(t.emgenUseElvtCnt), 0),
       park: park || 0,
       vlRat: num(rc.vlRat) || num(first('vlRat')) || null,
-      dongs: rows.length,
+      dongs: int(rc.mainBldCnt) || rows.length || null, // 단지 동 수(총괄표제부 주건축물수, 없으면 주건축물 표제부 수)
     };
   }
 
@@ -156,7 +156,7 @@
   /* ── 말풍선 항목 ── 위치도(p9v3xk2m) 말풍선처럼 고르기. [키, 이름, 기본 켜짐] */
   const LAB_FIELDS = [
     ['name', '건물명', 1], ['jibun', '동 지번', 0], ['dist', '거리', 0],
-    ['apr', '사용승인일', 1], ['totArea', '연면적', 0], ['platArea', '대지면적', 0], ['hhld', '세대수', 1],
+    ['apr', '사용승인일', 1], ['totArea', '연면적', 0], ['platArea', '대지면적', 0], ['hhld', '단지규모(세대·동)', 1],
     ['flr', '층수', 0], ['strct', '구조', 0], ['purps', '용도', 0], ['elev', '승강기', 0], ['park', '주차', 0], ['vlRat', '용적률', 0],
     ['zone', '용도지역', 0], ['luse', '이용상황', 0], ['road', '도로접면', 0], ['jiga', '공시지가', 0],
     ['n', '거래 건수', 0], ['last', '거래 내역', 1], ['area', '거래 전용면적', 0], ['land', '거래 대지권', 0],
@@ -186,7 +186,7 @@
       else if (k === 'apr') v = f.apr ? '사용승인 ' + aprText(f.apr) : (b.built ? '건축 ' + b.built + '년' : '');
       else if (k === 'totArea') v = f.totArea ? '연면적 ' + m2(f.totArea) : '';
       else if (k === 'platArea') v = f.platArea ? '대지 ' + m2(f.platArea) : '';
-      else if (k === 'hhld') v = f.hhld ? f.hhld + '세대' : '';
+      else if (k === 'hhld') v = [f.hhld ? f.hhld + '세대' : '', f.dongs ? f.dongs + '개동' : ''].filter(Boolean).join(' · ');
       else if (k === 'flr') v = f.flr ? (f.ugrnd ? 'B' + f.ugrnd + '/' : '') + f.flr + '층' : '';
       else if (k === 'strct') v = f.strct || '';
       else if (k === 'purps') v = f.purps || '';

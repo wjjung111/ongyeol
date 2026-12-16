@@ -45,6 +45,8 @@ assert.equal(s.flr, 5); assert.equal(s.ugrnd, 1);
 assert.equal(s.elev, 1); assert.equal(s.park, 7);
 assert.equal(s.purps, '다세대주택'); assert.equal(s.vlRat, 199.5);
 assert.equal(V.aprText(s.apr), '2015.06.12');
+assert.equal(s.dongs, 2, '동 수 = 주건축물 표제부 수');
+assert.equal(V.bldSummary(titles, [{ hhldCnt: '16', mainBldCnt: '3' }]).dongs, 3, '총괄표제부 주건축물수 우선');
 // 총괄표제부가 있으면 세대수, 연면적은 총괄 값
 assert.equal(V.bldSummary(titles, [{ hhldCnt: '16', totArea: '800' }]).hhld, 16);
 assert.equal(V.bldSummary([], []), null);
@@ -79,7 +81,7 @@ const bb = { name: '해피빌', umd: '망원동', jibun: '413-5', dist: 230, inf
   trades: [{ date: '2026-07-03', floor: 4, area: 49.5, price: 335000000, land: 24.1, unit: 7000000, sp: 346500000 }, { date: '2026-05-03', floor: 3, area: 49.5, price: 320000000, land: 24.1, unit: 6800000, sp: 336600000 }] };
 const L = V.labelLines(bb, ['name', 'hhld', 'apr', 'last', 'unit', 'dist']);
 assert.equal(L.title, '해피빌');
-assert.deepEqual(L.lines, ['230m', '사용승인 2015.06.12', '14세대', '㎡당 680~700만']);
+assert.deepEqual(L.lines, ['230m', '사용승인 2015.06.12', '14세대 · 2개동', '㎡당 680~700만']);
 assert.deepEqual(L.rows.head, ['계약시점', '층', '전용', '거래가', '㎡단가(원)']);
 assert.deepEqual(L.rows.list, [['26.07.03', '4층', '49.50㎡', '3억 3,500만', '6,767,676'], ['26.05.03', '3층', '49.50㎡', '3억 2,000만', '6,464,646']], '거래 표: 최근순, 단가는 거래가 ÷ 전용');
 assert.equal(L.rows.more, 0);
