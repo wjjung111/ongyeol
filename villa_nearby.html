@@ -481,10 +481,10 @@ function infoKv(f){
   return '<div class="kv">' + kv.filter(([, v]) => v).map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`).join('') + '</div>';
 }
 function listRows(){
-  const rows = R.blds.map(c => { const ok = c.trades.filter(tradeOk); return {c, s: V.stat(ok.map(t => t.unit)), sp: V.stat(ok.map(t => t.sp)), last: ok[0]}; });
+  const rows = R.blds.map(c => { const ok = c.trades.filter(tradeOk); return {c, ok, s: V.stat(ok.map(t => t.unit)), sp: V.stat(ok.map(t => t.sp)), last: ok[0]}; });
   return sortBy('list', rows, ({c, s, sp, last}, k) => { const f = c.info || {}; return ({
     on: cxOn(c) ? 0 : 1, bub: SHOW.has(c.id) ? 0 : 1, dist: c.dist, name: c.name || f.name, addr: `${c.umd} ${c.jibun}`, apr: f.apr || (c.built ? c.built + '0000' : null), hhld: f.hhld, flr: f.flr,
-    totArea: f.totArea, elev: f.elev, park: f.park, n: s.n, umin: s.min, umid: s.mid, umax: s.max, spmid: sp.mid, lastDate: last ? last.date : null})[k]; });
+    totArea: f.totArea, elev: f.elev, park: f.park, n: s.n, umin: s.min, umid: s.mid, umax: s.max, spmid: sp.mid, price: last ? last.price : null, lastDate: last ? last.date : null})[k]; });
 }
 
 function render(){
@@ -503,8 +503,8 @@ function render(){
     + (own.n ? `<div style="margin-top:6px">같은 건물 거래 ${own.n}건(시점수정, 본건 면적 환산): 최저 <b>${W(own.min)}</b> / 중간 <b>${W(own.mid)}</b> / 최고 <b>${W(own.max)}</b> — 같은 건물 거래가 우선, 아래 주변 건물은 참고</div>` : '<div class="hint" style="margin-top:6px">같은 건물 거래는 기간 안에 없어요 — 주변 비슷한 건물로 봅니다.</div>');
 
   let h = headRow('list', [['on', ''], ['bub', '💬'], ['dist', '거리'], ['name', '건물'], ['addr', '법정동 지번'], ['apr', '사용승인'], ['hhld', '세대'], ['flr', '층'], ['totArea', '연면적(㎡)'],
-    ['elev', '승강기'], ['park', '주차'], ['n', '건수'], ['umin', '㎡단가 최저'], ['umid', '㎡단가 중간'], ['umax', '㎡단가 최고'], ['spmid', '본건 환산 중간'], ['lastDate', '최근 계약']]) + '<tbody>';
-  for (const {c, s, sp, last} of listRows()){
+    ['elev', '승강기'], ['park', '주차'], ['n', '건수'], ['umin', '㎡단가 최저'], ['umid', '㎡단가 중간'], ['umax', '㎡단가 최고'], ['spmid', '본건 환산 중간'], ['price', '실거래가'], ['lastDate', '최근 계약']]) + '<tbody>';
+  for (const {c, ok, s, sp, last} of listRows()){
     const f = c.info || {};
     h += `<tr class="cx ${cxOn(c) ? '' : 'off'} ${SEL === c.id ? 'sel' : ''}" data-id="${esc(c.id)}"><td class="c"><input type="checkbox" data-ck="${esc(c.id)}" ${OFF.has(c.id) ? '' : 'checked'}></td>
       <td class="c"><input type="checkbox" data-bub="${esc(c.id)}" title="지도 말풍선" ${SHOW.has(c.id) ? 'checked' : ''}></td>
@@ -513,7 +513,7 @@ function render(){
       <td class="n">${f.hhld ?? ''}</td><td class="c">${f.flr ? (f.ugrnd ? 'B' + f.ugrnd + '/' : '') + f.flr : ''}</td><td class="n">${m2(f.totArea)}</td>
       <td class="c">${c.info ? (f.elev || 0) : ''}</td><td class="c">${c.info ? (f.park || 0) : ''}</td>
       <td class="n">${s.n}</td><td class="n">${s.n ? num(s.min) : ''}</td><td class="n"><b>${s.n ? num(s.mid) : ''}</b></td><td class="n">${s.n ? num(s.max) : ''}</td>
-      <td class="n">${sp.n ? W(sp.mid) : ''}</td><td class="c">${last ? dot(last.date) : ''}</td></tr>`;
+      <td class="n">${sp.n ? W(sp.mid) : ''}</td><td class="n">${ok.map(t => `<span title="${dot(t.date)} ${t.floor ?? ''}층 ${t.area.toFixed(2)}㎡">${W(t.price)}</span>`).join('<br>')}</td><td class="c">${last ? dot(last.date) : ''}</td></tr>`;
   }
   $('list').innerHTML = h + '</tbody>';
   renderTrades(u);
@@ -737,8 +737,8 @@ async function buildXlsx(){
   table(ws, 6, ['구분', '건물 수', '건수', '최저(원)', '중간(원)', '최고(원)'], a.n ? [['전체', new Set(u.map(x => x.c.id)).size, a.n, R0(a.min), R0(a.mid), R0(a.max)]] : []);
   const ws2 = wb.addWorksheet('건물', {views: [{showGridLines: false, state: 'frozen', ySplit: 3}]});
   title(ws2, '건물 목록 (화면 정렬 순)');
-  table(ws2, 3, ['집계', '거리(m)', '법정동', '지번', '건물명', '구분', '사용승인', '세대수', '지상층', '지하층', '연면적(㎡)', '대지면적(㎡)', '용적률(%)', '구조', '승강기', '주차', '건수', '㎡단가 중간(원)', '본건 환산 중간(원)'],
-    listRows().map(({c, s, sp}) => { const f = c.info || {}; return [cxOn(c) ? 'O' : '', c.dist, c.umd, c.jibun, (c.own ? '[본건 건물] ' : '') + (c.name || f.name || ''), c.type, V.aprText(f.apr) || (c.built ? c.built + '년' : ''), f.hhld ?? null, f.flr ?? null, f.ugrnd ?? null, f.totArea ?? null, f.platArea ?? null, f.vlRat ?? null, f.strct || '', f.elev ?? null, f.park ?? null, s.n, R0(s.mid), R0(sp.mid)]; }));
+  table(ws2, 3, ['집계', '거리(m)', '법정동', '지번', '건물명', '구분', '사용승인', '세대수', '지상층', '지하층', '연면적(㎡)', '대지면적(㎡)', '용적률(%)', '구조', '승강기', '주차', '건수', '㎡단가 중간(원)', '본건 환산 중간(원)', '실거래가(원, 최근순)'],
+    listRows().map(({c, ok, s, sp}) => { const f = c.info || {}; return [cxOn(c) ? 'O' : '', c.dist, c.umd, c.jibun, (c.own ? '[본건 건물] ' : '') + (c.name || f.name || ''), c.type, V.aprText(f.apr) || (c.built ? c.built + '년' : ''), f.hhld ?? null, f.flr ?? null, f.ugrnd ?? null, f.totArea ?? null, f.platArea ?? null, f.vlRat ?? null, f.strct || '', f.elev ?? null, f.park ?? null, s.n, R0(s.mid), R0(sp.mid), ok.map(t => num(t.price)).join(' / ')]; }));
   const ws3 = wb.addWorksheet('거래목록', {views: [{showGridLines: false, state: 'frozen', ySplit: 3}]});
   title(ws3, `거래 목록 (시점수정 기준월 ${A.fmtYm(R.adj.baseYm)}, 본건 ${P.area}㎡ 환산)`);
   const th = ['집계', '거리(m)', '법정동', '지번', '건물', '사용승인', '계약일', '층', '전용(㎡)', '대지권(㎡)', '거래가(원)', '지수', '계약월 지수', '기준월 지수', '시점수정치', '시점수정 ㎡단가(원)', '기준시점 거래가격(원)', '가치형성요인', '요인 반영가격(원)', '거래유형', '비고'];
