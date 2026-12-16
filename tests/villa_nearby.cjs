@@ -81,7 +81,7 @@ const L = V.labelLines(bb, ['name', 'hhld', 'apr', 'last', 'unit', 'dist']);
 assert.equal(L.title, '해피빌');
 assert.deepEqual(L.lines, ['230m', '사용승인 2015.06.12', '14세대', '㎡당 680~700만']);
 assert.deepEqual(L.rows.head, ['계약시점', '층', '전용', '거래가', '㎡단가(원)']);
-assert.deepEqual(L.rows.list, [['26.07.03', '4층', '49.5㎡', '3억 3,500만', '6,767,677'], ['26.05.03', '3층', '49.5㎡', '3억 2,000만', '6,464,646']], '거래 표: 최근순, 단가는 거래가 ÷ 전용');
+assert.deepEqual(L.rows.list, [['26.07.03', '4층', '49.50㎡', '3억 3,500만', '6,767,676'], ['26.05.03', '3층', '49.50㎡', '3억 2,000만', '6,464,646']], '거래 표: 최근순, 단가는 거래가 ÷ 전용');
 assert.equal(L.rows.more, 0);
 assert.equal(V.labelLines({ ...bb, trades: Array(7).fill(bb.trades[0]) }, ['last']).rows.more, 2, '5건 넘으면 외 n건');
 const LS = V.labelLines({ subject: true, info: s }, ['apr', 'last', 'unit', 'elev']);

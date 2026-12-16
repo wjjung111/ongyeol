@@ -209,11 +209,11 @@
     return rows ? { title, lines: out, rows } : { title, lines: out };
   }
 
-  /* 말풍선 거래 표: 거래 한 건씩 계약시점 / 층 / 전용 / 거래가 / ㎡단가(거래가 ÷ 전용, 원, 시점수정 전). 본건 건물 거래도. 최근순 최대 TRADE_MAX건, 넘치면 more */
+  /* 말풍선 거래 표: 거래 한 건씩 계약시점 / 층 / 전용 / 거래가 / ㎡단가(거래가 ÷ 전용, 원 미만 버림 = 카파와 같음, 시점수정 전). 본건 건물 거래도. 최근순 최대 TRADE_MAX건, 넘치면 more */
   const TRADE_MAX = 5;
   function tradeRows(tr) {
     if (!tr.length) return null;
-    const list = tr.slice(0, TRADE_MAX).map(t => [t.date.slice(2).replace(/-/g, '.'), t.floor != null ? t.floor + '층' : '', (Math.round(t.area * 10) / 10) + '㎡', eokMan(t.price), won(t.price / t.area)]);
+    const list = tr.slice(0, TRADE_MAX).map(t => [t.date.slice(2).replace(/-/g, '.'), t.floor != null ? t.floor + '층' : '', t.area.toFixed(2) + '㎡', eokMan(t.price), Math.floor(t.price / t.area).toLocaleString('ko-KR')]);
     return { head: ['계약시점', '층', '전용', '거래가', '㎡단가(원)'], list, more: Math.max(0, tr.length - TRADE_MAX) };
   }
 
