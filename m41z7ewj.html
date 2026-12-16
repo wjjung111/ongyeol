@@ -78,6 +78,15 @@
   td.n{text-align:right;font-variant-numeric:tabular-nums}
   td.c{text-align:center}
   tr.off td{color:var(--faint)}
+  /* 실거래가 vs 시점수정 값 구분(2026-12-16 사용자 요청 「시점수정 단가, 금액을 반짝반짝」): 시점수정 칸은 노란 띠 + 머리 배지, 실거래가는 파란 배지 */
+  th.adj{background:#fde68a;color:#78350f;font-weight:800}
+  th.adj::before{content:'⏱ 시점수정';display:block;font-size:10px;font-weight:800;color:#b45309;letter-spacing:.02em}
+  th.real::before{content:'실거래';display:block;font-size:10px;font-weight:800;color:#2563eb}
+  td.adj{background:#fffbeb;color:#92400e;font-weight:700;box-shadow:inset 1px 0 0 #fcd34d,inset -1px 0 0 #fcd34d}
+  td.adj b{color:#92400e}
+  tr.off td.adj{background:#fffdf5;color:#c9a46a}
+  tr.off td.adj b{color:#c9a46a}
+  td.real{font-weight:700;color:var(--ink)}
   td.note{white-space:normal;min-width:180px;font-size:12px}
   /* 가치형성요인(2026-11-26): 줄마다 직접 넣는 칸 + 기준시점 거래가격 x 요인 */
   td.fac{padding:3px 8px}
@@ -250,8 +259,8 @@
     <div class="card tbl" id="mainTbl" data-copy data-rowsel>
       <table>
         <thead><tr>
-          <th data-k="include">집계</th><th data-k="date">계약일</th><th data-k="dong" title="국토부 실거래에 동이 신고된 거래만 나와요">동</th><th data-k="floor">층</th><th data-k="area">전용(㎡)</th><th data-k="price">거래가</th><th data-k="ratio">시점수정치</th>
-          <th data-k="unit">시점수정 ㎡단가</th><th data-k="subjectPrice">기준시점 거래가격</th><th data-k="factor" title="줄마다 직접 넣는 칸. 0.9를 넣으면 0.90으로 보고 기준시점 거래가격에 곱해요 (Enter = 아랫줄로)">가치형성요인</th><th data-k="factorPrice" title="기준시점 거래가격 x 가치형성요인. 최저, 중간, 최고에는 반영하지 않아요">요인 반영가격</th><th data-k="band">면적대</th><th data-k="notes">비고</th>
+          <th data-k="include">집계</th><th data-k="date">계약일</th><th data-k="dong" title="국토부 실거래에 동이 신고된 거래만 나와요">동</th><th data-k="floor">층</th><th data-k="area">전용(㎡)</th><th data-k="price" class="real">거래가</th><th data-k="ratio">시점수정치</th>
+          <th data-k="unit" class="adj">시점수정 ㎡단가</th><th data-k="subjectPrice" class="adj">기준시점 거래가격</th><th data-k="factor" title="줄마다 직접 넣는 칸. 0.9를 넣으면 0.90으로 보고 기준시점 거래가격에 곱해요 (Enter = 아랫줄로)">가치형성요인</th><th data-k="factorPrice" title="기준시점 거래가격 x 가치형성요인. 최저, 중간, 최고에는 반영하지 않아요">요인 반영가격</th><th data-k="band">면적대</th><th data-k="notes">비고</th>
         </tr></thead>
         <tbody id="tbody"></tbody>
       </table>
@@ -1002,8 +1011,8 @@ function nearDetail(){
     <div class="chips" id="nChips"></div>
     <div class="big">${big('최저', s.min)}${big('중간', s.mid, pm ? ` · 본건 중간보다 <b class="${pctCls(s.mid)}">${pm}</b>` : '')}${big('최고', s.max)}</div>
     <div class="hint" style="margin-bottom:6px">집계 ${s.n}건 / 표시 ${detailRows(c).length}건${c.res.rows.length > detailRows(c).length ? ` (${c.same.length ? '고른 면적 밖' : '면적이 본건 ±15% 밖인'} ${c.res.rows.length - detailRows(c).length}건은 숨김)` : ''} · 지수 ${esc(c0 ? c0.path.split('>').slice(-1)[0] : '-')} (CLS ${c0 ? c0.cls : '-'}), 기준월 ${A.fmtYm(ctx.baseYm)} · 본건 위 표와 같은 계산(해제, 이상치, 기간 초과 제외). 체크를 바꾸면 바로 다시 계산</div>
-    <div class="tbl" data-copy data-rowsel><table><thead><tr>${[['include', '집계'], ['date', '계약일'], ['dong', '동'], ['floor', '층'], ['area', '전용(㎡)'], ['price', '거래가'], ['ratio', '시점수정치'], ['unit', '시점수정 ㎡단가'], ['subjectPrice', '본건 면적 환산가'], ['band', '면적대'], ['notes', '비고']]
-      .map(([k, t]) => `<th data-dk="${k}">${t}<span class="ar">${DSORT.k === k ? (DSORT.dir > 0 ? '▲' : '▼') : ''}</span></th>`).join('')}</tr></thead><tbody id="nTbody"></tbody></table></div>`;
+    <div class="tbl" data-copy data-rowsel><table><thead><tr>${[['include', '집계'], ['date', '계약일'], ['dong', '동'], ['floor', '층'], ['area', '전용(㎡)'], ['price', '거래가', 'real'], ['ratio', '시점수정치'], ['unit', '시점수정 ㎡단가', 'adj'], ['subjectPrice', '본건 면적 환산가', 'adj'], ['band', '면적대'], ['notes', '비고']]
+      .map(([k, t, cls]) => `<th data-dk="${k}"${cls ? ` class="${cls}"` : ''}>${t}<span class="ar">${DSORT.k === k ? (DSORT.dir > 0 ? '▲' : '▼') : ''}</span></th>`).join('')}</tr></thead><tbody id="nTbody"></tbody></table></div>`;
   const chips = $('nChips');
   c.types.forEach(t => {
     const b = document.createElement('button'); b.type = 'button';
@@ -1023,8 +1032,8 @@ function nearDetail(){
     const tags = r.notes.map(n => `<span class="tag ${/이상치|해제|지수 없음/.test(n) ? 'bad' : ''}">${esc(n)}</span>`).join('');
     tr.innerHTML = `<td class="c"><input type="checkbox" ${r.include ? 'checked' : ''} ${r.subjectPrice ? '' : 'disabled'}></td>
       <td class="c">${r.date.replace(/-/g, '.')}</td><td class="c">${esc(dongTxt(r.dong))}</td><td class="c">${r.floor ?? ''}</td><td class="n">${num(r.area, 2)}</td>
-      <td class="n" data-v="${r.price ?? ''}">${A.fmtWon(r.price)}</td><td class="n">${r.ratio != null ? r.ratio.toFixed(5) : ''}</td>
-      <td class="n">${r.unit != null ? num(Math.round(r.unit)) : ''}</td><td class="n" data-v="${r.subjectPrice != null ? Math.round(r.subjectPrice) : ''}"><b>${A.fmtWon(r.subjectPrice)}</b></td>
+      <td class="n real" data-v="${r.price ?? ''}">${A.fmtWon(r.price)}</td><td class="n">${r.ratio != null ? r.ratio.toFixed(5) : ''}</td>
+      <td class="n adj">${r.unit != null ? num(Math.round(r.unit)) : ''}</td><td class="n adj" data-v="${r.subjectPrice != null ? Math.round(r.subjectPrice) : ''}"><b>${A.fmtWon(r.subjectPrice)}</b></td>
       <td class="c">${esc(r.band)}</td><td class="note">${tags}</td>`;
     tr.querySelector('input').addEventListener('change', e => { r.include = e.target.checked; cxStat(c); nearList(); nearMap(); nearDetail(); });
     tb.appendChild(tr);
@@ -1283,8 +1292,8 @@ function render(){
     const tags = r.notes.map(n => `<span class="tag ${/이상치|해제|지수 없음/.test(n) ? 'bad' : ''}">${esc(n)}</span>`).join('');
     tr.innerHTML = `<td class="c"><input type="checkbox" ${r.include ? 'checked' : ''} ${r.subjectPrice ? '' : 'disabled'}></td>
       <td class="c">${r.date.replace(/-/g, '.')}</td><td class="c">${esc(dongTxt(r.dong))}</td><td class="c">${r.floor ?? ''}</td><td class="n">${num(r.area, 2)}</td>
-      <td class="n" data-v="${r.price ?? ''}">${A.fmtWon(r.price)}</td><td class="n">${r.ratio != null ? r.ratio.toFixed(5) : ''}</td>
-      <td class="n">${r.unit != null ? num(Math.round(r.unit)) : ''}</td><td class="n" data-v="${r.subjectPrice != null ? Math.round(r.subjectPrice) : ''}"><b>${A.fmtWon(r.subjectPrice)}</b></td>
+      <td class="n real" data-v="${r.price ?? ''}">${A.fmtWon(r.price)}</td><td class="n">${r.ratio != null ? r.ratio.toFixed(5) : ''}</td>
+      <td class="n adj">${r.unit != null ? num(Math.round(r.unit)) : ''}</td><td class="n adj" data-v="${r.subjectPrice != null ? Math.round(r.subjectPrice) : ''}"><b>${A.fmtWon(r.subjectPrice)}</b></td>
       <td class="c fac"><input class="facin" inputmode="decimal" autocomplete="off" aria-label="가치형성요인" value="${facTxt(r.factor)}"></td><td class="n facp"></td>
       <td class="c">${esc(r.band)}</td><td class="note">${tags}</td>`;
     tr.querySelector('input[type=checkbox]').addEventListener('change', e => { r.include = e.target.checked; tr.className = r.include ? '' : 'off'; renderSummary(); histUpdateState(); });

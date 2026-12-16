@@ -62,6 +62,15 @@
   table{width:100%;border-collapse:collapse;font-size:13px}
   th,td{border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
   th{background:var(--a-hdr);color:var(--ink-2);font-weight:600;text-align:center}
+  /* 실거래가 vs 시점수정 값 구분(2026-12-16 사용자 요청 「시점수정 단가, 금액을 반짝반짝」): 시점수정 칸은 노란 띠 + 머리 배지, 실거래가는 파란 배지 */
+  th.adj{background:#fde68a;color:#78350f;font-weight:800}
+  th.adj::before{content:'⏱ 시점수정';display:block;font-size:10px;font-weight:800;color:#b45309;letter-spacing:.02em}
+  th.real::before{content:'실거래';display:block;font-size:10px;font-weight:800;color:#2563eb}
+  td.adj{background:#fffbeb;color:#92400e;font-weight:700;box-shadow:inset 1px 0 0 #fcd34d,inset -1px 0 0 #fcd34d}
+  td.adj b{color:#92400e}
+  tr.off td.adj{background:#fffdf5;color:#c9a46a}
+  tr.off td.adj b{color:#c9a46a}
+  td.real{font-weight:700;color:var(--ink)}
   td.n{text-align:right;font-variant-numeric:tabular-nums}
   td.c{text-align:center}
   td.note{white-space:normal;min-width:150px;font-size:12px}
@@ -508,7 +517,7 @@ function sortBy(id, list, val){
     return c ? c * s.dir : i - j;
   }).map(([r]) => r);
 }
-function headRow(id, cols){ const s = SORT[id]; return '<thead><tr>' + cols.map(([k, t]) => `<th data-sk="${k}">${t}<span class="ar">${s && s.k === k ? (s.dir > 0 ? '▲' : '▼') : ''}</span></th>`).join('') + '</tr></thead>'; }
+function headRow(id, cols){ const s = SORT[id]; return '<thead><tr>' + cols.map(([k, t, cls]) => `<th data-sk="${k}"${cls ? ` class="${cls}"` : ''}>${t}<span class="ar">${s && s.k === k ? (s.dir > 0 ? '▲' : '▼') : ''}</span></th>`).join('') + '</tr></thead>'; }
 
 /* 본건 토지: 토지특성 한 줄 + 공시지가 최근 5년 + 토지이용계획(저촉·접함, 그린벨트, 토지거래허가) */
 function landKv(L){
@@ -580,12 +589,12 @@ function renderTrades(u){
   $('trCnt').textContent = `집계 ${u.length}건${showOff ? `, 빠진 거래 ${rows.length - u.length}건 같이 표시` : ''}`;
   const markTag = m => m ? `<span class="tag ${m === '중간' ? 'own' : 'big3'}">${m}</span>` : '';
   $('trades').innerHTML = headRow('trades', [['on', '집계'], ['date', '계약일'], ['name', '건물'], ['dist', '거리'], ['apr', '사용승인'], ['floor', '층'], ['area', '전용(㎡)'], ['land', '대지권(㎡)'],
-    ['price', '거래가'], ['ratio', '시점수정치'], ['unit', '시점수정 ㎡단가'], ['sp', '기준시점 거래가격'], ['factor', '가치형성요인'], ['facp', '요인 반영가격'], ['note', '비고']]) + '<tbody>' +
+    ['price', '거래가', 'real'], ['ratio', '시점수정치'], ['unit', '시점수정 ㎡단가', 'adj'], ['sp', '기준시점 거래가격', 'adj'], ['factor', '가치형성요인'], ['facp', '요인 반영가격'], ['note', '비고']]) + '<tbody>' +
     TROWS.map(({c, t, on}, i) => { const fp = facPrice(t), f = c.info || {}; return `<tr class="${on ? '' : 'off'}"><td class="c"><input type="checkbox" data-ti="${i}" ${OFFT.has(t) ? '' : 'checked'}></td>
       <td class="c">${dot(t.date)}</td><td>${c.own ? '<span class="tag own">본건 건물</span> ' : ''}${esc(c.name || f.name || c.umd + ' ' + c.jibun)}</td><td class="n">${distT(c.dist)}</td>
       <td class="c">${f.apr ? V.aprText(f.apr) : (t.built ? t.built + '년' : '')}</td><td class="c">${t.floor ?? ''}</td><td class="n">${t.area.toFixed(2)}</td><td class="n">${t.land != null ? t.land.toFixed(2) : ''}</td>
-      <td class="n" data-v="${t.price}">${W(t.price)}</td><td class="n">${t.ratio != null ? t.ratio.toFixed(5) : ''}</td><td class="n">${t.unit != null ? num(t.unit) : ''}</td>
-      <td class="n" data-v="${t.sp != null ? Math.round(t.sp) : ''}"><b>${t.sp != null ? W(t.sp) : ''}</b></td>
+      <td class="n real" data-v="${t.price}">${W(t.price)}</td><td class="n">${t.ratio != null ? t.ratio.toFixed(5) : ''}</td><td class="n adj">${t.unit != null ? num(t.unit) : ''}</td>
+      <td class="n adj" data-v="${t.sp != null ? Math.round(t.sp) : ''}"><b>${t.sp != null ? W(t.sp) : ''}</b></td>
       <td class="c fac"><input class="facin" data-fi="${i}" inputmode="decimal" autocomplete="off" aria-label="가치형성요인" value="${facTxt(t.factor)}"></td>
       <td class="n facp" data-v="${fp != null ? Math.round(fp) : ''}">${fp != null ? '<b>' + W(fp) + '</b>' : ''}</td>
       <td class="note">${markTag(on && mark.get(t))}${t.idxNote ? `<span class="tag ${t.ratio == null ? 'bad' : ''}">${esc(t.idxNote)}</span>` : ''}${t.newSale ? '<span class="tag small">신축 첫 거래</span>' : ''}${t.direct ? '<span class="tag">직거래</span>' : ''}${t.cancelled ? '<span class="tag bad">해제</span>' : ''}${!cxOn(c) ? '<span class="tag">뺀 건물</span>' : ''}</td></tr>`; }).join('') + '</tbody>';
