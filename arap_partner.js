@@ -7,6 +7,7 @@
  *   · state = {name:'중앙', u:{줄키:'27600000'}, a:{줄키:'7170480000'}}  — 건별 저장(토건 PARTNER, 집건 ov.partner)
  *       a(파트너 금액 직접)를 넣으면 단가 × 면적 대신 그 금액을 쓴다(파트너가 총액만 알려 줄 때)
  *   · 파트너 이름은 마지막에 쓴 이름을 기억(localStorage arap-partner-name) — 새 건 기본값
+ *   · opts.avg — 평균 열((온결 금액 + 파트너 금액) ÷ 2, 줄·합계) — 토건 4번 탭(2026-12-18 사용자 「총액평균도」)
  *   · 총액 줄(rows[].mode='amount', auto=앞 탭 파트너 금액 합계) — 단가 칸 없이 파트너 금액만, 비율은 총액끼리(토건 4번 탭)
  * 쓰는 곳: 토지건물.html 2-1 「시산가액」 카드 · 3 건물평가(층별) · 4 평가액 결정(총액)(mount) · s3r86w8a.html 단일 「시산가액 결정」·여러 호수 「감정평가액 결정」(Panel)
  * 모양: arap_app.css .ptn-* · 검증: tests/partner_compare.cjs
@@ -36,9 +37,10 @@ function calc(rows,st){
     var ru=(unit>0&&puEff>0)?unit/puEff:null,ra=(amt>0&&pa>0)?amt/pa:null;
     oursSum+=amt;sizeSum+=size;
     if(pa>0){ptnSum+=pa;oursCmp+=amt;sizeCmp+=size;filled++;}
-    out.push({key:k,label:r.label,sub:r.sub||'',size:size,unit:unit,amount:amt,pu:pu,puEff:puEff,pa:pa,paDirect:paIn>0,paAuto:paAuto,amountMode:am,unitText:r.unitText||'',ru:ru,ra:ra,rr:am?ra:(ru!=null?ru:ra)});   // rr = 줄 비율(단가끼리, 엑셀과 같은 방식 — 총액 끝자리 처리 영향 없음)
+    out.push({key:k,label:r.label,sub:r.sub||'',size:size,unit:unit,amount:amt,pu:pu,puEff:puEff,pa:pa,paDirect:paIn>0,paAuto:paAuto,amountMode:am,unitText:r.unitText||'',ru:ru,ra:ra,rr:am?ra:(ru!=null?ru:ra),avg:(amt>0&&pa>0)?(amt+pa)/2:null});   // rr = 줄 비율(단가끼리, 엑셀과 같은 방식 — 총액 끝자리 처리 영향 없음)
   });
   var total={sizeCmp:sizeCmp,size:sizeSum,amount:oursSum,pa:ptnSum,amountCmp:oursCmp,filled:filled,ra:(oursCmp>0&&ptnSum>0)?oursCmp/ptnSum:null,partial:filled>0&&filled<out.length};
+  total.avg=(oursCmp>0&&ptnSum>0)?(oursCmp+ptnSum)/2:null;   // 온결·파트너 총액 평균(파트너 값이 있는 줄끼리) — 토건 4번 탭(opts.avg)
   return {rows:out,total:total,name:nameOf(st)};
 }
 // 비율 표시 — 0.963768 (−3.6%)
@@ -58,7 +60,7 @@ function tableHtml(res,st,opts){
   var h='<div class="ptn-head"><label>파트너법인 <input type="text" class="ptn-name" data-ptn="name" value="'+esc(st.name)+'" placeholder="예: 중앙"></label>'
     +'<span class="ptn-note">'+esc(opts.note||'단가를 넣으면 금액 = 단가 × 면적. 총액만 받았으면 금액 칸에 바로(그 줄 단가는 금액 ÷ 면적). 서류엔 안 나감')+'</span></div>';
   h+='<div class="ptn-tw"><table class="ptn-tbl"><thead><tr><th rowspan="2">'+esc(opts.keyHead||'구분')+'</th><th rowspan="2">면적(㎡)</th>'
-    +'<th colspan="2">'+us+'</th><th colspan="2">'+nm+'</th><th rowspan="2">'+us+'/'+nm+'</th></tr>'
+    +'<th colspan="2">'+us+'</th><th colspan="2">'+nm+'</th>'+(opts.avg?'<th rowspan="2">평균(원)<small class="ptn-th-sub">('+us+' + '+nm+') ÷ 2</small></th>':'')+'<th rowspan="2">'+us+'/'+nm+'</th></tr>'
     +'<tr><th>단가(원/㎡)</th><th>금액(원)</th><th>단가(원/㎡)</th><th>금액(원)</th></tr></thead><tbody>';
   res.rows.forEach(function(r){
     var k=esc(r.key);
@@ -68,16 +70,18 @@ function tableHtml(res,st,opts){
       h+='<td class="ptn-n">'+(r.unitText?'-':comma(r.puEff))+'</td>'   // 우리 단가가 「외」·「-」(필지·층마다 다름)면 파트너도 평균 단가 대신 「-」
         +'<td class="ptn-in'+(r.paAuto?' ptn-auto':'')+'"><input type="text" data-comma data-ptn="a" data-k="'+k+'" value="'+comma(r.pa)+'" placeholder="파트너 총액"'
         +' title="'+(r.paAuto?'앞 탭에서 넣은 파트너 금액 합계(자동) — 고쳐 쓰면 그 값, 비우면 다시 자동':'파트너 총액')+'" aria-label="'+nm+' 금액 '+esc(r.label)+'">'+(r.paAuto?'<small>앞 탭 합계(자동)</small>':'')+'</td>'
+        +(opts.avg?'<td class="ptn-n ptn-avg">'+(r.avg!=null?comma(r.avg):'')+'</td>':'')
         +'<td class="ptn-n ptn-r '+diffCls(r.rr)+'">'+(r.rr!=null?ratioText(r.rr)+'<small>'+diffText(r.rr)+'</small>':'')+'</td></tr>';
       return;}
     h+='<td class="ptn-in"><input type="text" data-comma data-ptn="u" data-k="'+k+'" value="'+comma(r.pu)+'" placeholder="'+(r.paDirect?comma(r.puEff):'단가')+'" aria-label="'+nm+' 단가 '+esc(r.label)+'"></td>'
       +(r.pu>0?'<td class="ptn-n ptn-ours ptn-pa">'+comma(r.pa)+'</td>'   // 단가를 넣었으면 금액 = 단가 × 면적(글자), 안 넣었으면 총액 직접 칸
         :'<td class="ptn-in"><input type="text" data-comma data-ptn="a" data-k="'+k+'" value="'+(r.paDirect?comma(r.pa):'')+'" placeholder="금액(총액만 받았을 때)" aria-label="'+nm+' 금액 '+esc(r.label)+'"></td>')
+      +(opts.avg?'<td class="ptn-n ptn-avg">'+(r.avg!=null?comma(r.avg):'')+'</td>':'')
       +'<td class="ptn-n ptn-r '+diffCls(r.rr)+'">'+(r.rr!=null?ratioText(r.rr)+'<small>'+diffText(r.rr)+'</small>':'')+'</td></tr>';
   });
   if(res.rows.length>1){var t=res.total;
     h+='<tr class="ptn-sum"><td class="ptn-lb">합계'+(t.partial?'<small>입력한 줄만 비교</small>':'')+'</td><td class="ptn-n">'+area(t.partial?t.sizeCmp:t.size)+'</td><td></td><td class="ptn-n ptn-ours">'+comma(t.partial?t.amountCmp:t.amount)+'</td>'
-      +'<td></td><td class="ptn-n">'+comma(t.pa)+'</td><td class="ptn-n ptn-r '+diffCls(t.ra)+'">'+(t.ra!=null?ratioText(t.ra)+'<small>'+diffText(t.ra)+'</small>':'')+'</td></tr>';}
+      +'<td></td><td class="ptn-n">'+comma(t.pa)+'</td>'+(opts.avg?'<td class="ptn-n ptn-avg">'+(t.avg!=null?comma(t.avg):'')+'</td>':'')+'<td class="ptn-n ptn-r '+diffCls(t.ra)+'">'+(t.ra!=null?ratioText(t.ra)+'<small>'+diffText(t.ra)+'</small>':'')+'</td></tr>';}
   return h+'</tbody></table></div>';
 }
 // mount(el, rows, getState, onChange) — onChange(newState)를 부르면 앱이 저장하고 다시 mount

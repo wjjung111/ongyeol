@@ -25,6 +25,9 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
   const r2=P.calc(rows,{name:'중앙',u:{},a:{'0':'7170480000'}});
   assert.equal(r2.rows[0].pa,7170480000);assert.equal(Math.round(r2.rows[0].puEff),27600000);assert.equal(r2.total.partial,true);
   assert.equal(P.ratioText(r2.total.ra),'0.963768','한 줄만 넣으면 합계도 그 줄끼리');
+  // 평균(2026-12-18 「총액평균도」) — (온결 + 파트너) ÷ 2, 줄과 합계
+  assert.equal(r.rows[0].avg,(6910680000+7170480000)/2);assert.equal(r.total.avg,(6946560000+7207920000)/2);
+  assert.equal(P.calc(rows,{}).rows[0].avg,null);
   assert.equal(P.calc(rows,{}).total.filled,0);assert.equal(P.calc(rows,{}).name,'파트너');
   console.log('PASS 계산');
 }
@@ -107,9 +110,13 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
       // 합계 (6,946,560,000 + 150,000,000) / (7,207,920,000 + 160,000,000) = 7,096,560,000 / 7,367,920,000
       assert.ok(ft.includes('7,367,920,000')&&ft.includes((7096560000/7367920000).toFixed(6)),'합계 총액 비율');
       assert.ok(ft.includes('앞 탭 합계(자동)'));
+      // 평균 열 — 토지 (6,946,560,000 + 7,207,920,000) ÷ 2, 합계 (7,096,560,000 + 7,367,920,000) ÷ 2
+      assert.ok(ft.includes('평균(원)')&&ft.includes('7,077,240,000')&&ft.includes('7,232,240,000'),'평균 열 '+ft);
+      assert.equal(await page.locator('#ptnLand .ptn-avg').count(),0,'2-1 탭 표엔 평균 열 없음');
       await fi.nth(1).click();await page.keyboard.press('Control+A');await page.keyboard.type('200000000');
       ft=(await fb.innerText()).replace(/\s+/g,' ');
       assert.ok(ft.includes('0.750000'),'건물 총액 직접 150,000,000/200,000,000 '+ft);
+      assert.ok(ft.includes('175,000,000'),'건물 평균 (150,000,000 + 200,000,000) ÷ 2');
       assert.match(await page.locator('#ptnFinSum').innerText(),/중앙 대비 총액/);
       await page.waitForTimeout(600);
       const saved=await page.evaluate(()=>JSON.parse(JSON.stringify(collect().PARTNER)));

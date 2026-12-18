@@ -5102,7 +5102,7 @@ function renderPartners(){
   if(!BLD_ONLY)partnerBox('ptnLand',partnerLandRows(),{keyHead:'기호'},'파트너 단가를 넣으면 단가·총액 비율');
   var bb=document.getElementById('ptnBld');if(bb)bb.style.display=LAND_ONLY?'none':'';
   if(!LAND_ONLY)partnerBox('ptnBld',partnerBldRows(),{keyHead:'층'},'파트너 단가를 넣으면 단가·총액 비율');
-  partnerBox('ptnFin',partnerFinRows(),{keyHead:'구분',note:'파트너 총액을 넣으면 총액끼리 비교. 비워 두면 2-1·3 탭에서 넣은 파트너 금액 합계가 자동으로 들어감(그 탭 줄을 다 넣었을 때). 서류엔 안 나감'},'파트너 총액을 넣으면 총액 비율');
+  partnerBox('ptnFin',partnerFinRows(),{keyHead:'구분',avg:true,note:'파트너 총액을 넣으면 총액끼리 비교. 비워 두면 2-1·3 탭에서 넣은 파트너 금액 합계가 자동으로 들어감(그 탭 줄을 다 넣었을 때). 서류엔 안 나감'},'파트너 총액을 넣으면 총액 비율');
 }
 
 // ── 가중평균 결정(2026-11-23) ── LAND_WT = {on, a(공시지가기준법 %), units:{줄키: 직접 고친 결정단가}} · 건별 저장
