@@ -3595,7 +3595,7 @@ function buildV2TokenMap(d,ov,cases,comp,fT,precs){
   v["세대"]="1세대";
   v["세대_사정"]=shareLabel(ov)?"1세대 × "+shareLabel(ov):"1세대";  // 감정평가표 '사정' 칸 — 지분평가일 때만 '1세대 × 1/2' (buildEvalHwpxV2가 두 번째 {{세대}}를 이 토큰으로 바꿈)
   v["감정평가사"]=ov.appraiserName||"";
-  v["심사자"]=ov.reviewerName||ov.appraiserName||"";
+  v["심사자"]="\u3000\u3000\u3000";  // 심사자 이름은 넣지 않는다(2026-12-21) — 흰 글씨로 숨겨 넣던 이름을 지우고, (인) 위치가 그대로이도록 한글 세 글자 폭의 전각 빈칸만 둔다
   v["유형"]=ov.kind||d["시점수정_용도"]||ov.mainUseJeonyu||"아파트";  // 의견서 「본건 집합건물(유형)」은 본건 종류 칸이 먼저 — 사례 시점수정 지수 유형이 끼어들지 않게(2026-11-03)
   v["소재지_시군구"]=toks.slice(0,di).join(" ");
   v["소재지_지번"]=toks.slice(di).join(" ");
