@@ -317,7 +317,9 @@ function buildingFields(st,dong){
     complexScale:(mainCnt&&hhld)?(mainCnt+'/'+hhld):'',
     landAreaTotal:landArea,
     totalFloorArea:numStr(t.totArea),
-    floors:(txt(t.grndFlrCnt)||txt(t.ugrndFlrCnt))?((txt(t.grndFlrCnt)||'0')+'/'+(txt(t.ugrndFlrCnt)||'0')):''
+    floors:(txt(t.grndFlrCnt)||txt(t.ugrndFlrCnt))?((txt(t.grndFlrCnt)||'0')+'/'+(txt(t.ugrndFlrCnt)||'0')):'',
+    // 승강기 유무(요항표 설비 문장, 감정평가표 설비 칸) — 표제부 승용 + 비상용 대수. 층수가 안 잡힌 대장(표제부 없음)은 건드리지 않음(2026-12-21)
+    elev:(txt(t.grndFlrCnt)||txt(t.ugrndFlrCnt))?(((Number(t.rideUseElvtCnt)||0)+(Number(t.emgenUseElvtCnt)||0))>0?'y':'none'):''
   };
 }
 // 동의 호 목록(전유부) [{hoNm,flrNo,flrGb,purps}]
