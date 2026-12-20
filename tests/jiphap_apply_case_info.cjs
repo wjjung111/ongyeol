@@ -34,9 +34,9 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
       const cells=async i=>(await tbl.locator('tbody tr').nth(i).locator('td').allInnerTexts()).map(t=>t.replace(/\s+/g,' ').trim());
       if(mode==='single'){
         const r=await cells(0);   // 기호 호 면적 | #기호 지번 건물명 호 면적 | 사례단가 …
-        assert.deepEqual(r.slice(0,8),['가','201호','110.30','#1','동성로2가 96-15','동성로 하우스디어반','206호','84.97'],'단일 1행');
+        assert.deepEqual(r.slice(0,8),['가','201호','110.30','㉠','동성로2가 96-15','동성로 하우스디어반','206호','84.97'],'단일 1행');
         const r2=await cells(1);
-        assert.deepEqual(r2.slice(3,8),['#2','동성로2가 96-15','대구메디스퀘어','3동 702호','45.50'],'단일 2행(동 있는 사례)');
+        assert.deepEqual(r2.slice(3,8),['㉡','동성로2가 96-15','대구메디스퀘어','3동 702호','45.50'],'단일 2행(동 있는 사례)');
         assert.equal(await tbl.locator('tbody tr').first().locator('td').nth(4).getAttribute('title'),'대구광역시 중구 동성로2가 96-15','지번 칸 마우스 올리면 전체 소재지');
       }else{
         const r=await cells(0);   // 구분 본건 면적 묶음 사례 지번 건물명 호 면적 시점수정치 …

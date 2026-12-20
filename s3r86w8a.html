@@ -2304,7 +2304,7 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType}){
   const handleKaP=e=>{const t=e.clipboardData.getData("text");if(!t.trim()||!t.includes("\t"))return;e.preventDefault();const p=parseKapaRow(t,precs.length);if(p.length>0){setPrecs(prev=>reIdx([...prev,...p],true));setKapaHistory(prev=>[{id:Date.now(),time:new Date().toLocaleString("ko-KR"),raw:t,count:p.length},...prev]);}};
   const togC=(id,f)=>{setCases(p=>p.map(c=>{if(c.id!==id)return c;const nv={...c,[f]:!c[f]};if(f==="isSelected"&&!c.isSelected)nv.isShown=true;if(f==="isShown"&&c.isShown)nv.isSelected=false;return nv;}));};
   const togP=id=>{setPrecs(p=>p.map(x=>x.id===id?{...x,isShown:!x.isShown}:x));};
-  const delC=id=>{const c0=cases.find(x=>x.id===id);pushUndo&&pushUndo("거래사례"+(c0&&c0.symbol?" #"+c0.symbol:"")+" 삭제됨");setCases(p=>reIdx(p.filter(c=>c.id!==id),false));};
+  const delC=id=>{const c0=cases.find(x=>x.id===id);pushUndo&&pushUndo("거래사례"+(c0&&c0.symbol?" "+(uiCaseSym(cases,c0)||"#"+c0.symbol):"")+" 삭제됨");setCases(p=>reIdx(p.filter(c=>c.id!==id),false));};
   const updC=(id,key,val)=>{setCases(p=>p.map(c=>c.id===id?{...c,[key]:val}:c));};
   // 거래사례 단가 직접 수정 — 처음 고칠 때 복붙 원래값을 unitPriceOrig에 남겨 두고(↺로 언제든 복귀), 복붙 직후 값은 파서가 같이 넣는다(2026-10-13)
   const setCaseUnit=(id,v)=>setCases(p=>p.map(c=>c.id!==id?c:{...c,unitPrice:v===""?null:v,unitPriceOrig:c.unitPriceOrig!=null?c.unitPriceOrig:c.unitPrice}));
@@ -2440,7 +2440,7 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType}){
         {cases.map((c,i)=>(<DragRow key={c.id} index={i} onDrop={dropC} style={{background:dateAfterWarn(c.tradeDate,ov)?"#fee2e2":c.isSelected?C.sel:c.isShown?"#fffde7":"#fff"}}>
           <td style={S.td}><input type="checkbox" checked={c.isShown} onChange={()=>togC(c.id,"isShown")}/></td>
           <td style={S.td}><input type="checkbox" checked={c.isSelected} onChange={()=>togC(c.id,"isSelected")}/></td>
-          <td style={{...S.td,fontWeight:700}}>#{c.symbol}</td>
+          <td style={{...S.td,fontWeight:700}}>{uiCaseSym(cases,c)||<span title="표시(✔)를 끈 사례 — 서류에 안 나감" style={{color:"#cbd5e1"}}>–</span>}</td>
           {/* 소재지 수정 시 입력값 전체를 location에 저장하고 jibun은 비움 — 하위 로직이 전부 `location+jibun` 결합값을 쓰므로 안전 */}
           <td style={S.tdL}><input style={{...S.inp,width:"100%",border:"none",background:"transparent",fontSize:12}} title={`${c.location||""}${c.jibun?" "+c.jibun:""}`} value={`${c.location||""}${c.jibun?" "+c.jibun:""}`} onChange={e=>{updC(c.id,"location",e.target.value);if(c.jibun)updC(c.id,"jibun","");}} onKeyDown={gridArrowNav}/></td>
           <td style={S.td}><input style={{...S.inp,width:"100%",textAlign:"center",border:"none",background:"transparent",fontSize:12}} value={`${c.dong||""}/${c.floor||""}/${c.ho||""}`} onChange={e=>{const pts=e.target.value.split("/");updC(c.id,"dong",pts[0]||"");updC(c.id,"floor",pts[1]||"");updC(c.id,"ho",pts[2]||"");}} onKeyDown={gridArrowNav}/></td>
@@ -2461,7 +2461,7 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType}){
     </div>)}
 
     {editTimeId&&(()=>{const c=cases.find(x=>x.id===editTimeId);if(!c)return null;   // 시점수정 창 = ④와 같은 SijeomModal(계산기 화면처럼 입력 | 결과)
-      return <SijeomModal c={c} ov={ov} propType={propType} onSetUse={u=>setCases(p=>p.map(x=>x.id===c.id?{...x,useKind:u}:x))} onApply={t=>applyTm(c.id,t)} onClose={()=>{setEditTimeId(null);setTimeWarnings([]);}}/>;})()}
+      return <SijeomModal c={c} sym={uiCaseSym(cases,c)} ov={ov} propType={propType} onSetUse={u=>setCases(p=>p.map(x=>x.id===c.id?{...x,useKind:u}:x))} onApply={t=>applyTm(c.id,t)} onClose={()=>{setEditTimeId(null);setTimeWarnings([]);}}/>;})()}
 
     <div style={{...S.h2,marginTop:16}}>평가전례 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{precs.length}건</span></div>
     {precs.length>0&&(<div style={{overflowX:"auto"}}>{precs.filter(p=>dateAfterWarn(p.baseDate,ov)).length>0&&<div style={{background:"#fef2f2",border:"1px solid #fecaca",color:"#b91c1c",borderRadius:6,padding:"6px 10px",marginBottom:6,fontSize:12,fontWeight:600}}>⚠️ 작성일자/기준시점 이후 평가선례 {precs.filter(p=>dateAfterWarn(p.baseDate,ov)).length}건 — 기준시점을 확인하세요</div>}
@@ -3569,6 +3569,8 @@ function v2PrecSection(xml,map){
 // 거래사례 기호 — 감정평가서 거래사례 목록표(㉠㉡㉢…)와 통일. 표시순서(shownC) 기준.
 const dateAfterWarn=(dateStr,ov)=>{const dn=s=>{const m=String(s||"").match(/(\d{4})[.\-\/]\s*(\d{1,2})[.\-\/]\s*(\d{1,2})/);return m?(+m[1])*10000+(+m[2])*100+(+m[3]):null;};const t=dn(dateStr);if(t==null)return"";const wd=dn(ov&&ov.writeDate),bd=dn(ov&&ov.baseDate);if(wd!=null&&t>wd)return"작성일자 이후";if(bd!=null&&t>bd)return"기준시점 이후";return"";};
 const CASE_SYM="㉠㉡㉢㉣㉤㉥㉦㉧㉨㉩㉪㉫㉬㉭";
+// 화면 기호 = 한글 서류에 찍히는 기호(표시 ✔ 켠 사례 순서대로 ㉠㉡…). 표시 끈 사례는 서류에 없어 빈 값(2026-12-21 화면만 #1이던 것 통일)
+const uiCaseSym=(cases,c)=>{if(!c)return"";const i=(cases||[]).filter(x=>x&&x.isShown).findIndex(x=>x.id===c.id);return i>=0?(CASE_SYM.charAt(i)||String(i+1)):"";};
 const circSymOf=(shownC,c)=>{if(!c)return"";const arr=shownC||[];const i=arr.findIndex(x=>x&&x.id===c.id);if(i>=0)return CASE_SYM.charAt(i)||String(i+1);const nn=parseInt(c.symbol,10);return nn>=1?(CASE_SYM.charAt(nn-1)||String(c.symbol)):(c.symbol?String(c.symbol):"");};
 function buildV2TokenMap(d,ov,cases,comp,fT,precs){
   const sc=comp[0]||{};
@@ -4447,7 +4449,7 @@ function SjRegionTable({kind,value,onChange}){
     </div>
   </div>);
 }
-function SijeomModal({c,ov,onApply,onClose,propType,onSetUse}){
+function SijeomModal({c,sym,ov,onApply,onClose,propType,onSetUse}){
   const [tmpTime,setTmpTime]=useState(c.timeAdjDetail||"");
   const [warns,setWarns]=useState([]);
   const [kind,setKind]=useState(()=>caseSjKind(c,ov)||localStorage.getItem("arap-sjidx-kind")||"아파트");
@@ -4470,7 +4472,7 @@ function SijeomModal({c,ov,onApply,onClose,propType,onSetUse}){
   const calc=()=>{const r=nr?buildNrCapText(nrCapKind,nrCapRegion,td,bd):buildSjIdxText(kind,region,td,bd);if(r.err){setWarns(["⚠️ "+r.err]);}else{setTmpTime(r.text);check(r.text);}};
   return(<div style={{position:"fixed",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,0,.4)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:999}} onClick={onClose}>
     <div style={{background:"#fff",borderRadius:8,padding:20,width:"94%",maxWidth:1000,maxHeight:"94vh",overflowY:"auto",boxSizing:"border-box"}} onClick={e=>e.stopPropagation()}>
-      <div style={{...S.h3,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>시점수정치 — 사례 #{c.symbol}{(c.useKind||nameNrGuess(c))?<span style={{fontSize:12,fontWeight:600,color:nr?"#b45309":"#64748b"}}>용도 {c.useKind||"근생(건물명)"} → {nr?"자본수익률":"매매가격지수"}</span>:null}
+      <div style={{...S.h3,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>시점수정치 — 사례 {sym||"#"+c.symbol}{(c.useKind||nameNrGuess(c))?<span style={{fontSize:12,fontWeight:600,color:nr?"#b45309":"#64748b"}}>용도 {c.useKind||"근생(건물명)"} → {nr?"자본수익률":"매매가격지수"}</span>:null}
         {onSetUse?<span style={{marginLeft:"auto",display:"inline-flex",gap:4}} title="이 사례의 시점수정 방식 — 누르면 사례 용도 칸도 같이 바뀜">
           {[["매매가격지수",false],["자본수익률",true]].map(([lb,v])=><button key={lb} type="button" aria-label={"시점수정 방식 "+lb} onClick={()=>{if(v===nr)return;onSetUse(v?"근린생활시설":(kind==="연립다세대"?"연립/다세대":kind||"아파트"));}} style={{...S.btn,fontSize:12,padding:"4px 10px",...(nr===v?BTN.on:BTN.s)}}>{lb}</button>)}
         </span>:null}</div>
@@ -4657,7 +4659,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
       <table style={S.tbl}><thead><tr><th style={{...S.th,width:40}}>선정</th><th style={S.th}>기호</th><th style={S.th}>소재지</th><th style={S.th}>건물명</th><th style={S.th}>동/층/호</th><th style={S.th}>전유면적</th><th style={S.th}>단가</th><th style={S.th}>거래시점</th><th style={S.th}>시점수정치</th></tr></thead>
       <tbody>{allCases.map(c=>(<tr key={c.id} style={{background:c.isSelected?C.sel:"transparent"}}>
         <td style={S.td}><input type="checkbox" checked={c.isSelected} onChange={()=>togSel(c.id)}/></td>
-        <td style={{...S.td,fontWeight:600}}>#{c.symbol}</td>
+        <td style={{...S.td,fontWeight:600}}>{uiCaseSym(cases,c)}</td>
         <td style={S.tdL}>{c.location} {c.jibun}</td>
         <td style={S.tdL}>{c.aptName}</td>
         <td style={S.td}>{c.dong}/{c.floor}/{c.ho}</td>
@@ -4670,7 +4672,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
       <div style={{marginTop:6,fontSize:11,color:"#64748b"}}>※ 선정된 사례: {sel.length}건{!sel.length&&allCases.length?" — 위 체크박스에서 선정":""}</div>
     </div>
     {editTimeId&&(()=>{const c=cases.find(x=>x.id===editTimeId);if(!c)return null;
-      return <SijeomModal c={c} ov={ov} propType={propType} onSetUse={u=>setCases(p=>p.map(x=>x.id===c.id?{...x,useKind:u}:x))} onApply={t=>applySijeom(editTimeId,t)} onClose={()=>setEditTimeId(null)}/>;})()}
+      return <SijeomModal c={c} sym={uiCaseSym(cases,c)} ov={ov} propType={propType} onSetUse={u=>setCases(p=>p.map(x=>x.id===c.id?{...x,useKind:u}:x))} onApply={t=>applySijeom(editTimeId,t)} onClose={()=>setEditTimeId(null)}/>;})()}
 
     {propType==="비주거용"&&precs.some(p=>p.isShown)&&<div style={{...S.card,padding:"8px 12px",marginBottom:8}}>
       <div style={{fontSize:12,fontWeight:700,marginBottom:4}}>의견서 「7. 기타 참고자료(평가사례)」 표 아래 ※ 문구 <span style={{fontWeight:400,color:"#64748b"}}>(비우면 그 줄은 빠짐)</span></div>
@@ -4682,7 +4684,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
       <div style={{...S.row,marginBottom:12}}><span style={S.lbl}>물건 유형</span>
         <span style={{fontWeight:700,color:C.pri,marginLeft:4}}>{propType}</span><span style={{fontSize:11,color:"#64748b",marginLeft:8}}>(변경은 1. 접수 · 대상물건에서)</span></div>
       {sel.map(c=>(<div key={c.id} style={{marginBottom:16,padding:12,background:C.lb,borderRadius:6}}>
-        <div style={S.h3}>사례 #{c.symbol} — {c.aptName} {c.dong}동 {c.ho}호{(()=>{const normL=s=>(s||"").replace(/^[가-힣]+(특별|광역|특례)?시\s*/,"").replace(/[가-힣]+구\s*/,"").replace(/\s+/g," ").trim();const cl=normL(`${c.location} ${c.jibun}`);const sl=normL(ov.jibun||"");const same=cl&&sl&&(cl===sl||sl.includes(cl)||cl.includes(sl));return <span style={{marginLeft:8,padding:"2px 10px",borderRadius:4,fontSize:12,fontWeight:600,color:"#fff",background:same?"#059669":"#d97706"}}>{same?"동일단지":"인근지역"}</span>;})()}</div>
+        <div style={S.h3}>사례 {uiCaseSym(cases,c)} — {c.aptName} {c.dong}동 {c.ho}호{(()=>{const normL=s=>(s||"").replace(/^[가-힣]+(특별|광역|특례)?시\s*/,"").replace(/[가-힣]+구\s*/,"").replace(/\s+/g," ").trim();const cl=normL(`${c.location} ${c.jibun}`);const sl=normL(ov.jibun||"");const same=cl&&sl&&(cl===sl||sl.includes(cl)||cl.includes(sl));return <span style={{marginLeft:8,padding:"2px 10px",borderRadius:4,fontSize:12,fontWeight:600,color:"#fff",background:same?"#059669":"#d97706"}}>{same?"동일단지":"인근지역"}</span>;})()}</div>
         <div className="fac-split">{/* 넓으면 왼쪽 건물 비교 | 오른쪽 거래정보·요인 표(2026-11-23 「시선이 좌우로 분산」) — 건물 비교를 접으면 한 칸 */}
         <div className="fac-l" style={{minWidth:0}}>{/* 건물 비교 — 본건·사례 표제부 나란히, 본건 기준 ▲우세/▼열세 + 단지 내부요인 의견 초안 넣기 (2026-11-23, arap_bldcmp.js) */}
           {window.ArapBldCmp&&<ArapBldCmp.Panel S={S} C={C} ov={ov} c={c} resi={propType==="주거용"}
@@ -4713,7 +4715,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
       </tr><tr>
         <th style={S.th}>기호</th><th style={S.th}>호</th><th style={S.th}>{isAdj?"사정면적(㎡)":"면적(㎡)"}</th><th style={S.th}>기호</th><th style={S.th}>지번</th><th style={S.th}>건물명</th><th style={S.th}>호</th><th style={S.th}>면적(㎡)</th>
       </tr></thead><tbody>
-        {comp.map(c=>(<tr key={c.id}><td style={{...S.td,fontWeight:700}}>가</td><td style={{...S.td,whiteSpace:"nowrap"}}>{ov.ho?`${ov.dong?ov.dong+"동 ":""}${ov.ho}호`:(ov.floor?`${ov.floor}층`:"-")}</td><td style={{...S.tdR,whiteSpace:"nowrap"}}>{area>0?fmtDec(area,2):"-"}</td><td style={{...S.td,fontWeight:700}}>#{c.symbol}</td><CaseInfoCells c={c}/><td style={S.tdR}>{fmt(c.unitPrice)}</td><td style={S.tdR}>1.000</td><td style={S.tdR}>{fmtDec(c.timeAdj,5)}</td><td style={S.tdR}>{fmtDec3(c.totalFactor||1)}</td><td style={{...S.tdR,fontWeight:600}}>{fmt(Math.round(c.rawU))}</td><td style={{...S.tdR,fontWeight:700,color:C.acc}}>{fmt(c.rndU)}</td></tr>))}
+        {comp.map(c=>(<tr key={c.id}><td style={{...S.td,fontWeight:700}}>가</td><td style={{...S.td,whiteSpace:"nowrap"}}>{ov.ho?`${ov.dong?ov.dong+"동 ":""}${ov.ho}호`:(ov.floor?`${ov.floor}층`:"-")}</td><td style={{...S.tdR,whiteSpace:"nowrap"}}>{area>0?fmtDec(area,2):"-"}</td><td style={{...S.td,fontWeight:700}}>{uiCaseSym(cases,c)}</td><CaseInfoCells c={c}/><td style={S.tdR}>{fmt(c.unitPrice)}</td><td style={S.tdR}>1.000</td><td style={S.tdR}>{fmtDec(c.timeAdj,5)}</td><td style={S.tdR}>{fmtDec3(c.totalFactor||1)}</td><td style={{...S.tdR,fontWeight:600}}>{fmt(Math.round(c.rawU))}</td><td style={{...S.tdR,fontWeight:700,color:C.acc}}>{fmt(c.rndU)}</td></tr>))}
       </tbody></table></div>
       <RndSel dU={uD} setDU={setUD} mth={uM} setMth={setUM} label="결정단가 처리"/>
       <div style={{marginTop:4,fontSize:11,color:"#64748b"}}>{uM==="none"?"※ 산출단가를 그대로 결정단가로 적용":(uD==="유효3자리"?`※ 유효숫자 세자리까지 ${uMl}하여 산정`:`※ ${uD}단위에서 ${uMl}하여 산정`)}</div>
@@ -4722,7 +4724,7 @@ function Step4({cases,setCases,propType,setPropType,pushUndo,ov,setOv,precs,uD,s
     {selTA.length>0&&fU>0&&(<div className="k4-final" style={S.card}><div style={S.h2}>시산가액 결정</div>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
         <div><div style={S.h3}>결정단가</div>
-          {comp.length>1&&<div style={{fontSize:12,marginBottom:6}}>{comp.map(c=><span key={c.id} style={{marginRight:10}}>#{c.symbol}: {fmt(c.rndU)}</span>)}<br/>평균: {fmt(Math.round(avg))}</div>}
+          {comp.length>1&&<div style={{fontSize:12,marginBottom:6}}>{comp.map(c=><span key={c.id} style={{marginRight:10}}>{uiCaseSym(cases,c)}: {fmt(c.rndU)}</span>)}<br/>평균: {fmt(Math.round(avg))}</div>}
           <div style={{...S.row,marginBottom:6}}><span style={{fontSize:12,fontWeight:600}}>결정단가:</span>
             <input style={{...S.inp,width:120,textAlign:"right"}} placeholder={fmt(applyR(avg,uv,uM))} data-comma="" value={cIn(manU)} onChange={e=>setManU(cOut(e.target.value))}/><span style={{fontSize:12}}>원/㎡</span></div>
         </div>
