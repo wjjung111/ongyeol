@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,decodeURICompo
       await scope.locator('input[placeholder="분자"]').fill('1');await scope.locator('input[placeholder="분모"]').fill('4');}
     await scope.getByText('2. 사례 · 가격산출',{exact:true}).click();
     // 선정 사례 행의 시점수정치 칸 → 자본수익률 계산 → 적용
-    const idx=await scope.locator('tr').evaluateAll(trs=>trs.findIndex(tr=>{const c=tr.querySelectorAll(':scope > td')[2];const b=c&&c.querySelector('input[type=checkbox]');return !!(b&&b.checked&&/^#\d/.test((tr.querySelectorAll(':scope > td')[3]||{}).textContent||''));}));
+    const idx=await scope.locator('tr').evaluateAll(trs=>trs.findIndex(tr=>{const c=tr.querySelectorAll(':scope > td')[2];const b=c&&c.querySelector('input[type=checkbox]');return !!(b&&b.checked&&/^(#\d|[㉠-㉭])/.test((tr.querySelectorAll(':scope > td')[3]||{}).textContent||''));}));
     assert.ok(idx>=0,'선정 사례 행');
     await scope.locator('tr').nth(idx).locator('span[aria-label$="시점수정 창"]').first().click();   // 🧮(2026-11-09)
     const modal=page.locator('div[style*="max-width: 1000px"]').filter({hasText:'시점수정치 — 사례'});await modal.waitFor();   // 계산기 화면처럼(2026-10-29)
