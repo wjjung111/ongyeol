@@ -322,6 +322,14 @@ function buildingFields(st,dong){
     elev:(txt(t.grndFlrCnt)||txt(t.ugrndFlrCnt))?(((Number(t.rideUseElvtCnt)||0)+(Number(t.emgenUseElvtCnt)||0))>0?'y':'none'):''
   };
 }
+// 주소·동 → 승강기 유무('y' / 'none' / '' = 알 수 없음). 주소가 한 곳으로 안 좁혀지거나 동을 못 정하면 ''(추정하지 않음)
+async function elevBackfill(addr,dong){
+  var c=await search(addr);if(c.length!==1)return '';
+  var b=await load(c[0].id,c[0].addr),want=stripDong(dong);
+  var d=b.dongs.find(function(x){return stripDong(x)===want;});
+  if(d==null){if(b.dongs.length!==1)return '';d=b.dongs[0];}
+  return buildingFields(b,d).elev||'';
+}
 // 동의 호 목록(전유부) [{hoNm,flrNo,flrGb,purps}]
 async function hoList(pnu,dong){
   var r=await fetchAll(dongPnu(pnu,dong),'getBrExposInfo',{dongNm:dong});
@@ -372,6 +380,23 @@ function Panel(props){
   var autoSeen=useRef(0);
   // 등기 인식 직후(props.auto.n이 바뀜) 등기 주소로 바로 조회 → 동·호까지 채움 (2026-12-05)
   R.useEffect(function(){var a=props.auto;if(!a||!a.n||a.n===autoSeen.current)return;autoSeen.current=a.n;runAuto(a);},[props.auto&&props.auto.n]);
+  // 승강기 유무 뒤늦게 채우기(2026-12-21) — 승강기 칸이 생기기 전에 대장을 받아 둔 건(ov.elev 빈칸, 층수는 있음)은 다시 조회하지 않으면
+  //   기본 「있음」으로 찍혔다. 그런 건을 열면 표제부 승강기 대수만 조용히 받아 빈칸일 때만 채운다(화면에서 고른 값은 그대로).
+  var ovRef=useRef(ov);ovRef.current=ov;
+  var elevTried=useRef({});
+  var elevKey=(!txt(ov.elev)&&txt(ov.jibun)&&txt(ov.floors))?(txt(ov.jibun)+'|'+txt(ov.dong)):'';
+  R.useEffect(function(){
+    if(!elevKey||elevTried.current[elevKey])return;
+    var tm=setTimeout(function(){
+      if(elevTried.current[elevKey])return;elevTried.current[elevKey]=1;
+      elevBackfill(firstParcel(ovRef.current.jibun),ovRef.current.dong).then(function(v){
+        var o=ovRef.current;
+        if(!v||txt(o.elev)||(txt(o.jibun)+'|'+txt(o.dong))!==elevKey||!props.onApply)return;
+        props.onApply({elev:v},{onlyEmpty:true,kind:'bld'});
+      }).catch(function(e){console.warn('승강기 유무 자동 확인 실패',e&&e.message||e);});
+    },1500);
+    return function(){clearTimeout(tm);};
+  },[elevKey]);
   async function runAuto(a){
     var list=(a.addrs||[]).filter(Boolean).slice(0,6);if(!list.length)return;
     setErr('');setCands(null);setBld(null);setHos([]);setHo('');setHoMsg('');setNeedDong(false);setQ(list[0]);
@@ -547,6 +572,6 @@ function Panel(props){
   );
 }
 
-window.ArapBldrgst={buildingNameOnly:buildingNameOnly,search:search,load:load,buildingFields:buildingFields,cleanPurps:cleanPurps,hoList:hoList,unitFields:unitFields,pnuJibun:pnuJibun,firstParcel:firstParcel,autoAddrs:autoAddrs,Panel:Panel,
+window.ArapBldrgst={elevBackfill:elevBackfill,buildingNameOnly:buildingNameOnly,search:search,load:load,buildingFields:buildingFields,cleanPurps:cleanPurps,hoList:hoList,unitFields:unitFields,pnuJibun:pnuJibun,firstParcel:firstParcel,autoAddrs:autoAddrs,Panel:Panel,
   _internal:{stripDong:stripDong,stripHo:stripHo,looksRoad:looksRoad,hoKey:hoKey,matchHo:matchHo,numStr:numStr,dot:dot}};
 })();
