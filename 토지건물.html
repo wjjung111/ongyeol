@@ -4583,6 +4583,7 @@ function optaLock(btn){var k=btn.dataset.ok,o=optaGet(),c=o[k]||{},t=btn.parentN
     if(Math.abs(h-old)<2)return;var o=optaGet();if((o[t.dataset.ok]||{}).lock)return;o[optaKey(t)]={h:Math.round(t.getBoundingClientRect().height)};optaSet(o);});
   // 2026-12-22 사용자 요청: Enter 줄바꿈 허용(의견서엔 같은 문단 안 줄바꿈으로 나감). 끌어 둔 적 없는 칸은 글 길이에 맞춰 늘어남
   document.addEventListener('input',function(e){var t=e.target;if(t&&t.matches&&t.matches('textarea.opta:not(.locked)')&&!optaGet()[optaKey(t)])optaFit(t);},true);
+  document.addEventListener('click',function(){setTimeout(function(){optaApply();},60);},true);   // 탭을 바꿔 숨었던 칸이 보이면 글 길이에 맞춤
   // 표를 다시 그려 새로 생긴 칸에도 저장된 높이·고정을 입힘
   var pend=false;new MutationObserver(function(){if(pend)return;pend=true;requestAnimationFrame(function(){pend=false;optaApply();});}).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){optaApply();});else optaApply();
