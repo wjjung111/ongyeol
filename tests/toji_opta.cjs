@@ -1,6 +1,6 @@
 // 토건 개별요인 비교의견 글상자 3종(공시지가기준법 gop · 거래사례비교법 gaop · 그 밖의 요인 eop) — 높이 조절·크기 고정 검증
 // - 글상자(textarea.opta) + 🔓 단추, 끌어 높이 바꾸면 같은 종류 칸 모두 그 높이 + 새로고침해도 유지
-// - 🔒 누르면 끌기 막힘(resize:none), 다시 누르면 풀림. Enter·줄바꿈은 띄어쓰기로(값·저장 그대로)
+// - 🔒 누르면 끌기 막힘(resize:none), 다시 누르면 풀림. Enter 줄바꿈 가능(2026-12-22)
 // PLAYWRIGHT_MODULE=/path/to/playwright node tests/toji_opta.cjs [캡처폴더]
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
@@ -53,9 +53,9 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     const b2=await ta.boundingBox();
     await page.mouse.move(b2.x+b2.width-3,b2.y+b2.height-3);await page.mouse.down();await page.mouse.move(b2.x+b2.width-3,b2.y+b2.height+80,{steps:5});await page.mouse.up();
     assert.ok(Math.abs((await ta.boundingBox()).height-b2.height)<2,'고정 중엔 안 늘어남');
-    // Enter → 줄바꿈 안 들어감
+    // Enter → 줄바꿈 들어감(2026-12-22 사용자 요청)
     await ta.click();await page.keyboard.press('End');await page.keyboard.type(' 끝');await page.keyboard.press('Enter');await page.keyboard.type('다음');
-    const v=await ta.inputValue();assert.ok(!/\n/.test(v)&&v.endsWith('끝다음'),'줄바꿈 없음: '+v);
+    const v=await ta.inputValue();assert.ok(v.endsWith('끝\n다음'),'줄바꿈 들어감: '+v);
     assert.equal(await page.evaluate(()=>LANDS[0].gop),v,'값 저장');
     if(shot)await page.locator('#gsFacCard').screenshot({path:path.join(shot,'toji_opta.png')});
     // 새로고침해도 높이·고정 유지

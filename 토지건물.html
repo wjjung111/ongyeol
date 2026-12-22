@@ -4558,7 +4558,7 @@ function pickEtc(type,idx){
 // 표준지별 그밖의요인 결정치를 STDS[j].etcDecide에 보관 — 표준지가 1개면 지금과 동일하게 동작
 // ── 개별요인 비교의견 글상자(2026-12-06) — 공시지가기준법(gop)·거래사례비교법(gaop)·그 밖의 요인(eop) 세 종류.
 // 오른쪽 아래 모서리를 끌어 높이 조절 → 같은 종류 칸 모두 그 높이(이 브라우저에 기억). 🔓/🔒 = 크기 고정(끌기 막음, 다시 누르면 풀림).
-// 의견서엔 한 문단으로 나가므로 Enter·붙여넣은 줄바꿈은 띄어쓰기로(화면에선 칸 폭에 맞춰 자동 줄바꿈).
+// Enter 줄바꿈 가능(2026-12-22) — 의견서엔 같은 문단 안 줄바꿈(lineBreak)으로 나간다.
 var OPTA_KEY='tojigeonmul-opta-size',OPTA_DRAG=null;   // 끄는 중인 칸은 다시 그리기(optaApply)가 높이를 덮지 않게
 function optaGet(){try{return JSON.parse(localStorage.getItem(OPTA_KEY)||'{}')||{};}catch(e){return {};}}
 function optaSet(o){try{localStorage.setItem(OPTA_KEY,JSON.stringify(o));}catch(e){console.warn('opta save',e);}}
@@ -4578,8 +4578,7 @@ function optaLock(btn){var k=btn.dataset.ok,o=optaGet(),c=o[k]||{},t=btn.parentN
   document.addEventListener('mousedown',function(e){var t=e.target;if(t&&t.matches&&t.matches('textarea.opta:not(.locked)')){drag={t:t,h:t.offsetHeight};OPTA_DRAG=t;}});
   document.addEventListener('mouseup',function(){if(!drag)return;var t=drag.t,h=t.offsetHeight,old=drag.h;drag=null;OPTA_DRAG=null;
     if(Math.abs(h-old)<2)return;var o=optaGet(),c=o[t.dataset.ok]||{};if(c.lock)return;c.h=Math.round(t.getBoundingClientRect().height);o[t.dataset.ok]=c;optaSet(o);optaApply();});
-  document.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing&&e.target&&e.target.matches&&e.target.matches('textarea.opta'))e.preventDefault();},true);
-  document.addEventListener('input',function(e){var t=e.target;if(t&&t.matches&&t.matches('textarea.opta')&&/[\r\n]/.test(t.value)){var p=t.selectionStart;t.value=t.value.replace(/\r?\n/g,' ');try{t.setSelectionRange(p,p);}catch(err){}}},true);
+  // 2026-12-22 사용자 요청: Enter 줄바꿈 허용(의견서엔 같은 문단 안 줄바꿈으로 나감)
   // 표를 다시 그려 새로 생긴 칸에도 저장된 높이·고정을 입힘
   var pend=false;new MutationObserver(function(){if(pend)return;pend=true;requestAnimationFrame(function(){pend=false;optaApply();});}).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){optaApply();});else optaApply();

@@ -1235,6 +1235,13 @@ function opinionXml(xml,data){
     if(old!==t.textContent){var p=t.parentNode;while(p&&p.localName!=='p')p=p.parentNode;if(p)children(p,'linesegarray').forEach(function(n){n.remove();});}
   });
   if(missing.size)throw new Error('연결되지 않은 의견서 항목: '+Array.from(missing).join(', '));
+  // 채운 값의 줄바꿈(의견란 Enter, 2026-12-22) → 같은 문단 안 줄바꿈(lineBreak)
+  descendants(doc,'t').forEach(function(t){
+    if(t.children&&t.children.length||!/\n/.test(t.textContent))return;
+    var parts=t.textContent.replace(/\r/g,'').split('\n');while(t.firstChild)t.removeChild(t.firstChild);
+    parts.forEach(function(s,i){if(i)t.appendChild(doc.createElementNS(t.namespaceURI,(t.prefix?t.prefix+':':'')+'lineBreak'));t.appendChild(doc.createTextNode(s));});
+    var p=t.parentNode;while(p&&p.localName!=='p')p=p.parentNode;if(p)children(p,'linesegarray').forEach(function(n){n.remove();});
+  });
   // 조사 을/를 — 채운 값 바로 뒤 '을'·'를'을 끝 글자 받침대로(거래사례#1 → 을, #2 → 를). 한글·숫자·영문·원문자 기호를 판단, 그 밖은 양식 그대로.
   descendants(doc,'p').forEach(function(p){
     var ts=descendants(p,'t');
