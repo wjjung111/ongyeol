@@ -328,7 +328,7 @@
 
 <script>window.ARAP_DATE_POPUP=true;</script><script src="arap_date.js"></script><!-- 작성일 칸 누르면 집건과 같은 달력 -->
 <script src="arap_sgg_codes.js?v=20261111"></script>
-<script src="arap_rtms_cache.js?v=20261216a"></script><!-- 실거래 지난 달 자료 브라우저 저장(30일) -->
+<script src="arap_rtms_cache.js?v=20261223a"></script><!-- 실거래 지난 달 자료 브라우저 저장(30일) -->
 <script src="arap_bldrgst.js?v=20261207a"></script><!-- 주소 검색: 건축물대장 조회와 같은 모듈(ArapBldrgst.search, V-World 지번/도로명 → 필지 후보) -->
 <script src="arap_apt_nearby.js?v=20261223a"></script><!-- 주변 단지: 거리, 시군구 고르기, 세대수 -->
 <script src="arap_apt_sise.js?v=20261223a"></script>
@@ -387,6 +387,7 @@ const RTMS_MSG = {
   SERVICE_KEY_IS_NOT_REGISTERED_ERROR: '공공데이터포털 키가 실거래 API에 아직 등록되지 않았어요(승인 직후면 1~2시간 대기). 그동안은 붙여넣기 탭을 쓰세요.',
   LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR: '실거래 API 오늘 호출 한도를 넘었어요.',
 };
+const missText = m => `실거래를 못 받은 달이 있어요(${m.map(A.fmtYm).join(', ')}). 그 달 거래가 빠져 최저, 중간, 최고가 달라질 수 있어요.`;
 const rtmsCache = {}, rtmsRecent = {}; // rtmsRecent: 최근 3개월(계산 때마다 새로 받음) — 주변 단지 찾기는 15분 안이면 다시 씀
 async function rtmsMonth(lawd, ym, maxAgeMs){
   const key = lawd + '|' + ym;
@@ -396,15 +397,11 @@ async function rtmsMonth(lawd, ym, maxAgeMs){
   if (maxAgeMs && rtmsRecent[key] && Date.now() - rtmsRecent[key].t < maxAgeMs) return rtmsRecent[key].items;
   const items = [];
   for (let page = 1; page < 20; page++){
-    let t = '';
-    for (let tries = 0; tries < 8; tries++){ // 국토부 초당 호출 제한에 걸리면 쉬었다 다시(1~6초씩 늘리고 흩뜨림 — 주변 단지 255번에서 42건 실패하던 것)
-      t = await getText(PROXY + '/rtms?LAWD_CD=' + lawd + '&DEAL_YMD=' + ym + '&numOfRows=1000&pageNo=' + page);
-      if (!/PER_SECOND_EXCEEDS/.test(t)) break;
-      await new Promise(r => setTimeout(r, Math.min(6000, 1000 + tries * 800) + Math.random() * 600));
-    }
+    // 초당 호출 제한, 서버 무응답이면 쉬었다 다시. 끝내 안 되면 오류(0건으로 넘기지 않음, 2026-12-23)
+    const t = await ArapRtmsCache.fetchPage(getText, PROXY + '/rtms?LAWD_CD=' + lawd + '&DEAL_YMD=' + ym + '&numOfRows=1000&pageNo=' + page, 8);
     if (/^\s*\{/.test(t)){
       let j = {}; try { j = JSON.parse(t); } catch (e) {}
-      if (j.ok && (j.ver || 0) < 4) throw new Error('프록시에 실거래 경로(/rtms)가 아직 없어요. 문서/클라우드플레어_프록시.js 4판을 대시보드에 붙여넣어 재배포해야 합니다. 그동안은 붙여넣기 탭을 쓰세요.');
+      if (j.ok && (j.ver || 0) < 4) throw Object.assign(new Error('프록시에 실거래 경로(/rtms)가 아직 없어요. 문서/클라우드플레어_프록시.js 4판을 대시보드에 붙여넣어 재배포해야 합니다. 그동안은 붙여넣기 탭을 쓰세요.'), {fatal: true});
       throw new Error('실거래 조회 실패: ' + (j.error || t.slice(0, 120)));
     }
     const doc = new DOMParser().parseFromString(t, 'application/xml');
@@ -412,11 +409,12 @@ async function rtmsMonth(lawd, ym, maxAgeMs){
     if (err || (rc && !/^0+$/.test(rc.textContent.trim()))){
       const code = err ? err.textContent.trim() : '';
       const m = doc.querySelector('returnAuthMsg') || doc.querySelector('resultMsg');
-      throw new Error(RTMS_MSG[code] || ('실거래 API 오류: ' + code + ' ' + (m ? m.textContent : '')));
+      throw Object.assign(new Error(RTMS_MSG[code] || ('실거래 API 오류: ' + code + ' ' + (m ? m.textContent : ''))), {fatal: !!RTMS_MSG[code]});
     }
+    if (!rc || doc.querySelector('parsererror')) throw new Error('실거래 응답을 읽지 못했어요.');
     doc.querySelectorAll('item').forEach(it => { const o = {}; for (const c of it.children) o[c.tagName] = (c.textContent || '').trim(); items.push(o); });
     const total = +((doc.querySelector('totalCount') || {}).textContent || 0);
-    if (page * 1000 >= total) break;
+    if (page * 1000 >= total){ if (items.length < total) throw new Error(`실거래 응답이 덜 왔어요(${items.length}/${total}건).`); break; }
   }
   const now = todayIso().slice(0, 7).replace('-', '');
   if (RC) RC.put(ck, ym, items);
@@ -539,11 +537,15 @@ async function calc(aptPick, parcel, keepSort){
     const chain = A.roneChain(addr.sido, addr.sgg, baseTbl.list);
 
     let trades, warns = [], complexes = [];
+    const missing = []; // 실거래를 못 받은 달
     const lookback = lookYears() * 12; // 조회 기간(개월): 기본 3년, 5년·7년 고르기(2026-12-07 7년 추가)
     if (mode === 'api'){
       const endYm = writeIso.slice(0, 4) + writeIso.slice(5, 7);
       const months = Array.from({length: lookback + 1}, (_, i) => A.ymAdd(endYm, -i));
-      const lists = await pool(months, 6, ym => rtmsMonth(addr.code, ym));
+      const errs = [];
+      const lists = await pool(months, 6, async ym => { try { return await rtmsMonth(addr.code, ym); } catch (e) { if (e.fatal) throw e; missing.push(ym); errs.push(e); return []; } });
+      if (missing.length === months.length) throw errs[0];
+      if (missing.length) warns.push(missText(missing.sort()) + ' 「계산」을 다시 누르면 못 받은 달을 다시 받아요.');
       // 여러 필지 단지(총괄표제부 있음)면 단지의 대표지번·부속지번 거래를 모두 — 실거래는 동마다 다른 지번(한가람 404·405·409…)으로 신고됨 (2026-12-07)
       if (addr.jibun && curParcel && window.ArapBldrgst){
         try {
@@ -553,7 +555,7 @@ async function calc(aptPick, parcel, keepSort){
         } catch (e) { console.error('단지 필지', e); }
       }
       const f = A.filterRtms(lists.flat(), addr, aptPick);
-      if (f.message){ showPick(f.message, f.complexes); return; }
+      if (f.message){ showPick((missing.length ? missText(missing) + ' ' : '') + f.message, f.complexes); return; }
       trades = f.trades; complexes = f.complexes;
     } else {
       const p = A.parsePaste($('paste').value, parseFloat(String($('caseArea').value).replace(/,/g, '')) || area || null);
@@ -595,6 +597,7 @@ async function calc(aptPick, parcel, keepSort){
     const res = A.calculate(trades, area, writeIso, chain, baseYm, idx, {subjectFloor, sameAreas: selAreas, lookback});
     res.areaTypes = ats;
     res.noTrades = noTrades;
+    res.missing = missing;
     res.parcel = curParcel;
     res.ruleYm = ruleYm; res.addr = addr; res.complexes = complexes; res.aptPick = aptPick || null;
     res.idxBase = back.find(ym => { const v = idx(chain[0].cls, ym); return v != null && Math.abs(v - 100) < 1e-9; }) || null;
@@ -1384,6 +1387,7 @@ function renderSummary(){
     + `지수 ${esc(c.path.split('>').slice(-1)[0])} (CLS ${c.cls}), 기준월 <b>${A.fmtYm(last.baseYm)}</b>`
     + (last.idxBase ? ` (${A.fmtYm(last.idxBase)}=100)` : '')
     + (last.baseYm !== last.ruleYm ? ` <span class="tag bad">규칙상 ${A.fmtYm(last.ruleYm)} 자료 없음</span>` : '')
+    + ((last.missing || []).length ? ` <span class="tag bad">실거래 못 받은 달 ${last.missing.map(A.fmtYm).join(', ')}</span>` : '')
     + (subjectText(last) ? `, 본건 ${esc(subjectText(last))}` : '') + (apts.length ? `, 단지 ${esc(apts.join(', '))}` : '');
 }
 /* 헤더 클릭 정렬: 오름 → 내림. 원값 비교(금액, 날짜), 빈 값은 항상 맨 아래. 집계 체크, 재집계 그대로. 엑셀도 화면 순서. */
@@ -1538,7 +1542,7 @@ async function exportXlsx(r, title, fname){ // r 없으면 본건 결과. 주변
   ws.getCell('A1').font = {bold: true, size: 14}; ws.getCell('A1').alignment = nowrap;
   const info = [['단지', loc + (apts.length ? ` (${apts.join(', ')})` : '')], ...(cxText(r.cx) ? [['단지 정보', cxText(r.cx) + ' — 건축물대장']] : []), ['본건', subjectText(r) || '(미입력)'],
     ['작성일', r.writeDate.replace(/-/g, '.')],
-    ['시점수정', `한국부동산원 월간 아파트 매매가격지수, ${c0.path} (CLS ${c0.cls}), 기준월 ${A.fmtYm(r.baseYm)}` + (r.idxBase ? ` (${A.fmtYm(r.idxBase)}=100)` : '')]];
+    ['시점수정', `한국부동산원 월간 아파트 매매가격지수, ${c0.path} (CLS ${c0.cls}), 기준월 ${A.fmtYm(r.baseYm)}` + (r.idxBase ? ` (${A.fmtYm(r.idxBase)}=100)` : '')], ...((r.missing || []).length ? [['주의', missText(r.missing)]] : [])];
   info.forEach(([k, v], i) => { const row = ws.getRow(3 + i); row.getCell(1).value = k; row.getCell(1).font = {bold: true}; row.getCell(2).value = v; row.getCell(1).alignment = nowrap; row.getCell(2).alignment = nowrap; });
   const sr = 3 + info.length + 1;
   [['구분', '기준시점 거래가격(원)', '표기'], ['최저', s.min, A.fmtWon(s.min)], ['중간', s.mid, A.fmtWon(s.mid)], ['최고', s.max, A.fmtWon(s.max)]].forEach((vals, i) => {
@@ -1618,7 +1622,7 @@ $('copy').onclick = () => {
   const s = A.summarize(last.rows);
   if (!s.n){ showMsg('본건 전용면적을 고르거나 집계할 사례를 체크한 뒤 복사하세요.', 'warn'); return; }
   const t = (subjectText(last) ? `본건 ${subjectText(last)}: ` : '') + `최저 ${A.fmtWon(s.min)} / 중간 ${A.fmtWon(s.mid)} / 최고 ${A.fmtWon(s.max)} (사례 ${s.n}건, 부동산원 지수 ${A.fmtYm(last.baseYm)} 기준 시점수정)
-${safeRange(s.mid)}`;
+${safeRange(s.mid)}` + ((last.missing || []).length ? '\n' + missText(last.missing) : '');
   navigator.clipboard.writeText(t).then(() => { $('copy').textContent = '복사됨'; setTimeout(() => $('copy').textContent = '결론 복사', 1200); });
 };
 $('xlsx').onclick = () => exportXlsx(Object.assign({}, last, {rows: last.rows.filter(r => shownRows(last).includes(r))})).catch(e => showMsg(e.message || String(e))); // 화면에 보이는 줄, 화면 순서
