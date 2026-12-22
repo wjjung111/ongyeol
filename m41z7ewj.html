@@ -1041,7 +1041,7 @@ async function showSiteMap(c){
     siteCenter = new K.LatLng(pos.y, pos.x);
     siteBox.classList.remove('hidden');
     if (!siteMap){
-      siteMap = new K.Map(siteBox, {center: siteCenter, level: 2, scrollwheel: false});
+      siteMap = new K.Map(siteBox, {center: siteCenter, level: 2, scrollwheel: true});
       siteMap.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
       siteMap.addControl(new K.MapTypeControl(), K.ControlPosition.TOPRIGHT);
       siteMarker = new K.Marker({map:siteMap, position:siteCenter, title:'본건 지번 위치'});
