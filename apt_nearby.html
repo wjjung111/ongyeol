@@ -197,8 +197,8 @@
 <script>window.ARAP_DATE_POPUP=true;</script><script src="arap_date.js"></script>
 <script src="arap_sgg_codes.js?v=20261111"></script>
 <script src="arap_rtms_cache.js?v=20261216a"></script><!-- 실거래 지난 달 자료 브라우저 저장(30일) -->
-<script src="arap_apt_sise.js?v=20261207b"></script><!-- 시점수정 기준월, 지수 지역(아파트 시점수정과 같은 엔진) -->
-<script src="arap_apt_nearby.js?v=20261215a"></script><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
+<script src="arap_apt_sise.js?v=20261223a"></script><!-- 시점수정 기준월, 지수 지역(아파트 시점수정과 같은 엔진) -->
+<script src="arap_apt_nearby.js?v=20261223a"></script><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
 <script src="arap_tblcopy.js?v=20261207a"></script><!-- 실거래 목록 줄 누르면 선택 → 「📋 복사」(아파트 시점수정과 같음) -->
 <script>
 'use strict';
@@ -340,14 +340,14 @@ function roneMonth(ym){
   })().catch(e => { delete monthCache[ym]; throw e; });
   return monthCache[ym];
 }
-/* 시점수정: 기준월 = 작성일 기준 공표된 최신월(자료 없으면 한 달씩 당김), 지수 = 단지 소재 시군구(없으면 시, 시도). 본건 전용면적으로 환산 */
+/* 시점수정: 기준월 = 작성일의 전월, 거래는 계약일의 전월(자료 없으면 한 달씩 당김), 지수 = 단지 소재 시군구(없으면 시, 시도). 본건 전용면적으로 환산 */
 async function adjustAll(complexes, to, area){
   const ruleYm = A.baseMonthByRule(to);
   let baseYm = ruleYm, baseTbl = null;
   for (let k = 0; k < 4; k++){ baseTbl = await roneMonth(baseYm); if (baseTbl.list.length) break; baseYm = A.ymAdd(baseYm, -1); }
   if (!baseTbl.list.length) throw new Error('부동산원 기준월 지수를 못 가져왔어요.');
   const back = Array.from({length: 18}, (_, i) => A.ymAdd(baseYm, -i)); // 지수 기준시점(=100) 찾기용
-  const yms = [...new Set([...complexes.flatMap(c => c.trades.map(t => t.date.slice(0, 4) + t.date.slice(5, 7))).filter(ym => ym <= baseYm), ...back])];
+  const yms = [...new Set([...complexes.flatMap(c => c.trades.map(t => A.tradeIdxYm(t.date))).filter(ym => ym <= baseYm), ...back])];
   const tbls = {[baseYm]: baseTbl};
   (await pool(yms, 6, ym => roneMonth(ym).catch(() => null))).forEach((t, i) => { if (t) tbls[yms[i]] = t; });
   const idx = (cls, ym) => { const t = tbls[ym]; return (t && t.vals.get(Number(cls))) || null; };
@@ -718,7 +718,7 @@ async function buildXlsx(){
   title(ws, `${R.subject.addr} 인근 유사 신축 실거래`);
   [`출처: 국토교통부 아파트 매매 실거래가 자료 (${R.sggs.map(s => s.name).join(', ')}), 한국부동산원 R-ONE 월간 아파트 매매가격지수, 조회일 ${todayIso()}`,
    `조건: 반경 ${P.radiusKm}km, 전용 ${P.area}±${P.tol}㎡, ${P.minYear}년 이후 준공, 계약 ${P.from} ~ ${P.date}, 해제 제외${$('noDirect').checked ? ', 직거래 제외' : ''}`,
-   `금액 = 기준시점 거래가격: 거래가 x 시점수정치(기준월 ${A.fmtYm(R.adj.baseYm)} 지수 / 계약월 지수, 단지 소재 시군구) ÷ 전용면적 x 본건 ${P.area}㎡`,
+   `금액 = 기준시점 거래가격: 거래가 x 시점수정치(기준월 ${A.fmtYm(R.adj.baseYm)} 지수 / 거래시점 전월 지수, 단지 소재 시군구) ÷ 전용면적 x 본건 ${P.area}㎡`,
    '세대수, 최고층: 건축물대장. 대단지 300세대 이상, 중규모 100~299, 소규모 100 미만']
     .forEach((t, i) => { const c = ws.getCell('A' + (2 + i)); c.value = t; c.font = {size: 9, color: {argb: 'FF595959'}}; c.alignment = {wrapText: false}; });
   let r = 7;
@@ -737,11 +737,11 @@ async function buildXlsx(){
   const ws3 = wb.addWorksheet('거래목록', {views: [{showGridLines: false, state: 'frozen', ySplit: 3}]});
   title(ws3, `거래 목록 (시점수정 기준월 ${A.fmtYm(R.adj.baseYm)}, 본건 ${P.area}㎡ 환산)`);
   const R0 = v => v == null ? null : Math.round(v);
-  const th = ['집계', '거리(m)', '법정동', '단지', '준공', '세대수', '구분', '계약일', '동', '층', '전용(㎡)', '거래가(원)', '계약월 지수', '기준월 지수', '시점수정치', '시점수정 거래가(원)', '시점수정 ㎡단가(원)', '기준시점 거래가격(원)', '가치형성요인', '요인 반영가격(원)', '거래유형', '해제', '비고'];
+  const th = ['집계', '거리(m)', '법정동', '단지', '준공', '세대수', '구분', '계약일', '동', '층', '전용(㎡)', '거래가(원)', '거래시점 전월 지수', '기준월 지수', '시점수정치', '시점수정 거래가(원)', '시점수정 ㎡단가(원)', '기준시점 거래가격(원)', '가치형성요인', '요인 반영가격(원)', '거래유형', '해제', '비고'];
   const tr = cxs.flatMap(c => c.trades.map(t => [cxOn(c) && tradeOk(t) ? 'O' : '', c.dist, c.umd, c.name, c.built, c.hhld, t.kind, t.date.replace(/-/g, '.'), t.dong, t.floor, Math.round(t.area * 100) / 100 + 1e-9,
     t.price, t.iCon, t.iBase, t.ratio != null ? Math.round(t.ratio * 1e5) / 1e5 + 1e-12 : null, R0(t.adj), R0(t.unit), R0(t.sp), t.factor ?? null, R0(facPrice(t)), t.direct ? '직거래' : '중개', t.cancelled ? '해제' : '', t.idxNote || '']));
   table(ws3, 3, th, tr);
-  const FMT = {'계약월 지수': '0.000', '기준월 지수': '0.000', '시점수정치': '0.00000', '가치형성요인': '0.00###', '전용(㎡)': '0.00'};
+  const FMT = {'거래시점 전월 지수': '0.000', '기준월 지수': '0.000', '시점수정치': '0.00000', '가치형성요인': '0.00###', '전용(㎡)': '0.00'};
   th.forEach((h, j) => { if (FMT[h]) tr.forEach((_, i) => { const c = ws3.getRow(4 + i).getCell(j + 1); if (typeof c.value === 'number') c.numFmt = FMT[h]; }); });
   ws3.autoFilter = {from: {row: 3, column: 1}, to: {row: 3 + tr.length, column: th.length}};
   return wb.xlsx.writeBuffer();

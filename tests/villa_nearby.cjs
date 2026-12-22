@@ -65,7 +65,7 @@ assert.deepEqual(paths(V.villaChain('부산', '해운대구', apt, villa)), ['�
 assert.deepEqual(paths(V.villaChain('제주', '제주시', apt, villa)), ['제주', '전국']);
 
 // ── 시점수정 ──
-const idx = (cls, ym) => ({ '500|202605': 100, '500|202610': 102, '503|202605': 98, '503|202610': 103 })[cls + '|' + ym] || null;
+const idx = (cls, ym) => ({ '500|202604': 100, '500|202610': 102, '503|202604': 98, '503|202610': 103 })[cls + '|' + ym] || null;
 const ch = V.villaChain('서울', '마포구', apt, villa);
 const t = V.timeAdjust({ date: '2026-05-03', price: 320000000, area: 49.5 }, ch, '202610', idx, 49.5);
 assert.ok(Math.abs(t.ratio - 103 / 98) < 1e-12);

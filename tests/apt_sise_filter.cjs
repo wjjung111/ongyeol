@@ -11,7 +11,7 @@ const deal=(ym,d,amt,area,floor,dong='')=>`<item><aptNm>현대2차</aptNm><umdNm
 const RT={'11680|202610':[deal('202610',16,'900,000','160.28',11,'10'),deal('202610',9,'880,000','160.28',5)],
   '11680|202605':[deal('202605',20,'860,000','160.28',3,'9'),deal('202605',12,'870,000','160.28',5,'10'),deal('202605',3,'440,000','106',2,'9')]};
 const xml=items=>`<?xml version="1.0"?><response><header><resultCode>000</resultCode></header><body><items>${items.join('')}</items><totalCount>${items.length}</totalCount></body></response>`;
-const rone=ym=>({SttsApiTblData:[{head:[]},{row:[{CLS_ID:530038,DTA_VAL:ym==='202605'?98:100,CLS_FULLNM:'서울>강남지역>동남권>강남구'},{CLS_ID:500008,DTA_VAL:100,CLS_FULLNM:'서울'}]}]});
+const rone=ym=>({SttsApiTblData:[{head:[]},{row:[{CLS_ID:530038,DTA_VAL:ym==='202604'?98:100,CLS_FULLNM:'서울>강남지역>동남권>강남구'},{CLS_ID:500008,DTA_VAL:100,CLS_FULLNM:'서울'}]}]});
 const empty={response:{header:{resultCode:'00'},body:{items:'',totalCount:0,pageNo:1}}};
 
 (async()=>{

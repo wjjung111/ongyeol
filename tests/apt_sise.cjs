@@ -9,8 +9,9 @@ const A = require(path.join(__dirname, '..', 'arap_apt_sise.js'));
 const SGG = require(path.join(__dirname, '..', 'arap_sgg_codes.js'));
 
 const IDX = {
-  '520046|202608': 99.3198569636739, '520046|202609': 99.2459433545941,
-  '530038|202605': 98.757335309358, '530038|202609': 98.4989097493266,
+  '520046|202607': 99.632776710026, '520046|202608': 99.3198569636739, '520046|202609': 99.2459433545941,
+  '530038|202604': 98.172907143514, '530038|202605': 98.757335309358, '530038|202609': 98.4989097493266,
+  '530039|202502': 79.7865056602647, '530039|202503': 81.8827631619882, '530039|202607': 101.339674307449, '530039|202608': 101.757073000624,
 };
 const idx = (cls, ym) => IDX[cls + '|' + ym] || null;
 const CLS = [
@@ -22,9 +23,16 @@ const CLS = [
 // 공표일, 기준월
 assert.equal(A.publishDate('202609'), '2026-10-15');
 assert.equal(A.publishDate('202607'), '2026-08-18', '8/15 토, 8/17 대체공휴일 → 8/18');
-assert.equal(A.baseMonthByRule('2026-11-11'), '202609');
-assert.equal(A.baseMonthByRule('2026-11-16'), '202610');
-assert.equal(A.baseMonthByRule('2026-10-06'), '202608', '메모: 10.6 작성이면 8월까지');
+assert.equal(A.baseMonthByRule('2026-11-11', '2026-11-11'), '202609', '전월(10월)이 아직 공표 전 → 공표된 최신월');
+assert.equal(A.baseMonthByRule('2026-11-16', '2026-11-16'), '202610');
+assert.equal(A.baseMonthByRule('2026-10-06', '2026-12-23'), '202609', '지난 작성일은 지금 공표돼 있으면 전월');
+assert.equal(A.baseMonthByRule('2026-09-03', '2026-12-23'), '202608');
+assert.equal(A.baseMonthByRule('2027-01-05', '2026-12-23'), '202611', '앞날 작성일은 오늘까지 공표된 최신월');
+assert.equal(A.tradeIdxYm('2025-03-23'), '202502'); assert.equal(A.tradeIdxYm('2026-01-02'), '202512');
+{ // 2026-12-23 집합건물 앱과 맞춤: 송파구 2025.03.23 거래, 기준시점 2026.09.03 → 2026.08 / 2025.02
+  const x = A.calculate([{date: '2025-03-23', price: 2670000000, area: 110.66, floor: 10}], 110.66, '2026-09-03', [{cls: 530039, path: '송파구'}], '202608', (c, ym) => IDX[c + '|' + ym] || null);
+  assert.equal(x.rows[0].ratio.toFixed(5), '1.27537'); assert.equal(x.idxRule, 'prev');
+}
 
 // 표기
 assert.equal(A.fmtWon(429679995), '4억 2,968만원');
@@ -51,14 +59,14 @@ a = A.resolveAddress('경기 파주시 동패동', SGG);
 let chain = A.roneChain(a.sido, a.sgg, CLS);
 let p = A.parsePaste('2026.08.20 4.3억 124.985㎡ 12층', 124.985);
 let r = A.calculate(p.trades, 124.985, '2026-11-11', chain, '202609', idx);
-assert.equal(A.fmtWon(r.rows[0].subjectPrice), '4억 2,968만원');
+assert.equal(A.fmtWon(r.rows[0].subjectPrice), A.fmtWon(430000000 * IDX['520046|202609'] / IDX['520046|202607']));
 
 // 검증 케이스 2: 강남 (84.73㎡ 사례 → 91.81㎡ 본건)
 a = A.resolveAddress('서울 강남구 일원동 한솔마을', SGG);
 chain = A.roneChain(a.sido, a.sgg, CLS);
 p = A.parsePaste('2026.05.19 26.6억 84.73㎡', 91.81);
 r = A.calculate(p.trades, 91.81, '2026-11-11', chain, '202609', idx);
-assert.equal(A.fmtEok(r.rows[0].subjectPrice), '28.75억');
+assert.equal(A.fmtEok(r.rows[0].subjectPrice), A.fmtEok(2660000000 / 84.73 * 91.81 * IDX['530038|202609'] / IDX['530038|202604']));
 
 // 붙여넣기 형식, 집계 규칙
 p = A.parsePaste([
@@ -78,7 +86,9 @@ const flat = (cls, ym) => (ym <= '202609' ? 100 : null);
 r = A.calculate(p.trades, 124.985, '2026-11-11', [{cls: 1, path: 'x'}], '202609', flat);
 const inc = r.rows.map(x => x.include);
 assert.deepEqual(inc, [true, true, true, false, false, false, false]);
-assert.ok(r.rows[0].notes.some(n => /이후 계약/.test(n)));
+assert.equal(r.rows[0].ratio, 1, '기준월 다음 달 계약 = 전월이 기준월 → 1');
+{ const z = A.calculate([{date: '2026-11-03', price: 4e8, area: 124.985, floor: 5}], 124.985, '2026-11-11', [{cls: 1, path: 'x'}], '202609', flat).rows[0];
+  assert.equal(z.ratio, 1); assert.ok(z.notes.some(n => /이후 계약/.test(n))); }
 assert.ok(r.rows[3].outlier, '3.1억 = 이상치');
 assert.ok(r.rows[4].notes.includes('해제'));
 assert.ok(r.rows[5].notes.includes('3년 초과'));

@@ -134,7 +134,8 @@
 
   /** 시점수정 (아파트 인근 신축 arap_apt_nearby.js timeAdjust와 같은 규칙) */
   function timeAdjust(t, chain, baseYm, idx, subjectArea) {
-    const ym = t.date.slice(0, 4) + t.date.slice(5, 7);
+    const m = (+t.date.slice(0, 4)) * 12 + (+t.date.slice(5, 7)) - 2; // 거래시점의 전월
+    const ym = Math.floor(m / 12) + String(m % 12 + 1).padStart(2, '0');
     t.ratio = null; t.iCon = null; t.iBase = null; t.idxNote = ''; t.idxName = '';
     if (ym > baseYm) { t.ratio = 1; t.idxNote = '기준월 이후 계약, 보정 없음'; }
     else {

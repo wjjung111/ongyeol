@@ -247,9 +247,9 @@
 <script>window.ARAP_DATE_POPUP=true;</script><script src="arap_date.js"></script>
 <script src="arap_sgg_codes.js?v=20261111"></script>
 <script src="arap_rtms_cache.js?v=20261216a"></script><!-- 실거래 지난 달 자료 브라우저 저장(30일) -->
-<script src="arap_apt_sise.js?v=20261207b"></script><!-- 기준월 규칙, 시도 이름 -->
-<script src="arap_apt_nearby.js?v=20261215a"></script><!-- 거리, 반경 둘레 시군구 -->
-<script src="arap_villa_nearby.js?v=20261216f"></script>
+<script src="arap_apt_sise.js?v=20261223a"></script><!-- 기준월 규칙, 시도 이름 -->
+<script src="arap_apt_nearby.js?v=20261223a"></script><!-- 거리, 반경 둘레 시군구 -->
+<script src="arap_villa_nearby.js?v=20261223a"></script>
 <script src="arap_vworld_land.js?v=20261215a"></script><!-- 토지특성, 토지이용계획, 공시지가, GIS건물 --><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
 <script src="arap_tblcopy.js?v=20261207a"></script>
 <script>
@@ -368,7 +368,7 @@ function roneMonth(statbl, ym){
   })().catch(e => { delete monthCache[k]; throw e; });
   return monthCache[k];
 }
-/* 시점수정: 기준월 = 작성일 기준 공표 최신월(없으면 한 달씩 당김), 지수 = 연립다세대 권역 → 시도 → 전국 */
+/* 시점수정: 기준월 = 작성일의 전월, 거래는 계약일의 전월(없으면 한 달씩 당김), 지수 = 연립다세대 권역 → 시도 → 전국 */
 async function adjustAll(blds, to, area){
   const ruleYm = A.baseMonthByRule(to);
   let baseYm = ruleYm, baseTbl = null;
@@ -376,7 +376,7 @@ async function adjustAll(blds, to, area){
   if (!baseTbl.list.length) throw new Error('부동산원 연립다세대 기준월 지수를 못 가져왔어요.');
   const aptTbl = await roneMonth(STATBL_APT, baseYm).catch(() => ({list: []}));
   const back = Array.from({length: 18}, (_, i) => A.ymAdd(baseYm, -i));
-  const yms = [...new Set([...blds.flatMap(c => c.trades.map(t => t.date.slice(0, 4) + t.date.slice(5, 7))).filter(ym => ym <= baseYm), ...back])];
+  const yms = [...new Set([...blds.flatMap(c => c.trades.map(t => A.tradeIdxYm(t.date))).filter(ym => ym <= baseYm), ...back])];
   const tbls = {[baseYm]: baseTbl};
   (await pool(yms, 6, ym => roneMonth(STATBL_VILLA, ym).catch(() => null))).forEach((t, i) => { if (t) tbls[yms[i]] = t; });
   const idx = (cls, ym) => { const t = tbls[ym]; return (t && t.vals.get(Number(cls))) || null; };
@@ -389,7 +389,7 @@ async function adjustAll(blds, to, area){
   }
   const c0 = [...regions.values()][0];
   const idxBase = c0 ? back.find(ym => { const v = idx(c0.cls, ym); return v != null && Math.abs(v - 100) < 1e-9; }) || null : null;
-  return {baseYm, ruleYm, idxBase, regions: [...regions.values()]};
+  return {idxRule: 'prev', baseYm, ruleYm, idxBase, regions: [...regions.values()]};
 }
 
 /* 건물 좌표, 대장 요약 - 이 브라우저에 기억 */
@@ -847,7 +847,7 @@ function histOpen(id){
   $('result').classList.remove('hidden');
   render();
   curHist = id; paintHist();
-  $('msg').innerHTML = `<div class="msg warn">저장된 결과예요 (${esc(new Date(h.t).toLocaleString('ko-KR'))} 조회). <button type="button" id="reRun">다시 조회</button></div>`;
+  $('msg').innerHTML = `<div class="msg warn">저장된 결과예요 (${esc(new Date(h.t).toLocaleString('ko-KR'))} 조회). <button type="button" id="reRun">다시 조회</button>${(h.res.adj || {}).idxRule === 'prev' ? '' : '<br>시점수정치가 예전 기준(계약월 지수)이에요. 다시 조회하면 전월 지수로 바뀌어요.'}</div>`;
   $('reRun').onclick = () => go(h.pick || undefined);
   if (window.innerWidth <= 1100) $('histPanel').classList.remove('open');
   window.scrollTo({top: 0, behavior: 'smooth'});
@@ -901,7 +901,7 @@ async function buildXlsx(){
   title(ws, `${R.subject.addr} 인근 연립다세대 실거래`);
   [`출처: 국토교통부 연립다세대 매매 실거래가 (${R.sggs.map(s => s.name).join(', ')}), 건축물대장, 한국부동산원 R-ONE 월간 연립다세대 매매가격지수, 조회일 ${todayIso()}`,
    `조건: ${scopeText()}, 해제 제외${$('noDirect').checked ? ', 직거래 제외' : ''}${$('noNew').checked ? ', 신축 첫 거래 제외' : ''}`,
-   `금액 = 기준시점 거래가격: 거래가 x 시점수정치(기준월 ${A.fmtYm(R.adj.baseYm)} / 계약월, 권역 지수) ÷ 전용면적 x 본건 ${P.area}㎡`]
+   `금액 = 기준시점 거래가격: 거래가 x 시점수정치(기준월 ${A.fmtYm(R.adj.baseYm)} / ${R.adj.idxRule === 'prev' ? '거래시점 전월' : '계약월'}, 권역 지수) ÷ 전용면적 x 본건 ${P.area}㎡`]
     .forEach((t, i) => { const c = ws.getCell('A' + (2 + i)); c.value = t; c.font = {size: 9, color: {argb: 'FF595959'}}; });
   table(ws, 6, ['구분', '건물 수', '건수', '최저(원)', '중간(원)', '최고(원)'], a.n ? [['전체', new Set(u.map(x => x.c.id)).size, a.n, R0(a.min), R0(a.mid), R0(a.max)]] : []);
   const ws2 = wb.addWorksheet('건물', {views: [{showGridLines: false, state: 'frozen', ySplit: 3}]});
@@ -910,7 +910,7 @@ async function buildXlsx(){
     listRows().map(({c, ok, s, sp}) => { const f = c.info || {}; return [cxOn(c) ? 'O' : '', c.dist, c.umd, c.jibun, (c.own ? '[본건 건물] ' : '') + (c.name || f.name || ''), c.type, V.aprText(f.apr) || (c.built ? c.built + '년' : ''), f.hhld ?? null, f.dongs ?? null, f.flr ?? null, f.ugrnd ?? null, f.totArea ?? null, f.platArea ?? null, f.vlRat ?? null, f.strct || '', f.elev ?? null, f.park ?? null, s.n, R0(s.mid), R0(sp.mid), ok.map(t => `${dot(t.date)} ${t.floor ?? ''}층 ${t.area.toFixed(2)}㎡ ${num(t.price)}원 ㎡당 ${num(Math.floor(t.price / t.area))}원`).join('\n')]; }));
   const ws3 = wb.addWorksheet('거래목록', {views: [{showGridLines: false, state: 'frozen', ySplit: 3}]});
   title(ws3, `거래 목록 (시점수정 기준월 ${A.fmtYm(R.adj.baseYm)}, 본건 ${P.area}㎡ 환산)`);
-  const th = ['집계', '거리(m)', '법정동', '지번', '건물', '사용승인', '계약일', '층', '전용(㎡)', '대지권(㎡)', '거래가(원)', '지수', '계약월 지수', '기준월 지수', '시점수정치', '시점수정 ㎡단가(원)', '기준시점 거래가격(원)', '가치형성요인', '요인 반영가격(원)', '거래유형', '비고'];
+  const th = ['집계', '거리(m)', '법정동', '지번', '건물', '사용승인', '계약일', '층', '전용(㎡)', '대지권(㎡)', '거래가(원)', '지수', R.adj.idxRule === 'prev' ? '거래시점 전월 지수' : '계약월 지수', '기준월 지수', '시점수정치', '시점수정 ㎡단가(원)', '기준시점 거래가격(원)', '가치형성요인', '요인 반영가격(원)', '거래유형', '비고'];
   const tr = listRows().flatMap(({c}) => c.trades.map(t => [cxOn(c) && tradeOk(t) ? 'O' : '', c.dist, c.umd, c.jibun, c.name || (c.info || {}).name || '', V.aprText((c.info || {}).apr) || (t.built ? t.built + '년' : ''), dot(t.date), t.floor, t.area, t.land,
     t.price, t.idxName || '', t.iCon, t.iBase, t.ratio != null ? Math.round(t.ratio * 1e5) / 1e5 + 1e-12 : null, R0(t.unit), R0(t.sp), t.factor ?? null, R0(facPrice(t)), t.direct ? '직거래' : '중개',
     [t.cancelled ? '해제' : '', t.newSale ? '신축 첫 거래' : '', t.idxNote].filter(Boolean).join(', ')]));

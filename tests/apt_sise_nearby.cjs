@@ -34,7 +34,7 @@ const RT={
   '11650|202605':[deal('202605',15,'700,000','156',4,'신반포2','잠원동','72',1978)],
 };
 const xml=items=>`<?xml version="1.0"?><response><header><resultCode>000</resultCode></header><body><items>${items.join('')}</items><totalCount>${items.length}</totalCount></body></response>`;
-const IDX={'530038|202605':98,'530040|202605':96};
+const IDX={'530038|202604':98,'530040|202604':96};
 const rone=ym=>({SttsApiTblData:[{head:[]},{row:[
   {CLS_ID:530038,DTA_VAL:IDX['530038|'+ym]||100,CLS_FULLNM:'서울>강남지역>동남권>강남구'},
   {CLS_ID:530040,DTA_VAL:IDX['530040|'+ym]||100,CLS_FULLNM:'서울>강남지역>동남권>서초구'},

@@ -254,7 +254,7 @@
       <summary>고급: 기준월 직접 지정</summary>
       <div class="row" style="margin-top:6px">
         <div style="width:160px"><input id="baseOverride" placeholder="예) 202608"></div>
-        <span class="hint">비우면 작성일 기준 공표된 최신월 (익월 15일 공표)</span>
+        <span class="hint">비우면 작성일의 전월 (아직 공표 전이면 공표된 최신월)</span>
       </div>
     </details>
   </div>
@@ -330,8 +330,8 @@
 <script src="arap_sgg_codes.js?v=20261111"></script>
 <script src="arap_rtms_cache.js?v=20261216a"></script><!-- 실거래 지난 달 자료 브라우저 저장(30일) -->
 <script src="arap_bldrgst.js?v=20261207a"></script><!-- 주소 검색: 건축물대장 조회와 같은 모듈(ArapBldrgst.search, V-World 지번/도로명 → 필지 후보) -->
-<script src="arap_apt_nearby.js?v=20261113b"></script><!-- 주변 단지: 거리, 시군구 고르기, 세대수 -->
-<script src="arap_apt_sise.js?v=20261207b"></script>
+<script src="arap_apt_nearby.js?v=20261223a"></script><!-- 주변 단지: 거리, 시군구 고르기, 세대수 -->
+<script src="arap_apt_sise.js?v=20261223a"></script>
 <script src="arap_tblcopy.js?v=20261207a"></script><!-- 거래표 줄 누르면 선택 → 아래 막대 「📋 복사」 = 제목 줄 붙여 스프레드시트 모양으로 --><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
 <script>
 (function(){
@@ -563,7 +563,7 @@ async function calc(aptPick, parcel, keepSort){
     const noTrades = !trades.length && mode === 'api' && !!(curParcel || addr.jibun);
     if (!trades.length && !noTrades) throw new Error('계산할 거래가 없어요.' + (warns.length ? ' ' + warns.slice(0, 3).join(' / ') : (mode === 'api' ? ' 주소(법정동, 지번, 단지명)를 확인하세요.' : '')));
 
-    const yms = [...new Set(trades.map(t => t.date.slice(0, 4) + t.date.slice(5, 7)))].filter(ym => ym <= baseYm);
+    const yms = [...new Set(trades.map(t => A.tradeIdxYm(t.date)))].filter(ym => ym <= baseYm);
     const back = Array.from({length: 18}, (_, i) => A.ymAdd(baseYm, -i)); // 지수 기준시점(=100) 찾기용
     const need = [...new Set([...yms, ...back])];
     const tbls = {}; (await pool(need, 6, ym => roneMonth(ym))).forEach((t, i) => tbls[need[i]] = t);
@@ -718,7 +718,9 @@ function histOpen(id){
   $('pick').classList.add('hidden');
   render(); paintHist();
   showSiteMap({addr: last.addr || {}, parcel: curParcel, trades: last.rows});
-  $('msg').innerHTML = `<div class="msg warn">저장된 결과예요 (${esc(new Date(h.t).toLocaleString('ko-KR'))} 조회). <button type="button" id="reRun">다시 조회 (오늘 기준)</button></div>`;
+  const oldRule = h.res.idxRule !== 'prev'; // 2026-12-23 전 기록
+  $('msg').innerHTML = `<div class="msg warn">저장된 결과예요 (${esc(new Date(h.t).toLocaleString('ko-KR'))} 조회). <button type="button" id="reRun">다시 조회 (오늘 기준)</button>${oldRule ? ' <button type="button" id="reRunSame">작성일 그대로 다시 조회</button><br>시점수정치가 예전 기준(계약월 지수)이에요. 다시 조회하면 전월 지수로 바뀌어요.' : ''}</div>`;
+  if (oldRule) $('reRunSame').onclick = () => calc(h.res.aptPick);
   $('reRun').onclick = () => { $('wdate').value = todayIso().replace(/-/g, '.'); paintBaseHint(); calc(h.res.aptPick); };
   if (window.innerWidth <= 1100) $('histPanel').classList.remove('open');
   window.scrollTo({top: 0, behavior: 'smooth'});
@@ -962,7 +964,7 @@ async function findNearby(){
     saveNGeo();
 
     info('지수 맞추는 중...');
-    const need = [...new Set(list.flatMap(c => c.trades.map(t => t.date.slice(0, 4) + t.date.slice(5, 7))))].filter(ym => ym <= C.baseYm && !C.tbls[ym]);
+    const need = [...new Set(list.flatMap(c => c.trades.map(t => A.tradeIdxYm(t.date))))].filter(ym => ym <= C.baseYm && !C.tbls[ym]);
     (await pool(need, 6, ym => roneMonth(ym).catch(() => null))).forEach((t, i) => { if (t) C.tbls[need[i]] = t; });
     if (ctx !== C) return; // 기다리는 사이 다시 계산함
     list.forEach(c => { c.res = calcCx(c, c.same); cxStat(c); });
@@ -1556,7 +1558,7 @@ async function exportXlsx(r, title, fname){ // r 없으면 본건 결과. 주변
   ws.getCell(sr + 5, 1).alignment = nowrap;
   const tr = sr + 7;
   const hasFac = r.rows.some(x => x.factor != null); // 가치형성요인을 넣은 줄이 있을 때만 두 칸 추가
-  const heads = ['번호', '계약일', '동', '층', '전용면적(㎡)', '거래가(원)', '계약월 지수', '기준월 지수', '시점수정치', '시점수정 거래가(원)', '시점수정 ㎡단가(원)', '기준시점 거래가격(원)', ...(hasFac ? ['가치형성요인', '요인 반영가격(원)'] : []), '면적대', '집계', '비고'];
+  const heads = ['번호', '계약일', '동', '층', '전용면적(㎡)', '거래가(원)', r.idxRule === 'prev' ? '거래시점 전월 지수' : '계약월 지수', '기준월 지수', '시점수정치', '시점수정 거래가(원)', '시점수정 ㎡단가(원)', '기준시점 거래가격(원)', ...(hasFac ? ['가치형성요인', '요인 반영가격(원)'] : []), '면적대', '집계', '비고'];
   const fmts = [null, null, null, '0', '0.000', '#,##0', '0.000', '0.000', '0.00000', '#,##0', '#,##0', '#,##0', ...(hasFac ? ['0.00###', '#,##0'] : []), null, null, null];
   const nc = heads.length;
   heads.forEach((h, j) => { const cell = ws.getCell(tr, j + 1); cell.value = h; cell.font = {bold: true}; cell.fill = head; cell.border = border; cell.alignment = {horizontal: 'center', vertical: 'middle', wrapText: false}; });
@@ -1573,7 +1575,7 @@ async function exportXlsx(r, title, fname){ // r 없으면 본건 결과. 주변
     });
   });
   const nr = tr + r.rows.length + 2;
-  ws.getCell(nr, 1).value = '시점수정치 = 기준월 지수 / 계약월 지수. 기준월은 작성일 현재 공표된 최신월(익월 15일 공표). 기준시점 거래가격 = 시점수정 ㎡단가 x 본건 전용면적.' + (hasFac ? ' 요인 반영가격 = 기준시점 거래가격 x 가치형성요인.' : '');
+  ws.getCell(nr, 1).value = (r.idxRule === 'prev' ? '시점수정치 = 기준월 지수 / 거래시점 전월 지수. 기준월은 작성일의 전월(공표 전이면 공표된 최신월). ' : '시점수정치 = 기준월 지수 / 계약월 지수. 기준월은 작성일 현재 공표된 최신월(익월 15일 공표). ') + '기준시점 거래가격 = 시점수정 ㎡단가 x 본건 전용면적.' + (hasFac ? ' 요인 반영가격 = 기준시점 거래가격 x 가치형성요인.' : '');
   ws.getCell(nr + 1, 1).value = '출처: 국토교통부 아파트 매매 실거래가, 한국부동산원 R-ONE 전국주택가격동향조사(월간).';
   [9, 14, 8, 6, 13, 16, 12, 12, 10, 19, 19, 17, ...(hasFac ? [13, 17] : []), 8, 6, 40].forEach((w, j) => ws.getColumn(j + 1).width = w);
   const buf = await wb.xlsx.writeBuffer();

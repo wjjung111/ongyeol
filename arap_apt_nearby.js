@@ -116,11 +116,12 @@
 
   /**
    * 시점수정(2026-12-15, 아파트 시점수정 m41z7ewj.html과 같은 규칙): 거래 t에 붙임
-   *  ratio = 기준월 지수 / 계약월 지수(chain = 단지 소재 구 → 시 → 시도, 앞에서 둘 다 있는 지역), 기준월 이후 계약은 1
+   *  ratio = 기준시점 전월 지수 / 거래시점 전월 지수(2026-12-23, chain = 단지 소재 구 → 시 → 시도, 앞에서 둘 다 있는 지역), 기준월 이후 계약은 1
    *  adj = 시점수정 거래가, unit = 시점수정 ㎡단가, sp = 기준시점 거래가격(unit x 본건 전용면적, 집계 값). 지수 없으면 셋 다 null
    */
   function timeAdjust(t, chain, baseYm, idx, subjectArea) {
-    const ym = t.date.slice(0, 4) + t.date.slice(5, 7);
+    const m = (+t.date.slice(0, 4)) * 12 + (+t.date.slice(5, 7)) - 2; // 거래시점의 전월
+    const ym = Math.floor(m / 12) + String(m % 12 + 1).padStart(2, '0');
     t.ratio = null; t.iCon = null; t.iBase = null; t.idxNote = '';
     if (ym > baseYm) { t.ratio = 1; t.idxNote = '기준월 이후 계약, 보정 없음'; }
     else {

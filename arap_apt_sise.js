@@ -1,8 +1,8 @@
 /* 아파트 실거래 시점수정 엔진 (m41z7ewj.html)
  * 화면과 분리한 순수 계산부. 브라우저에선 window.ArapAptSise, Node 테스트에선 module.exports.
- *  - 시점수정치 = 기준월 지수 / 계약월 지수 (한국부동산원 월간 아파트 매매가격지수 A_2024_00045, 소수점 원값)
- *  - 기준월 = 작성일 현재 공표된 최신월 (익월 15일 공표, 주말이나 공휴일이면 다음 영업일)
- *  - 지수 지역 = 구 → 시 → 시도 순으로 계약월, 기준월 둘 다 있는 첫 지역
+ *  - 시점수정치 = 기준시점 전월 지수 / 거래시점(계약일) 전월 지수 — 집합건물 앱과 같은 규칙(2026-12-23, 그 전엔 공표 최신월 지수 / 계약월 지수) (한국부동산원 월간 아파트 매매가격지수 A_2024_00045, 소수점 원값)
+ *  - 기준월 = 작성일의 전월. 오늘까지 아직 공표 전이면 공표된 최신월 (익월 15일 공표, 주말이나 공휴일이면 다음 영업일)
+ *  - 지수 지역 = 구 → 시 → 시도 순으로 거래시점 전월, 기준월 둘 다 있는 첫 지역
  *  - 기준시점 거래가격 = 시점수정 ㎡단가 × 본건 전용면적, 표기는 만원 반올림
  *  - 집계 = 본건 면적 ±3% 사례(없으면 ±15%, 없으면 전체), 해제, 조회 기간(기본 3년, 체크 시 5년) 초과, 이상치(같은 시기 ±6개월 중위 대비 -20% 이하) 제외
  * 원본: 로컬 파이썬판 C:\Users\wjjun\AptSise\aptsise.py 와 같은 규칙. 검증: tests/apt_sise.cjs
@@ -47,12 +47,16 @@
       d.setUTCDate(d.getUTCDate() + 1);
     }
   }
-  /** 작성일('YYYY-MM-DD')에 이미 공표된 최신월 */
-  function baseMonthByRule(writeIso) {
+  const isoToday = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  /** 기준월 = 작성일('YYYY-MM-DD')의 전월. 오늘(todayIso, 비우면 실제 오늘)까지 공표 전이면 공표된 최신월 */
+  function baseMonthByRule(writeIso, todayIso) {
+    const today = todayIso || isoToday();
     let c = ymAdd(ymOf(writeIso), -1);
-    while (publishDate(c) > writeIso) c = ymAdd(c, -1);
+    while (publishDate(c) > today) c = ymAdd(c, -1);
     return c;
   }
+  /** 거래에 적용할 지수월 = 거래시점(계약일)의 전월 */
+  const tradeIdxYm = iso => ymAdd(ymOf(iso), -1);
 
   /* ── 주소 해석 ── */
   const SIDO = {
@@ -467,12 +471,13 @@
     const rows = trades.map((t, i) => {
       const r = Object.assign({}, t, { no: i + 1, ym: ymOf(t.date), notes: [] });
       let used = null;
-      if (r.ym > baseYm) {
+      const iym = tradeIdxYm(t.date);
+      if (iym > baseYm) {
         Object.assign(r, { iCon: null, iBase: null, ratio: 1 });
         r.notes.push(`기준월(${fmtYm(baseYm)}) 이후 계약, 보정 없음`);
       } else {
         for (const c of chain) {
-          const a = idx(c.cls, r.ym), b = idx(c.cls, baseYm);
+          const a = idx(c.cls, iym), b = idx(c.cls, baseYm);
           if (a && b) { used = c; Object.assign(r, { iCon: a, iBase: b, ratio: b / a }); break; }
         }
         if (!used) { Object.assign(r, { iCon: null, iBase: null, ratio: null }); r.notes.push('지수 없음'); }
@@ -516,7 +521,7 @@
       r.include = pool.includes(r) && !r.outlier;
       if (subjectArea && usable.includes(r) && !pool.includes(r)) r.notes.push(`면적대 ${r.band}, 집계 제외`);
     }
-    return { rows, bandUsed, subjectArea, subjectFloor: sf, sameAreas: subjectArea ? same : [], writeDate: writeIso, baseYm, chain, lookback };
+    return { rows, bandUsed, subjectArea, subjectFloor: sf, sameAreas: subjectArea ? same : [], writeDate: writeIso, baseYm, chain, lookback, idxRule: 'prev' };
   }
 
   function summarize(rows) {
@@ -524,7 +529,7 @@
     return v.length ? { n: v.length, total: rows.length, min: v[0], mid: median(v), max: v[v.length - 1] } : { n: 0, total: rows.length, min: null, mid: null, max: null };
   }
 
-  const api = { umdMatch, ymAdd, ymDiff, fmtYm, fmtWon, fmtEok, publishDate, baseMonthByRule, sidoShort, resolveAddress, roneChain, parsePaste, filterRtms, calculate, summarize, floorFromHo, areaTypes, addrFromParcel, pnuFromRtms, matchDong, matchHo, aptHasDong, unitPnus, nearestAreaType, complexInfo, rtmsTrade, groupComplexes, areasNear, monthsBefore, LOOKBACK, LOOKBACK_LONG, LOOKBACK_MAX };
+  const api = { umdMatch, ymAdd, ymDiff, fmtYm, fmtWon, fmtEok, publishDate, baseMonthByRule, tradeIdxYm, sidoShort, resolveAddress, roneChain, parsePaste, filterRtms, calculate, summarize, floorFromHo, areaTypes, addrFromParcel, pnuFromRtms, matchDong, matchHo, aptHasDong, unitPnus, nearestAreaType, complexInfo, rtmsTrade, groupComplexes, areasNear, monthsBefore, LOOKBACK, LOOKBACK_LONG, LOOKBACK_MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   g.ArapAptSise = api;
 })(typeof window !== 'undefined' ? window : globalThis);

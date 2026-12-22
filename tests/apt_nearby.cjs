@@ -90,10 +90,10 @@ assert.equal(N.ipj(30e8, '', '16.96', ''), null);
 
 console.log('apt_nearby OK');
 
-// 시점수정(2026-12-15): 기준월 지수 / 계약월 지수, 구 지수 없으면 시 지수, 기준월 이후 계약은 1
+// 시점수정(2026-12-15): 기준월 지수 / 거래시점 전월 지수, 구 지수 없으면 시 지수, 기준월 이후 계약은 1
 {
   const chain = [{cls: 1, path: '서울>강남구'}, {cls: 2, path: '서울'}];
-  const T = {'1|202501': 100, '1|202610': 110, '2|202503': 50, '2|202610': 60};
+  const T = {'1|202412': 100, '1|202610': 110, '2|202502': 50, '2|202610': 60};
   const idx = (c, ym) => T[c + '|' + ym] || null;
   const t1 = N.timeAdjust({date: '2025-01-10', price: 20e8, area: 84}, chain, '202610', idx, 84.98);
   assert.ok(Math.abs(t1.ratio - 1.1) < 1e-12); assert.equal(Math.round(t1.adj), 22e8);
