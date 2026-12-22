@@ -1,5 +1,5 @@
 // 토건 개별요인 비교의견 글상자 3종(공시지가기준법 gop · 거래사례비교법 gaop · 그 밖의 요인 eop) — 높이 조절·크기 고정 검증
-// - 글상자(textarea.opta) + 🔓 단추, 끌어 높이 바꾸면 같은 종류 칸 모두 그 높이 + 새로고침해도 유지
+// - 글상자(textarea.opta) + 🔓 단추, 끌어 높이 바꾸면 그 칸만(2026-12-22) + 새로고침해도 유지
 // - 🔒 누르면 끌기 막힘(resize:none), 다시 누르면 풀림. Enter 줄바꿈 가능(2026-12-22)
 // PLAYWRIGHT_MODULE=/path/to/playwright node tests/toji_opta.cjs [캡처폴더]
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -37,7 +37,7 @@ const server=http.createServer((req,res)=>{const n=decodeURIComponent(req.url.sp
     const b=await ta.boundingBox();
     await page.mouse.move(b.x+b.width-3,b.y+b.height-3);await page.mouse.down();await page.mouse.move(b.x+b.width-3,b.y+b.height+60,{steps:5});await page.mouse.up();
     await page.waitForTimeout(100);
-    const h1=await page.evaluate(()=>optaGet().gop&&optaGet().gop.h);
+    const h1=await page.evaluate(()=>{const t=document.querySelector('#gsFacCard textarea.opta[data-ok="gop"]'),c=optaGet()[optaKey(t)];return c&&c.h;});
     assert.ok(h1>b.height+40,'높이 저장: '+b.height+'→'+h1);
     // 다시 그려도 그 높이
     await page.evaluate(()=>{renderLands();calcGongsi();});await page.waitForTimeout(100);
