@@ -1232,7 +1232,8 @@ function opinionXml(xml,data){
   descendants(doc,'t').forEach(function(t){
     var old=t.textContent;
     t.textContent=old.replace(tokenRE,function(full,k){if(!Object.prototype.hasOwnProperty.call(state.map,k)){missing.add(k);return full;}return text(state.map[k]);});
-    if(old!==t.textContent){var p=t.parentNode;while(p&&p.localName!=='p')p=p.parentNode;if(p)children(p,'linesegarray').forEach(function(n){n.remove();});}
+    if(old!==t.textContent){var p=t.parentNode;while(p&&p.localName!=='p')p=p.parentNode;if(p){children(p,'linesegarray').forEach(function(n){n.remove();});
+      if(/개별_의견\}\}/.test(old))p.setAttribute('ojust','1');}}   // 개별요인 의견 문단 표시 → justifyOpinions가 양쪽 정렬로(2026-12-22)
   });
   if(missing.size)throw new Error('연결되지 않은 의견서 항목: '+Array.from(missing).join(', '));
   // 채운 값의 줄바꿈(의견란 Enter, 2026-12-22) → 같은 문단 안 줄바꿈(lineBreak)
@@ -1293,6 +1294,25 @@ function keepHeadings(header,sections){
   props.setAttribute('itemCnt',String(kids(props,'paraPr').length));
   return {header:S.serializeToString(hd),sections:out};
 }
+// 개별요인 의견 문단(ojust 표시)을 양쪽 정렬로(2026-12-22 사용자 요청 — 양식은 가운데 정렬). 문단모양을 복제해 paraProperties 맨 끝에 붙인다.
+function justifyOpinions(header,sections){
+  var P=new DOMParser(),S=new XMLSerializer(),hd=header?P.parseFromString(header,'application/xml'):null;
+  var all=function(el,n){return Array.from(el.getElementsByTagName('*')).filter(function(e){return e.localName===n;});};
+  var kids=function(el,n){return Array.from(el.children).filter(function(e){return e.localName===n;});};
+  var props=hd&&all(hd,'paraProperties')[0],byId={},next=0,clone={},n=0;
+  if(props)kids(props,'paraPr').forEach(function(pp){var id=Number(pp.getAttribute('id'));byId[id]=pp;next=Math.max(next,id+1);});
+  var out=sections.map(function(x){if(x.indexOf('ojust=')<0)return x;var doc=P.parseFromString(x,'application/xml');
+    descendants(doc,'p').forEach(function(p){if(!p.hasAttribute('ojust'))return;p.removeAttribute('ojust');
+      var id=Number(p.getAttribute('paraPrIDRef')),pp=byId[id],al=pp&&all(pp,'align')[0];
+      if(!al||al.getAttribute('horizontal')==='JUSTIFY')return;
+      if(clone[id]==null){var c=pp.cloneNode(true);c.setAttribute('id',String(next));all(c,'align').forEach(function(a){a.setAttribute('horizontal','JUSTIFY');});
+        props.appendChild(c);clone[id]=next++;n++;}
+      p.setAttribute('paraPrIDRef',String(clone[id]));});
+    return S.serializeToString(doc);});
+  if(!n)return {header:header,sections:out};
+  props.setAttribute('itemCnt',String(kids(props,'paraPr').length));
+  return {header:S.serializeToString(hd),sections:out};
+}
 // 모든 표 칸 높이를 85%로(2026-12-22 사용자 요청 — 전반적으로 높아 보임). 머리 chapter 상자(높이 1000 미만)와 그림 칸은 그대로.
 var TBL_SHRINK=0.85;
 function shrinkTables(x){
@@ -1318,6 +1338,7 @@ async function buildOpinion(b64,data){
   // 표 테두리 통일(겉 0.4mm·본문 #A6A6A6·본문 줄 사이 0.12mm — 사용자 서식 2026-11-23, arap_tbl_border.js)
   if(head&&window.ArapTblBorder){var tb=ArapTblBorder.apply(dec.decode(head.data),xmls);head.data=enc.encode(tb.header);xmls=tb.sections;}
   if(head){var kh=keepHeadings(dec.decode(head.data),xmls);head.data=enc.encode(kh.header);xmls=kh.sections;}
+  var jo=justifyOpinions(head?dec.decode(head.data):null,xmls);if(head)head.data=enc.encode(jo.header);xmls=jo.sections;
   xmls=xmls.map(shrinkTables);
   secs.forEach(function(e,i){e.data=enc.encode(xmls[i]);});
   // 미리보기에는 원본 템플릿의 토큰이나 예전 샘플이 남지 않게 한다.
