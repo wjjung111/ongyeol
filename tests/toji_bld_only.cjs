@@ -117,7 +117,7 @@ async function check(page,bytesArr){return page.evaluate(async bytes=>{
       assert(r.top.some(t=>t.startsWith('Ⅲ. 건물가액 산출근거'))&&r.top.some(t=>t.startsWith('Ⅳ. 감정평가액의 결정')),'절 번호 Ⅲ·Ⅳ');
       assert(r.top.some(t=>t.startsWith('② 대상물건과'))&&r.top.some(t=>t.startsWith('③ 대상물건이')),'방법 목록 번호');
       assert(r.top.some(t=>t.startsWith('나.')&&t.includes('본건 건물은')&&t.includes('원가법을 적용')),'나. 원가법');
-      assert(r.top.some(t=>t.startsWith('다.')&&t.includes('합리성을 검토하여야 하나, 본건 건물은')),'다. 합리성 검토 생략');
+      assert(r.top.some(t=>t.startsWith('다.')&&t.includes('합리성을 검토하여야 하나, 본건은 토지를 제외한 건물만의 감정평가로서')),'다. 합리성 검토 생략');
       assert(r.text.includes('본건 건물에 대하여 공부(등기사항전부증명서와 일반건축물대장 등)와 현황 건물의 면적·구조'),'그 밖의 사항 물적 동일성(건물)');
       assert(r.text.includes('건물의 특성을 종합적으로 고려하여 원가법에 의한 시산가액을 감정평가액으로 결정'),'결정의견');
       assert(r.text.includes('해당사항 없음'),'감정평가조건 그대로');
@@ -127,6 +127,12 @@ async function check(page,bytesArr){return page.evaluate(async bytes=>{
       const loc=bt[1][1].split('|');
       if(road)assert.deepEqual(loc,['서울특별시 강남구 검증동','12-3','[도로명주소]',road],'소재지 칸 + 도로명');
       else assert.deepEqual(loc,['서울특별시 강남구 검증동','12-3'],'도로명 없으면 두 줄');
+      // 번호·조항(2026-12-23) — 1·2 다음 3·4, 제15조 제목, 기준시점 근거별 제9조 제2항
+      const nums=r.top.map(t=>t.trim()).filter(t=>/^\d\. (산출개요|재조달원가의 산정|감가수정|건물가액 산출)$/.test(t));
+      assert.deepEqual(nums,['1. 산출개요','2. 재조달원가의 산정','3. 감가수정','4. 건물가액 산출'],'Ⅲ 번호');
+      assert(r.text.includes('제15조(건물의 감정평가)')&&!r.text.includes('제15조(건물의 평가)'),'제15조 제목');
+      assert(r.text.includes('제9조 제2항 단서 규정에 의거'),'기준시점근거 의뢰일 → 단서 그대로');
+      assert(!r.text.includes('연면적에서 제외된'),'연면적제외 층 없으면 주석 없음');
       // Ⅳ 결정표 — 건물 + 합계
       const iv=r.tables.find(t=>t[0][0]==='구분'&&t[0].join('').replace(/\|/g,'').includes('감정평가액(원)'));
       assert.equal(iv.length,3,'머리+건물+합계');assert.equal(iv[1][0],'건물');assert.equal(iv[1][3],fmt(v.bld));
@@ -136,6 +142,22 @@ async function check(page,bytesArr){return page.evaluate(async bytes=>{
       const body=calc.slice(1).filter(x=>!/합계/.test(x.join('')));assert.equal(body.length,floors,'층별 행 '+JSON.stringify(calc));
       assert(calc[calc.length-1].includes(fmt(v.bld)),'건물가액 산출 표 합계');
     }
+    // 두 필지에 걸친 건물 + 연면적제외 옥탑 + 현장조사완료일 기준(2026-12-23, 봉천동)
+    await fill('',2);
+    const two=await page.evaluate(async()=>{
+      LANDS.push(Object.assign({},LANDS[0],{지번:'12-4'}));document.getElementById('bt_flrs').value='2/0';document.getElementById('ov_gijunBasis').value='현장조사완료일인';
+      addBldRow({'구분':'주','층별':'옥탑1층','구조':'철근콘크리트구조','용도':'물탱크실(연면적제외)','연면적':'40.95'});BLD_STATE[2]={reCost:'800000',life:'50'};renderBldCalc();calcFinal();
+      window.__jb=ArapTojiOpinion.buildings(BLD_RESULT.rows.map(r=>Object.assign({},r,{data:Object.assign({},r.data,{지번:'12-3'})})))[0]['건물_지번'];
+      window.__jb2=ArapTojiOpinion.buildings(BLD_RESULT.rows.map(r=>Object.assign({},r,{data:Object.assign({},r.data,{지번:'12-4'})})))[0]['건물_지번'];
+      return Array.from(await ArapTojiOpinion.build(await fetchTplB64(opinionTplPath()),ArapTojiOpinion.data()));});
+    assert.deepEqual(await page.evaluate(()=>[__jb,__jb2]),['12-3, 12-4','12-4'],'층 줄이 대표 지번이면 모두, 다른 지번을 적었으면 그 지번만');
+    const tw=await check(page,two);assert.deepEqual(tw.left,[]);assert.deepEqual(tw.bad,[],'두 필지 표 구조');
+    const twt=tw.tables.find(t=>t[0].join('').replace(/\|/g,'').includes('구조 및 층수'));
+    assert.deepEqual(twt[1][1].split('|'),['서울특별시 강남구 검증동','12-3, 12-4'],'걸친 필지 모두');
+    assert(twt[1].join('|').includes('지상 2층')&&!twt[1].join('|').includes('2/0'),'층수 2/0 → 지상 2층');
+    assert(tw.text.includes('제9조 제2항에 의거')&&!tw.text.includes('제2항 단서'),'가격조사 완료일 → 단서 없음');
+    assert(tw.text.includes('※ 상기 면적은 공부상 연면적 210㎡에 연면적에서 제외된 옥탑1층 40.95㎡를 포함한 면적임.')||tw.text.includes('연면적 210.00㎡에 연면적에서 제외된 옥탑1층 40.95㎡'),'연면적제외 주석');
+    await page.evaluate(()=>{LANDS.pop();document.getElementById('ov_gijunBasis').value='';});
     // ③-1 괄호감정표 — 첫 줄 = 건물 값, 둘째 줄 비움, 목록표시근거에서 토지대장 뺌
     const v2=await fill('서울특별시 강남구 검증로 45',2);
     const gbytes=await page.evaluate(async()=>Array.from(await ArapCheonggu.buildTokenHwpx(await gwalTplB64(),gwalMap(),{})));

@@ -202,6 +202,22 @@ function bldExtText(rows){
   var dates=[];ex.forEach(function(r){var s=docDot(text(r.data['사용승인일']));if(s&&dates.indexOf(s)<0)dates.push(s);});
   return '본건 건물 중 '+items.join(', ')+'는 증축'+(dates.length?'('+dates.join(', ')+')':'')+' 되었으며 증축 내용연수 보정등을 고려하여 감정평가 하였음.';
 }
+// 건물만 평가 — 용도에 「연면적제외」라고 적힌 층(옥탑 계단실, 물탱크실 등)이 공부면적 합계에 들어 있으면 개요 표 아래에 밝힌다(2026-12-23)
+function bldExclText(rows){
+  rows=(rows||[]).filter(function(r){return !r.out;});
+  if(rows.some(function(r){return r.split||r.splitBase;}))return '';
+  var g=function(r){return r.gongbu!=null?r.gongbu:r.size;},sum=function(a){return a.reduce(function(s,r){return s+g(r);},0);};
+  var ex=rows.filter(function(r){return /연면적\s*제외/.test(text(r.data['용도']));});
+  if(!ex.length||ex.length===rows.length)return '';
+  return ' ※ 상기 면적은 공부상 연면적 '+area(sum(rows)-sum(ex))+'㎡에 연면적에서 제외된 '+ex.map(function(r){return text(r.data['층별'])+' '+area(g(r))+'㎡';}).join(', ')+'를 포함한 면적임.';
+}
+function insertAreaNote(doc,note){
+  if(!note)return;
+  var at=children(doc.documentElement,'p').find(function(p){return p.textContent.trim().indexOf('※ 평가대상 건물의 구조')===0;});if(!at)return;
+  var p=at.cloneNode(true),ts=descendants(p,'t');if(!ts.length)return;
+  ts.forEach(function(t,i){t.textContent=i?'':note;});p.setAttribute('pageBreak','0');p.setAttribute('columnBreak','0');
+  clearLines(p);at.parentNode.insertBefore(p,at.nextSibling);
+}
 function insertExtNote(doc,note){
   if(!note)return;
   var ps=children(doc.documentElement,'p').filter(function(p){return !descendants(p,'tbl').length;});
@@ -323,8 +339,15 @@ function buildingMaps(rows){
     // 필지별 건물(2026-12-09): 층 줄 지번 칸의 필지 소재지, 동별 대장 주용도·도로명 — 없으면 첫 필지·위 칸(예전대로)
     var first=(g.rows[0]&&g.rows[0].data)||{},jb0=text(first['지번']).trim();
     var land=(jb0&&LANDS.find(function(l){return text(l['지번']).trim()===jb0;}))||LANDS[0]||{};
-    return {'건물_번호':g.key,'건물_소재지':text(first['소재지'])||text(land['소재지']),'건물_지번':text(first['지번'])||text(land['지번']),
-      '건물_구조':unique('구조')||val('bt_strct'),'건물_층수':groups.length===1?val('bt_flrs'):unique('층별'),
+    // 건물만 평가(2026-12-23) — 한 동이고 층 줄 지번이 비었거나 대표 지번뿐이면 건물이 걸친 필지를 모두 적고(883-12, 883-13, 넷부터 「외 n필지」), 대장 층수 「4/0」은 「지상 4층」으로
+    var jbAll=jb0,flr=text(val('bt_flrs')).trim();
+    if(bldOnly()){
+      if(groups.length===1&&LANDS.length&&g.rows.every(function(r){var j=text(r.data['지번']).trim();return !j||j===text(LANDS[0]['지번']).trim();})){var js=[];LANDS.forEach(function(l){var j=text(l['지번']).trim();if(j&&text(l['소재지'])===text(land['소재지'])&&js.indexOf(j)<0)js.push(j);});
+        jbAll=js.length>3?js[0]+' 외 '+(js.length-1)+'필지':js.join(', ');}
+      if(/^\d+\s*\/\s*\d+$/.test(flr)&&typeof floorsText==='function')flr=floorsText(false,flr)||flr;
+    }
+    return {'건물_번호':g.key,'건물_소재지':text(first['소재지'])||text(land['소재지']),'건물_지번':jbAll||text(land['지번']),
+      '건물_구조':unique('구조')||val('bt_strct'),'건물_층수':groups.length===1?flr:unique('층별'),
       // 대상물건 개요의 건물 용도는 건축물대장 주용도 한 줄만(층별 용도를 다 붙이면 표가 너무 길어짐 — 상세는 요항표·명세표에)
       '건물_용도':(perJb&&text(first['주용도']).trim())||val('bt_purps')||unique('용도'),
       // 물건 표는 공부(연)면적과 사정면적을 나란히 적는다
@@ -359,7 +382,7 @@ function bldOnlyData(br){
   };
   return {global:m,detail:m,parcels:[],subject:[],landGroup:false,landOnly:false,bldOnly:true,bldRoad:bldRoad(),standards:[],
     buildings:buildingMaps(br.rows||[]),appraisals:[],floors:(br.rows||[]).filter(function(r){return !r.out;}).map(floorMap),newCosts:newCostMaps(),trades:[],
-    tradeNote:'',observed:!!br.observed,bldNote:bldNoteText(),extNote:bldExtText(br.rows),
+    tradeNote:'',observed:!!br.observed,bldNote:bldNoteText(),extNote:bldExtText(br.rows),areaNote:bldExclText(br.rows),
     etcItems:Array.isArray(window.ETC_ITEMS)?window.ETC_ITEMS.map(function(s){return {text:text(s).trim(),user:typeof etcIsUser==='function'&&etcIsUser(s)};}).filter(function(x){return x.text;}):null};
 }
 function newCostMaps(){
@@ -1056,6 +1079,7 @@ function opinionXml(xml,data){
   // 산출개요의 관찰감가 문장 — 체크 안 했으면 문단째 뺀다
   if(!data.observed)children(doc.documentElement,'p').forEach(function(p){
     if(!descendants(p,'tbl').length&&p.textContent.indexOf('관찰감가법을 병용')>=0)p.remove();});
+  insertAreaNote(doc,data.areaNote);
   insertExtNote(doc,data.extNote);   // 증축 문구 — 관찰감가 문장(없으면 감가수정 문장) 뒤
   // 토큰으로 표를 식별한다. 표 번호나 XML 문자열 위치에 의존하지 않는다.
   tables.forEach(function(tbl){
@@ -1212,6 +1236,8 @@ function opinionXml(xml,data){
         return emphasize(p,label,'bu');});}}
   // 원본의 고정 샘플 문구 중 이미 앱에서 입력받는 항목을 연결한다. 법령·방법론 본문은 유지.
   // 기준시점근거 — 집합건물 감정평가서와 같은 문구(현장조사완료일인 → 대상물건의 가격조사를 완료한 날짜인, 미선택이면 의뢰일인)
+  // 감칙 제9조 제2항 — 가격조사 완료일이 기준시점이면 본문, 미리 정한 날이면 단서. 건물만 양식부터(2026-12-23)
+  if(data.bldOnly&&val('ov_gijunBasis')==='현장조사완료일인')replacePlain(doc,'제9조 제2항 단서 규정에 의거','제9조 제2항에 의거');
   replacePlain(doc,'귀 제시일인',(function(b){return b==='현장조사완료일인'?'대상물건의 가격조사를 완료한 날짜인':(b||'의뢰일인');})(val('ov_gijunBasis')));
   replacePlain(doc,'일반거래(시가참고)',tojiPurpose());
   if(window.arapPurposeLaw&&window.arapPurposeLaw.otherUse)replacePlain(doc,' 목적의 감정평가로서, 담보나 소송 등 다른 목적',' 목적의 감정평가로서, '+window.arapPurposeLaw.otherUse(tojiPurpose())+' 다른 목적');   // 담보 목적인데 「담보나 소송 등」(2026-11-16)
