@@ -692,6 +692,7 @@ function scope(el,map,state){
   descendants(el,'t').forEach(function(t){
     t.textContent=t.textContent.replace(tokenRE,function(full,k){
       if(!Object.prototype.hasOwnProperty.call(map,k))return full;
+      if(/개별_의견$/.test(k)){var q=t.parentNode;while(q&&q.localName!=='p')q=q.parentNode;if(q)q.setAttribute('ojust','1');}   // 의견 문단 → 양쪽 정렬(justifyOpinions)
       var key='__op'+(state.seq++);state.map[key]=text(map[k]);return '{{'+key+'}}';
     });
   });
