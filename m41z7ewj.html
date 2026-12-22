@@ -112,6 +112,13 @@
   .nf .f{display:inline-flex;align-items:center;gap:6px}
   .nf input{width:64px;padding:5px 8px}
   .nf button.primary{padding:7px 18px}
+  #sitePanel{margin:12px 0 16px}
+  #sitePanel .row{gap:6px}
+  #sitePanel strong{margin-right:auto;font-size:14px;overflow-wrap:anywhere}
+  #sitePanel button,#sitePanel a{font-size:13px;padding:6px 9px}
+  #sitePanel a{color:#1d4ed8}
+  #siteMap{height:clamp(300px,43vh,480px);border-radius:var(--a-radius);overflow:hidden;position:relative;background:var(--bg);margin-top:8px}
+  #siteStatus:not(:empty){padding:12px 0}
   #nMap{position:relative;height:520px;border:1px solid var(--line-strong);border-radius:var(--a-radius);overflow:hidden;background:var(--bg)}
   .nlegend{font-size:12px;color:var(--ink-2);margin:6px 2px 12px}
   .nlegend .bar{display:inline-block;width:110px;height:9px;border-radius:5px;background:linear-gradient(90deg,#bfdbfe,#3b82f6,#1e3a8a);vertical-align:middle;margin:0 6px}
@@ -262,6 +269,19 @@
     </div>
     <div class="cinfo" id="cinfo"></div>
     <div class="sub" id="subline"></div>
+    <section id="sitePanel" aria-label="본건 단지 지도">
+      <div class="row">
+        <strong id="siteTitle"></strong>
+        <button type="button" id="siteHome" disabled>본건 중심</button>
+        <a id="siteLink" target="_blank" rel="noopener noreferrer">카카오맵 크게 보기 ↗</a>
+        <button type="button" id="siteFold" aria-expanded="true" aria-controls="siteBody">지도 접기</button>
+      </div>
+      <div id="siteBody">
+        <div id="siteStatus" role="status" class="hint"></div>
+        <button type="button" id="siteRetry" hidden>다시 시도</button>
+        <div id="siteMap" class="hidden" aria-label="본건 지번 위치"></div>
+      </div>
+    </section>
     <div class="row" style="margin:10px 0 12px">
       <button id="foldTbl" type="button" title="본건 단지 거래표 접기/펴기">▾ 거래표 접기</button>
       <button id="copy" type="button">결론 복사</button>
@@ -544,7 +564,7 @@ async function calc(aptPick, parcel, keepSort){
     setNearCtx({addr, writeIso, baseYm, baseList: baseTbl.list, tbls, idx, lookback, subjectArea: area, parcel: curParcel, trades: mode === 'api' ? trades : []});
     if (warns.length) showMsg(warns.join(' / ') + (unitNote ? ' / ' + unitNote.text : ''), 'warn');
     else if (unitNote) showMsg(unitNote.text, unitNote.kind);
-    render();
+    render(); showSiteMap(ctx);
     try { const sm = A.summarize(res.rows); window.arapVisitLog && window.arapVisitLog('계산', `${$('address').value.trim()} ${[$('dong').value.trim() && $('dong').value.trim() + '동', $('ho').value.trim() && $('ho').value.trim() + '호'].filter(Boolean).join(' ')} ${area ? area + '㎡' : '면적 미정'} · 사례 ${sm.n}건 · 중간 ${A.fmtWon(sm.mid) || '-'}`); } catch (e) { console.error('visit log', e); }
     // 본건 거래가 없으면 주변 단지를 바로 찾기 시작(누를 버튼이 그것뿐). 본건 준공연도(대장 사용승인)를 받은 뒤에
     if (noTrades && area) Promise.resolve(cxLoad).catch(() => {}).then(() => { if (last === res && ctx && !NEAR && !nearBusy) findNearby(); });
@@ -650,6 +670,7 @@ function histOpen(id){
   curParcel = h.res.parcel || null;
   $('pick').classList.add('hidden');
   render(); paintHist();
+  showSiteMap({addr: last.addr || {}, parcel: curParcel, trades: last.rows});
   $('msg').innerHTML = `<div class="msg warn">저장된 결과예요 (${esc(new Date(h.t).toLocaleString('ko-KR'))} 조회). <button type="button" id="reRun">다시 조회 (오늘 기준)</button></div>`;
   $('reRun').onclick = () => { $('wdate').value = todayIso().replace(/-/g, '.'); paintBaseHint(); calc(h.res.aptPick); };
   if (window.innerWidth <= 1100) $('histPanel').classList.remove('open');
@@ -796,24 +817,29 @@ function nearAfterMain(){
 const subjMid = () => { const s = last ? A.summarize(last.rows) : null; return s && s.mid != null ? s.mid : null; };
 
 /* 본건 위치: 주소로 찾은 필지 → 없으면 본건 단지 거래의 지번 */
-async function subjectLoc(){
-  const p = ctx.parcel;
+const locations = new WeakMap();
+function subjectLoc(c){
+  if (!locations.has(c)) locations.set(c, locateSubject(c).catch(e => { locations.delete(c); throw e; }));
+  return locations.get(c);
+}
+async function locateSubject(c){
+  const p = c.parcel;
   if (p){
     const r = await vwSearch(String(p.addr || '').replace(/^.*→\s*/, ''), 'parcel');
-    const hit = r.find(x => x.pnu === p.id) || r[0];
-    if (hit) return {x: hit.x, y: hit.y, pnu: p.id, code: p.id.slice(0, 5)};
+    const hit = r.find(x => x.pnu === p.id) || (!p.id && r[0]);
+    if (hit) return {x: hit.x, y: hit.y, pnu: hit.pnu, code: hit.pnu.slice(0, 5) || c.addr.code};
   }
   const cnt = new Map();
-  ctx.trades.forEach(t => { if (t.jibun) { const k = t.umd + '|' + t.jibun; cnt.set(k, (cnt.get(k) || 0) + 1); } });
+  c.trades.forEach(t => { if (t.jibun) { const k = t.umd + '|' + t.jibun; cnt.set(k, (cnt.get(k) || 0) + 1); } });
   const top = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0];
   if (top){
     const [umd, jibun] = top[0].split('|');
-    const g = await complexGeo({code: ctx.addr.code, umd, jibun});
-    if (g) return {x: g.x, y: g.y, pnu: g.pnu, code: ctx.addr.code};
+    const g = await complexGeo({code: c.addr.code, umd, jibun});
+    if (g) return {x: g.x, y: g.y, pnu: g.pnu, code: c.addr.code};
   }
-  if (ctx.addr.umd && ctx.addr.jibun){ // 본건 거래가 없을 때: 주소의 지번으로
-    const g = await complexGeo({code: ctx.addr.code, umd: ctx.addr.umd, jibun: ctx.addr.jibun});
-    if (g) return {x: g.x, y: g.y, pnu: g.pnu, code: ctx.addr.code};
+  if (c.addr.umd && c.addr.jibun){ // 본건 거래가 없을 때: 주소의 지번으로
+    const g = await complexGeo({code: c.addr.code, umd: c.addr.umd, jibun: c.addr.jibun});
+    if (g) return {x: g.x, y: g.y, pnu: g.pnu, code: c.addr.code};
   }
   throw new Error('본건 위치를 못 찾았어요. 단지 주소에 지번(예: 압구정동 369-1)을 넣고 다시 계산하세요.');
 }
@@ -840,7 +866,8 @@ async function findNearby(){
   try {
     const radius = (+$('nRadius').value || 1) * 1000, tol = (+$('nTol').value || 10) / 100, ageSel = $('nAge').value, built = subjBuilt();
     info('본건 위치 찾는 중...');
-    const subj = await subjectLoc();
+    const subj = await subjectLoc(C);
+    if (ctx !== C) return;
     info('반경에 걸치는 시군구, 법정동 찾는 중...');
     const revs = (await pool(nearPoints(subj.x, subj.y, radius), 6, p => reverseAt(p.x, p.y))).filter(Boolean);
     const own = subj.code || C.addr.code;
@@ -966,6 +993,72 @@ function loadKakao(){
     document.head.appendChild(s);
   }).catch(e => { kakaoP = null; throw e; });
   return kakaoP;
+}
+// 본건 단지 배치도는 주변 검색 범위와 독립적으로 유지한다.
+let siteMap, siteMarker, siteCenter, siteRequest = 0;
+const siteBox = $('siteMap');
+function resizeSite(){
+  if (!siteMap || !siteBox.offsetWidth) return;
+  const center = siteMap.getCenter();
+  siteMap.relayout();
+  siteMap.setCenter(center);
+}
+if (window.ResizeObserver) new ResizeObserver(resizeSite).observe(siteBox);
+else window.addEventListener('resize', resizeSite);
+function foldSite(fold){
+  $('siteBody').hidden = fold;
+  $('siteFold').textContent = fold ? '지도 펼치기' : '지도 접기';
+  $('siteFold').setAttribute('aria-expanded', String(!fold));
+  if (!fold) resizeSite();
+}
+$('siteFold').onclick = () => foldSite(!$('siteBody').hidden);
+$('siteHome').onclick = () => {
+  foldSite(false);
+  siteMap.setLevel(2);
+  siteMap.setCenter(siteCenter);
+};
+async function showSiteMap(c){
+  const request = ++siteRequest;
+  const a = c.addr, name = ownNm();
+  const address = String(c.parcel && c.parcel.addr || '').replace(/^.*→\s*/, '') || [a.sido,a.sgg,a.umd,a.jibun || a.keyword || name].filter(Boolean).join(' ');
+  $('siteTitle').textContent = '본건 단지 · ' + (name || address);
+  const link = $('siteLink');
+  link.href = 'https://map.kakao.com/link/search/' + encodeURIComponent(address);
+  siteBox.classList.add('hidden');
+  foldSite(false);
+  $('siteHome').disabled = true;
+  $('siteRetry').hidden = true;
+  $('siteRetry').onclick = () => showSiteMap(c);
+  $('siteStatus').textContent = '본건 위치 확인 중…';
+  try {
+    const pos = await subjectLoc(c);
+    if (request !== siteRequest) return;
+    link.href = 'https://map.kakao.com/link/map/' + encodeURIComponent(name || address || '본건') + ',' + pos.y + ',' + pos.x;
+    $('siteStatus').textContent = '지도 불러오는 중…';
+    await loadKakao();
+    if (request !== siteRequest) return;
+    const K = kakao.maps;
+    siteCenter = new K.LatLng(pos.y, pos.x);
+    siteBox.classList.remove('hidden');
+    if (!siteMap){
+      siteMap = new K.Map(siteBox, {center: siteCenter, level: 2, scrollwheel: false});
+      siteMap.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
+      siteMap.addControl(new K.MapTypeControl(), K.ControlPosition.TOPRIGHT);
+      siteMarker = new K.Marker({map:siteMap, position:siteCenter, title:'본건 지번 위치'});
+    } else {
+      siteMap.relayout();
+      siteMap.setLevel(2);
+      siteMap.setCenter(siteCenter);
+      siteMarker.setPosition(siteCenter);
+    }
+    $('siteHome').disabled = false;
+    $('siteStatus').textContent = '';
+  } catch (e){
+    if (request !== siteRequest) return;
+    siteBox.classList.add('hidden');
+    $('siteStatus').textContent = '지도를 표시하지 못했어요. 지번을 확인하거나 카카오맵에서 열어 보세요.';
+    $('siteRetry').hidden = false;
+  }
 }
 const mapLevel = r => r <= 500 ? 5 : r <= 1000 ? 6 : r <= 2000 ? 7 : 8;
 function pinEl(cls, color, title, line, onClick){
