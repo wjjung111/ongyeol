@@ -1293,6 +1293,19 @@ function keepHeadings(header,sections){
   props.setAttribute('itemCnt',String(kids(props,'paraPr').length));
   return {header:S.serializeToString(hd),sections:out};
 }
+// 모든 표 칸 높이를 85%로(2026-12-22 사용자 요청 — 전반적으로 높아 보임). 머리 chapter 상자(높이 1000 미만)와 그림 칸은 그대로.
+var TBL_SHRINK=0.85;
+function shrinkTables(x){
+  var doc=new DOMParser().parseFromString(x,'application/xml'),hit=false;
+  descendants(doc,'tbl').forEach(function(tbl){
+    if(descendants(tbl,'pic').length)return;
+    var cs=descendants(tbl,'cellSz');
+    if(!cs.some(function(c){return Number(c.getAttribute('height'))>=1000;}))return;
+    cs.forEach(function(c){c.setAttribute('height',String(Math.round(Number(c.getAttribute('height'))*TBL_SHRINK)));});
+    var sz=children(tbl,'sz')[0];if(sz)sz.setAttribute('height',String(Math.round(Number(sz.getAttribute('height'))*TBL_SHRINK)));
+    hit=true;});
+  return hit?new XMLSerializer().serializeToString(doc):x;
+}
 async function buildOpinion(b64,data){
   var A=window.ArapCheonggu,bin=atob(b64),bytes=Uint8Array.from(bin,function(c){return c.charCodeAt(0);});
   var entries=await A.parseZip(bytes.buffer),dec=new TextDecoder(),enc=new TextEncoder();
@@ -1305,6 +1318,7 @@ async function buildOpinion(b64,data){
   // 표 테두리 통일(겉 0.4mm·본문 #A6A6A6·본문 줄 사이 0.12mm — 사용자 서식 2026-11-23, arap_tbl_border.js)
   if(head&&window.ArapTblBorder){var tb=ArapTblBorder.apply(dec.decode(head.data),xmls);head.data=enc.encode(tb.header);xmls=tb.sections;}
   if(head){var kh=keepHeadings(dec.decode(head.data),xmls);head.data=enc.encode(kh.header);xmls=kh.sections;}
+  xmls=xmls.map(shrinkTables);
   secs.forEach(function(e,i){e.data=enc.encode(xmls[i]);});
   // 미리보기에는 원본 템플릿의 토큰이나 예전 샘플이 남지 않게 한다.
   entries=entries.filter(function(e){return e.name!=='Preview/PrvImage.png';});
