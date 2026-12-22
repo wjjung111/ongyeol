@@ -112,6 +112,8 @@
   .nf .f{display:inline-flex;align-items:center;gap:6px}
   .nf input{width:64px;padding:5px 8px}
   .nf button.primary{padding:7px 18px}
+  #addressPair:not(:empty){display:flex;flex-wrap:wrap;gap:6px 22px;margin:10px 0;font-size:13px;line-height:1.6}
+  #addressPair b{display:inline-block;margin-right:7px;padding:0 6px;background:#eef3ff;color:#214e9b;border-radius:4px;font-size:12px}
   #sitePanel{margin:12px 0 16px}
   #sitePanel .row{gap:6px}
   #sitePanel strong{margin-right:auto;font-size:14px;overflow-wrap:anywhere}
@@ -226,6 +228,7 @@
       <div><button class="primary" id="go" type="button">계산</button></div>
     </div>
 
+    <div id="addressPair" aria-live="polite"></div>
     <div class="tabs t-seg">
       <button class="tab on" data-mode="api" type="button">실거래 자동</button>
       <button class="tab" data-mode="paste" type="button">거래 붙여넣기</button>
@@ -457,7 +460,49 @@ async function findUnitArea(pnus, dong, ho, first){
 }
 const unitLabel = (d, h) => [d && String(d).replace(/동$/, '') + '동', h && String(h).replace(/호$/, '') + '호'].filter(Boolean).join(' ');
 
+// 도로명 검색 후보는 "도로명 → 지번" 형식. 지번 검색은 같은 필지의 대장 조회를 공유한다.
+let addressRequest = 0;
+function clearAddressPair(){
+  addressRequest++;
+  $('addressPair').replaceChildren();
+}
+async function showAddressPair(parcel, a){
+  const request = ++addressRequest;
+  const parts = String(parcel?.addr || '').split(/\s*→\s*/);
+  const lot = parts.pop().trim() || (a?.jibun && [a.sido,a.sgg,a.umd,a.jibun].filter(Boolean).join(' '));
+  const box = $('addressPair');
+  if (!lot){ box.replaceChildren(); return; }
+  const paint = road => {
+    if (request !== addressRequest) return;
+    box.innerHTML = '<span><b>지번</b>' + esc(lot) + '</span><span><b>도로명</b>' + esc(road) + '</span>';
+  };
+  if (parts[0]) return paint(parts[0]);
+  if (parcel?.road && parcel.roadDong === $('dong').value.trim()) return paint(parcel.road);
+  paint('확인 중…');
+  const dong = $('dong').value.trim();
+  let road = '';
+  try {
+    const pnu = parcel?.id || a?.pnu || (await vwSearch(lot, 'parcel')).find(x => x.addr === lot)?.pnu;
+    if (pnu && window.ArapBldrgst){
+      const st = await bldLoad(pnu);
+      const titles = (st?.titles || []).filter(t => t.newPlatPlc && !/부속/.test(t.mainAtchGbCdNm || ''));
+      const match = dong && A.matchDong(titles.map(t => t.dongNm), dong);
+      const roads = [...new Set(titles.map(t => t.newPlatPlc.trim()).filter(Boolean))];
+      road = (match && titles.find(t => t.dongNm === match)?.newPlatPlc) ||
+        st?.recap?.newPlatPlc || roads.join(' / ');
+    }
+  } catch (e) { /* 대장 장애 시에도 주소 검색 결과를 확인 */ }
+  if (request !== addressRequest) return;
+  if (!road && parcel?.id){
+    const hit = (await vwSearch(lot, 'parcel')).find(x => x.pnu === parcel.id);
+    road = hit?.road;
+  }
+  if (request !== addressRequest) return;
+  if (road && parcel){ parcel.road = road; parcel.roadDong = dong; }
+  paint(road || '확인되지 않음');
+}
 async function calc(aptPick, parcel, keepSort){
+  clearAddressPair();
   showMsg(''); $('pick').classList.add('hidden'); $('areaPick').classList.add('hidden');
   let area = parseFloat(String($('area').value).replace(/,/g, '')) || null; // 비우면 동, 호로 건축물대장 조회 → 없으면 단지 면적 종류에서 고르기
   let subjectFloor = parseInt($('floor').value, 10) || A.floorFromHo($('ho').value);
@@ -479,7 +524,8 @@ async function calc(aptPick, parcel, keepSort){
       $('go').textContent = '계산 중...';
     }
     if (!addr) addr = A.resolveAddress(q, SGG);
-    curParcel = parcel ? {id: parcel.id, addr: parcel.addr, q: $('address').value.trim()} : null;
+    curParcel = parcel ? {id: parcel.id, addr: parcel.addr, q} : null;
+    if ($('address').value.trim() === q) showAddressPair(curParcel, addr);
     // 면적이 비었고 호가 있으면 건축물대장 전유면적 조회 시작(실거래 받는 동안 같이). 주소로 찾은 필지부터
     const uDong = $('dong').value.trim(), uHo = $('ho').value.trim();
     const needUnit = !area && !!uHo && !!window.ArapBldrgst;
@@ -668,6 +714,7 @@ function histOpen(id){
   setNearCtx(null);
   selAreas = (h.res.sameAreas || []).slice();
   curParcel = h.res.parcel || null;
+  showAddressPair(curParcel, h.res.addr);
   $('pick').classList.add('hidden');
   render(); paintHist();
   showSiteMap({addr: last.addr || {}, parcel: curParcel, trades: last.rows});
@@ -706,7 +753,7 @@ async function vwSearch(q, category){
   if (!rp || rp.status !== 'OK' || !rp.result || !rp.result.items) return [];
   return rp.result.items.map(it => {
     const a = it.address || {}, p = it.point || {}, id = String(it.id || '');
-    return {pnu: /^\d{19}$/.test(id) ? id : '', addr: a.parcel || a.road || '', x: parseFloat(p.x), y: parseFloat(p.y)};
+    return {pnu: /^\d{19}$/.test(id) ? id : '', addr: a.parcel || a.road || '', road: a.road || '', x: parseFloat(p.x), y: parseFloat(p.y)};
   }).filter(c => isFinite(c.x) && isFinite(c.y));
 }
 /* 좌표 → {code: 시군구 5자리, umd: 법정동(읍면)} — 같은 자리(약 10m)는 한 번만 */
@@ -1174,6 +1221,7 @@ function nearDetail(){
       <td class="n adj">${r.unit != null ? num(Math.round(r.unit)) : ''}</td><td class="n adj" data-v="${r.subjectPrice != null ? Math.round(r.subjectPrice) : ''}"><b>${A.fmtWon(r.subjectPrice)}</b></td>
       <td class="c">${esc(r.band)}</td><td class="note">${tags}</td>`;
     tr.querySelector('input').addEventListener('change', e => { r.include = e.target.checked; cxStat(c); nearList(); nearMap(); nearDetail(); });
+    tradeRows.set(r, tr);
     tb.appendChild(tr);
   });
   $('nClose').onclick = () => nearOpen(c.id);
@@ -1192,7 +1240,12 @@ $('nGo').onclick = () => findNearby();
 $('nDetail').addEventListener('click', e => {
   const th = e.target.closest('th[data-dk]'); if (!th) return;
   const k = th.dataset.dk; DSORT = DSORT.k === k ? {k, dir: -DSORT.dir} : {k, dir: 1};
-  nearDetail();
+  const c = NEAR && NEAR.list.find(x => x.id === NSEL);
+  if (!c) return;
+  $('nDetail').querySelectorAll('th[data-dk] .ar').forEach(ar => {
+    ar.textContent = ar.parentNode.dataset.dk === k ? (DSORT.dir > 0 ? '▲' : '▼') : '';
+  });
+  reorderTrades($('nTbody'), detailRows(c));
 });
 $('nMinH').addEventListener('input', () => { if (NEAR) nearRender(); });
 $('nTol').addEventListener('change', nearAfterMain);
@@ -1366,6 +1419,12 @@ function carryFactors(prev, res){ // 칩을 누르거나 다시 계산해도 같
   prev.rows.forEach(x => { if (x.factor != null){ const k = facKey(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x.factor); } });
   res.rows.forEach(x => { const q = m.get(facKey(x)); if (q && q.length) x.factor = q.shift(); });
 }
+// 정렬은 기존 행을 이동해 복사 선택, Shift 기준 행과 요인 입력을 유지한다.
+const tradeRows = new WeakMap();
+function reorderTrades(body, rows){
+  const nodes = rows.map(r => tradeRows.get(r)).filter(tr => tr && tr.parentNode === body);
+  body.replaceChildren(...nodes);
+}
 function sortRows(){
   if (!sortK) { last.rows.sort((a, b) => a.no - b.no); return; }
   last.rows.sort((a, b) => {
@@ -1387,7 +1446,10 @@ document.querySelectorAll('th[data-k]').forEach(th => th.addEventListener('click
   if (!last) return;
   const k = th.dataset.k;
   if (sortK === k) sortDir = -sortDir; else { sortK = k; sortDir = 1; }
-  render(); histUpdateState();
+  sortRows();
+  paintHead();
+  reorderTrades($('tbody'), last.rows);
+  histUpdateState();
 }));
 
 /* 거래표에 보일 줄: 집계하는 면적대만(2026-11-24 사용자 요청 — 다른 면적은 회색이 아니라 아예 숨김). 보기만 숨김, 집계, 최저/중간/최고는 그대로.
@@ -1445,6 +1507,7 @@ function render(){
       const to = e.key === 'ArrowUp' ? tr.previousElementSibling : tr.nextElementSibling, nx = to && to.querySelector('.facin');
       e.preventDefault(); if (nx){ nx.focus(); nx.select(); } else fin.blur();
     });
+    tradeRows.set(r, tr);
     tb.appendChild(tr);
   });
   const why = [hid ? `${(last.sameAreas || []).length ? '고른 면적' : '집계 면적대'} 밖 ${hid}건` : '', fhid ? `${[FLT.dong, FLT.floor && FLT.floor + '층'].filter(Boolean).join(' ')} 아닌 ${fhid}건` : ''].filter(Boolean);
@@ -1534,7 +1597,7 @@ $('bandOnly').addEventListener('change', () => {
 function clearAutoArea(){ const a = $('area'); if (a.dataset.auto === '1'){ a.value = ''; a.dataset.auto = ''; selAreas = []; } }
 $('area').addEventListener('input', () => { $('area').dataset.auto = ''; });
 $('dong').addEventListener('input', clearAutoArea);
-$('address').addEventListener('input', () => { curParcel = null; selAreas = []; clearAutoArea(); });
+$('address').addEventListener('input', () => { clearAddressPair(); curParcel = null; selAreas = []; clearAutoArea(); });
 // 호수를 넣으면 층 자동(1105 → 11). 층을 직접 고쳤으면 그 값을 우선.
 $('ho').addEventListener('input', () => {
   clearAutoArea();
