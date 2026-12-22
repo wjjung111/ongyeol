@@ -383,6 +383,12 @@
   .undo:hover{text-decoration:underline;}
   /* 고정 계산값(수정 불가) — 직접 고칠 수 있는 회색 칸(calc-c)보다 한 단계 진하게 */
   /* 개별요인 비교의견 글상자 — 높이 끌어 조절(오른쪽 아래), 🔒 크기 고정 */
+  .opta-w:before,.factor-note span{font-size:11px;font-weight:650;white-space:nowrap;line-height:18px;padding:4px 2px;width:64px;flex:none;}
+  .opta-w:before{content:"의견서 문구";color:#334e78}
+  .factor-note{display:flex;align-items:flex-start;gap:4px;margin:5px 29px 0 0;color:#83500b}
+  .factor-note textarea{flex:1;min-width:0;box-sizing:border-box;min-height:29px;resize:vertical;field-sizing:content;font:inherit;font-size:12px;line-height:1.45;padding:5px 7px;border:1px solid #e8c983;border-radius:4px;background:#fffaec;color:#503709;white-space:pre-wrap}
+  .factor-note textarea:focus{outline:2px solid #b87914;outline-offset:1px}
+  @media print{.factor-note,.opta-w:before{display:none!important}}
   .opta-w{display:flex;gap:4px;align-items:flex-start;}
   textarea.opta{flex:1;width:100%;box-sizing:border-box;min-height:30px;resize:vertical;font:inherit;font-size:12px;line-height:1.45;padding:4px 6px;text-align:left;border:1px solid #e2e5ea;border-radius:4px;background:#fff;}
   textarea.opta.locked{resize:none;}
@@ -4480,6 +4486,8 @@ function renderEtcBlocks(){
   }
   // 값 채우기 — 다시 그리지 않고 칸 값만(입력 중인 칸은 건드리지 않음 → 한글 입력이 안 깨짐)
   ETC_BLOCKS.forEach(function(b,n){var v=etcBlkVals(b);if(!v)return;
+    var opinion=box.querySelector('textarea[data-b="'+n+'"][data-f="e_opinion"]');
+    if(opinion)refreshFactorNote(opinion.closest('td'),n);
     box.querySelectorAll('[data-b="'+n+'"]').forEach(function(el){
       if(el.classList.contains('ebt')){el.textContent=v.t[el.dataset.t];return;}
       if(el.classList.contains('eb-new')){el.textContent=v.remembered?'':'⚠ 아직 입력 안 함(기본값)';return;}
@@ -4562,6 +4570,39 @@ function pickEtc(type,idx){
 var OPTA_KEY='tojigeonmul-opta-size',OPTA_DRAG=null;   // 끄는 중인 칸은 다시 그리기(optaApply)가 높이를 덮지 않게
 function optaGet(){try{return JSON.parse(localStorage.getItem(OPTA_KEY)||'{}')||{};}catch(e){return {};}}
 function optaSet(o){try{localStorage.setItem(OPTA_KEY,JSON.stringify(o));}catch(e){console.warn('opta save',e);}}
+// 보고서용 의견과 독립된 작업 메모. 행 번호 대신 비교 상대의 고유 표시로 저장한다.
+function factorNotePair(kind,k){
+  if(kind==='etc'){
+    var b=k==='single'?null:ETC_BLOCKS[+k],r=b&&etcBlkRef(b);
+    return [STDS[b?b.std:etcStdIdx()],b?(r&&r.c):etcCase()];
+  }
+  var L=rowObj(k);
+  return [L,kind==='std'?STDS[landStdOf(L)]:TRADES[gaCaseIdx(L)]];
+}
+function factorNoteValue(kind,k,value){
+  var pair=factorNotePair(kind,k),owner=pair[0],target=pair[1];
+  if(!owner)return '';
+  var id=target&&(value?caseId(target):target._cid),key=kind+':'+(id||'none');
+  var notes=owner._factorNotes;
+  if(value!==undefined){
+    notes=owner._factorNotes=Object.assign({},notes);
+    if(value)notes[key]=value;else delete notes[key];
+    if(!Object.keys(notes).length)delete owner._factorNotes;
+    saveForm();
+  }
+  return notes&&notes[key]||'';
+}
+function factorNoteInput(t){factorNoteValue(t.dataset.kind,t.dataset.row,t.value);}
+function factorNoteHtml(kind,k){
+  var text=factorNoteValue(kind,k),hint=kind==='etc'?'표준지·사례 비교 근거':kind==='std'?'본건·표준지 비교 근거':'본건·거래사례 비교 근거';
+  return '<label class="factor-note"><span>앱 전용 메모</span><textarea rows="1" data-kind="'+kind+'" data-row="'+k+'" aria-label="'+hint+' 앱 전용 메모" placeholder="'+hint+' · 문서에 출력되지 않음" oninput="factorNoteInput(this)">'+String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</textarea></label>';
+}
+function refreshFactorNote(td,k){
+  if(!td)return;
+  var t=td.querySelector('.factor-note textarea');
+  if(!t){td.insertAdjacentHTML('beforeend',factorNoteHtml('etc',k));return;}
+  if(t!==document.activeElement)t.value=factorNoteValue('etc',k);
+}
 function optaHtml(kind,attrs,val){
   return '<div class="opta-w"><textarea class="opta" data-ok="'+kind+'" rows="2" '+attrs+'>'+String(val==null?'':val).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</textarea>'
     +'<button type="button" class="opta-lk" data-ok="'+kind+'" onclick="optaLock(this)"></button></div>';}
@@ -4592,12 +4633,12 @@ function optaLock(btn){var k=btn.dataset.ok,o=optaGet(),c=o[k]||{},t=btn.parentN
 // 아직 안 적은 필지(gop 없음)는 예전 공통 의견(g_opinion)을 보여 준다.
 function landGop(L){L=L||{};if(L.gop!=null)return L.gop;var g=document.getElementById('g_opinion');return g?g.value:'';}
 function gopRow(i,span){
-  return '<tr'+grpTr(typeof i==='number'?facGrpOf(i):'',1)+'><td colspan="'+(span||8)+'" style="text-align:left">'+optaHtml('gop',(typeof i==='number'?'data-li="'+i+'" ':'')+'placeholder="본건은 비교표준지와 비교하여 …" aria-label="'+rowNo(i)+'번 필지 비교의견" oninput="'+rowRef(i)+'.gop=this.value;'+(facGrpMates(i).length?facGrpTail(i,'gop')+'facGrpOpSync(this,\'gop\');':'')+'saveForm();"',landGop(rowObj(i)))+'</td></tr>';
+  return '<tr'+grpTr(typeof i==='number'?facGrpOf(i):'',1)+'><td colspan="'+(span||8)+'" style="text-align:left">'+optaHtml('gop',(typeof i==='number'?'data-li="'+i+'" ':'')+'placeholder="본건은 비교표준지와 비교하여 …" aria-label="'+rowNo(i)+'번 필지 비교의견" oninput="'+rowRef(i)+'.gop=this.value;'+(facGrpMates(i).length?facGrpTail(i,'gop')+'facGrpOpSync(this,\'gop\');':'')+'saveForm();"',landGop(rowObj(i)))+factorNoteHtml('std',i)+'</td></tr>';
 }
 // 본건-거래사례 개별요인 비교의견 — 공시지가기준법과 같은 방식(LANDS[i].gaop, 없으면 예전 공통 의견 ga_opinion)
 function landGaop(L){L=L||{};if(L.gaop!=null)return L.gaop;var g=document.getElementById('ga_opinion');return g?g.value:'';}
 function gaopRow(i,span){
-  return '<tr'+grpTr(typeof i==='number'?facGrpOf(i):'',1)+'><td colspan="'+(span||8)+'" style="text-align:left">'+optaHtml('gaop',(typeof i==='number'?'data-li="'+i+'" ':'')+'placeholder="본건은 거래사례와 비교하여 …" aria-label="'+rowNo(i)+'번 필지 거래사례 비교의견" oninput="'+rowRef(i)+'.gaop=this.value;'+(facGrpMates(i).length?facGrpTail(i,'gaop')+'facGrpOpSync(this,\'gaop\');':'')+'saveForm();"',landGaop(rowObj(i)))+'</td></tr>';
+  return '<tr'+grpTr(typeof i==='number'?facGrpOf(i):'',1)+'><td colspan="'+(span||8)+'" style="text-align:left">'+optaHtml('gaop',(typeof i==='number'?'data-li="'+i+'" ':'')+'placeholder="본건은 거래사례와 비교하여 …" aria-label="'+rowNo(i)+'번 필지 거래사례 비교의견" oninput="'+rowRef(i)+'.gaop=this.value;'+(facGrpMates(i).length?facGrpTail(i,'gaop')+'facGrpOpSync(this,\'gaop\');':'')+'saveForm();"',landGaop(rowObj(i)))+factorNoteHtml('trade',i)+'</td></tr>';
 }
 // 개별요인비교 표·시산가액 표(2026-11-29) 「비교표준지」 칸 — 표준지가 둘 이상이면 여기서도 고른다(대상물건 개요 「적용 표준지」와 같은 값)
 function stdPickCell(i,group){
@@ -4739,7 +4780,7 @@ function renderFacCmp(){
 function etcPanelCols(){var d=stdDaegu(etcStdIdx()),sl=facSlots(d);
   for(var k=0;k<6;k++){var on=sl.indexOf(k)>=0,th=document.getElementById('efh'+(k+1)),inp=document.getElementById('e_f'+(k+1));
     if(th){th.style.display=on?'':'none';th.innerHTML=(k===4?'행정적':facName(k,d))+'<br>조건';}if(inp)inp.parentNode.style.display=on?'':'none';}
-  var op=document.getElementById('e_opTd');if(op)op.colSpan=sl.length;}
+  var op=document.getElementById('e_opTd');if(op)op.colSpan=sl.length;refreshFactorNote(op,"single");}
 function etcPanelFac(){return facProduct([1,2,3,4,5,6].map(function(q){return document.getElementById('e_f'+q).value;}),stdDaegu(etcStdIdx()));}
 function calcGongsi(){
   etcModeSync();
