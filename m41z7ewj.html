@@ -182,6 +182,10 @@
   .hdel.jr-del{margin:6px 6px 0 0}
   .hdel.jr-del:hover{background:#fff}
   .hempty{list-style:none}
+  .hsync{display:flex;flex-wrap:wrap;gap:4px}
+  .hsync button{height:auto;padding:4px 8px;font-size:11px}
+  .hsync #hsTok{width:100%;height:30px;font-size:12px;margin-bottom:4px}
+  #histNote.err{color:var(--danger)}
   @media (max-width:1100px){
     .layout{flex-direction:column}
     .hist{width:100%;border-right:0;border-bottom:1px solid var(--line)}
@@ -194,6 +198,18 @@
 <script src="arap_busy.js?v=20261216a" defer></script><!-- 조회·계산 진행 표시(도는 시계, 걸린 시간, 단계) 공통 -->
 </head>
 <body>
+<script>
+// 📱 폰 연결 링크(#arap-link=…) — 집건·토건과 같은 방식(2026-12-23). PC에서 만든 링크를 폰에서 한 번 열면 백업 토큰·Gist·이름·이 화면 접속코드 통과를 저장하고 주소창에서 지운다
+(function(){try{
+  var m=location.hash.match(/[#&]arap-link=([A-Za-z0-9_-]+)/);if(!m)return;
+  history.replaceState(null,'',location.pathname+location.search);
+  var b=m[1].replace(/-/g,'+').replace(/_/g,'/'),j=JSON.parse(decodeURIComponent(escape(atob(b+'==='.slice((b.length+3)%4)))));
+  // 이미 다른 백업에 연결돼 있거나 이 기기에 기록이 있으면 묻는다 — 남이 만든 링크로 내 기록이 남의 백업에 올라가지 않게
+  var had=localStorage.getItem('arap-gh-token')||'',n=0;try{n=(JSON.parse(localStorage.getItem('arap-apt-sise-history')||'[]')||[]).length;}catch(e){}
+  if(j.t&&j.t!==had&&(had||n)&&!confirm('이 링크의 GitHub 백업에 연결할까요?\n'+(had?'지금 연결(집건·토건 포함)이 이 링크 것으로 바뀌고, ':'')+'이 기기의 조회 기록'+(n?' '+n+'건':'')+'도 그 백업에 올라가요.\n내가 PC에서 직접 만든 링크일 때만 「확인」을 누르세요.'))return;
+  [['t','arap-gh-token'],['g','arap-gh-gist-id'],['u','arap-user-name'],['p','arap-access-aptsise']].forEach(function(x){if(j[x[0]])localStorage.setItem(x[1],j[x[0]]);});
+}catch(e){console.error('arap-link',e);}})();
+</script>
 <script>window.ARAP_ACCESS_OWN={hash:"8a67189c846429231c649d3964b4b1a77e0ddff017325ea8597eb51ad9b3040c",key:"arap-access-aptsise"};</script><!-- 이 화면 전용 접속코드(2026-12-06, 공통 코드와 다름). 바꾸려면 새 코드의 SHA-256 -->
 <script src="arap_access.js?v=20261206b"></script>
 <script src="arap_block.js"></script><!-- 관리자 지정 사용자 차단(이름·IP 해시) -->
@@ -208,7 +224,14 @@
 <div class="layout">
 <aside class="hist" id="histPanel"><div class="hist-in">
   <div class="jr-head"><button type="button" class="hhead" id="histToggle">조회 기록<span id="histCount">0</span></button></div>
-  <div class="jr-sub hnote">이 브라우저에만 저장 · 최근 100건</div>
+  <div class="jr-sub hnote" id="histNote">이 브라우저에만 저장 · 최근 100건</div>
+  <div class="hsync hnote" id="histSync">
+    <button type="button" id="hsNow" title="다른 기기 기록을 지금 받아 오고 이 기기 기록을 올려요(평소엔 저절로 돼요)">지금 동기화</button>
+    <button type="button" id="hsPhone" title="폰에서 이 링크를 한 번 열면 토큰·접속코드 입력 없이 조회 기록이 같이 보여요">📱 폰 연결 링크</button>
+    <button type="button" id="hsOpen">폰·PC 동기화 연결</button>
+    <div id="hsForm" class="hidden"><input id="hsTok" type="password" autocomplete="off" placeholder="GitHub 토큰 (gist 권한)"><button type="button" id="hsGo">연결</button><button type="button" id="hsCred" title="크롬 비밀번호 관리자에 저장해 둔 토큰을 불러와 연결">🔑 저장된 토큰</button>
+      <div class="jr-sub">집건·토건과 같은 토큰이라, 이 브라우저에서 그쪽을 연결했으면 저절로 연결돼요.</div></div>
+  </div>
   <ul id="histList"></ul>
 </div></aside>
 <main class="page">
@@ -332,6 +355,7 @@
 <script src="arap_bldrgst.js?v=20261207a"></script><!-- 주소 검색: 건축물대장 조회와 같은 모듈(ArapBldrgst.search, V-World 지번/도로명 → 필지 후보) -->
 <script src="arap_apt_nearby.js?v=20261223a"></script><!-- 주변 단지: 거리, 시군구 고르기, 세대수 -->
 <script src="arap_apt_sise.js?v=20261223a"></script>
+<script src="arap_sync.js?v=20261223a"></script><!-- 조회 기록 폰·PC 동기화(집건·토건과 같은 토큰·같은 비공개 Gist, 파일만 arap_sync_aptsise.json) -->
 <script src="arap_tblcopy.js?v=20261207a"></script><!-- 거래표 줄 누르면 선택 → 아래 막대 「📋 복사」 = 제목 줄 붙여 스프레드시트 모양으로 --><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
 <script>
 (function(){
@@ -625,7 +649,7 @@ async function calc(aptPick, parcel, keepSort){
   } finally { $('go').disabled = false; $('go').textContent = '계산'; }
 }
 
-/* ── 조회 기록: 이 브라우저(localStorage)에 최근 100건. 같은 입력(주소, 동, 호, 층, 면적, 작성일, 고른 단지)이면 덮어씀.
+/* ── 조회 기록: 이 브라우저(localStorage)에 최근 100건 + 연결돼 있으면 폰·PC 동기화(HSYNC, 2026-12-23). 같은 입력(주소, 동, 호, 층, 면적, 작성일, 고른 단지)이면 덮어씀.
       누르면 다시 조회하지 않고 저장된 결과(입력값, 거래표, 집계 체크, 정렬)를 그대로 보여줌. ── */
 const HIST_KEY = 'arap-apt-sise-history', HIST_MAX = 100;
 let curHist = null;
@@ -642,6 +666,57 @@ function histSave(list){
     try { localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, n))); return true; } catch (e) {}
   }
   return false;
+}
+// 삭제 표시 {key: 삭제 시각} — 다른 기기에 남은 같은 기록도 지우고, 되살아나지 않게
+const HIST_DEL = 'arap-apt-sise-history-del', HIST_SYNC_CHARS = 2000000;
+const histU = h => h.u || h.t || 0;
+function histDels(){ try { const d = JSON.parse(localStorage.getItem(HIST_DEL) || '{}'); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch (e) { return {}; } }
+// 고친 시각: 앞 값보다 늘 크고, 두 기기가 같은 값을 만들지 않게 소수점 아래를 섞음
+const histNow = min => Math.max(Date.now(), (min || 0) + 1) + Math.random() * 0.9;
+function histDelete(id){
+  const list = histLoad(), h = list.find(z => z.id === id);
+  if (!h) { paintHist(); return; }
+  const d = histDels(); d[h.key] = histNow(histU(h));
+  histSave(list.filter(z => z.id !== id)); // 목록을 먼저 줄여야 저장공간이 꽉 찼어도 삭제 표시가 들어감
+  try { localStorage.setItem(HIST_DEL, JSON.stringify(d)); }
+  catch (e) { histSave(list); showMsg('저장공간이 가득 차 삭제하지 못했어요.'); return; }
+  if (curHist === id) curHist = null;
+  paintHist(); if (HSYNC) HSYNC.touch();
+}
+// 동기화로 합친 목록을 이 기기에 반영. 저장공간(집건·토건과 같이 씀)을 다 차지하지 않게, 새로 받는 기록은 약 200만 글자까지만 — 넘친 기록은 다른 기기와 백업에 그대로 있음
+let histMiss = 0; // 저장공간이 모자라 이 기기에 못 넣은 기록 수(상태 줄에 표시)
+function histApply(m){
+  const before = histLoad(), have = new Set(before.map(h => h.key)), sig = l => l.map(h => h.id + ':' + histU(h)).join();
+  let room = HIST_SYNC_CHARS - before.reduce((n, h) => n + JSON.stringify(h).length, 0);
+  const list = m.recs.filter(h => {
+    if (have.has(h.key)) return true;
+    room -= JSON.stringify(h).length; return room >= 0;
+  });
+  try { localStorage.setItem(HIST_DEL, JSON.stringify(m.dels)); } catch (e) {}
+  histMiss = m.recs.length - list.length;
+  if (sig(list) === sig(before)) return;
+  const cur = before.find(h => h.id === curHist);
+  // 저장공간이 모자라면 새로 받은 기록만 오래된 것부터 덜어냄. 이 기기에 있던 기록은 버리지 않음(아직 안 올라간 것일 수 있음)
+  for (;;){
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(list)); break; } catch (e) {}
+    let i = list.length - 1; while (i >= 0 && have.has(list[i].key)) i--;
+    if (i < 0){ // 고친 내용조차 못 넣음 — 옛 화면이 다른 기기에서 고친 걸 덮지 않게 연결만 끊음
+      const n = m.recs.find(h => cur && h.key === cur.key); if (cur && (!n || histU(n) > histU(cur))) curHist = null;
+      histMiss = Math.max(1, m.recs.filter(h => !before.some(b => b.key === h.key && histU(b) === histU(h))).length); paintHist(); return;
+    }
+    list.splice(i, 1); histMiss++;
+  }
+  if (cur){
+    const now = list.find(h => h.key === cur.key);
+    curHist = now ? now.id : null;
+    if (now && histU(now) > histU(cur)){ // 보고 있던 기록을 다른 기기에서 고침 — 화면은 그대로 두고 연결만 끊음(옛 화면이 고친 내용을 덮지 않게)
+      curHist = null;
+      showMsg('다른 기기에서 이 기록을 고쳤어요. 이 화면은 고치기 전 내용이라 여기서 바꿔도 저장되지 않아요.', 'warn');
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = '고친 내용 보기'; b.onclick = () => histOpen(now.id);
+      ($('msg').querySelector('.msg') || $('msg')).appendChild(b);
+    }
+  }
+  paintHist();
 }
 // 조회 기간(년) — 예전 기록·마지막 입력은 「5년까지」 체크(long5)로 저장돼 있음
 const yearsOf = i => { const y = +(i && i.years); return y === 5 || y === 7 ? y : (i && i.long5 ? 5 : 3); };
@@ -668,16 +743,20 @@ function histRecord(inp){
   const list = histLoad(), key = histKeyOf(inp, last.aptPick);
   const old = list.findIndex(h => h.key === key);
   const id = old >= 0 ? list[old].id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const now = histNow(Math.max(old >= 0 ? histU(list[old]) : 0, histDels()[key] || 0));
   if (old >= 0) list.splice(old, 1);
-  list.unshift({id, key, t: Date.now(), input: inp, res: compactRes(last), sortK, sortDir});
-  histSave(list.slice(0, HIST_MAX)); curHist = id; paintHist();
+  list.unshift({id, key, t: now, u: now, input: inp, res: compactRes(last), sortK, sortDir});
+  histSave(list.slice(0, HIST_MAX)); curHist = id; paintHist(); if (HSYNC) HSYNC.touch();
 }
 function histUpdateState(){ // 집계 체크, 정렬이 바뀌면 지금 보고 있는 기록에도 반영
   if (!curHist || !last || !(A.summarize(last.rows).n > 0)) return; // 체크를 다 꺼도 기록은 마지막 결과 유지
   const list = histLoad(), h = list.find(x => x.id === curHist);
   if (!h) return;
+  const snap = () => JSON.stringify([h.res, h.sortK, h.sortDir]), was = snap();
   h.res = compactRes(last); h.sortK = sortK; h.sortDir = sortDir;
-  histSave(list); paintHist();
+  if (snap() === was) return; // 바뀐 게 없으면 고친 시각을 올리지 않음(다른 기기에서 고친 걸 덮지 않게)
+  h.u = histNow(histU(h));
+  histSave(list); paintHist(); if (HSYNC) HSYNC.touch();
 }
 function histLabel(h){
   const r = h.res, x = r.subject || {}, a = r.addr || {};
@@ -698,7 +777,7 @@ function paintHist(){
     const li = document.createElement('li'); li.className = 'jr-item' + (h.id === curHist ? ' on cur' : '');
     li.innerHTML = `<button type="button" class="hopen" title="${esc(L.title)}"><b>${esc(L.title)}</b><span>${esc(L.sub)}</span></button><button type="button" class="hdel jr-del" title="이 기록 삭제">삭제</button>`;
     li.querySelector('.hopen').onclick = () => histOpen(h.id);
-    li.querySelector('.hdel').onclick = () => { histSave(histLoad().filter(z => z.id !== h.id)); if (curHist === h.id) curHist = null; paintHist(); };
+    li.querySelector('.hdel').onclick = () => histDelete(h.id);
     ul.appendChild(li);
   });
 }
@@ -728,6 +807,33 @@ function histOpen(id){
   if (window.innerWidth <= 1100) $('histPanel').classList.remove('open');
   window.scrollTo({top: 0, behavior: 'smooth'});
 }
+
+/* 조회 기록 폰·PC 동기화 — 집건·토건 「GitHub 자동 백업」과 같은 토큰·같은 비공개 Gist. 엔진은 arap_sync.js ArapSyncRecs */
+const HSYNC = window.ArapSyncRecs ? ArapSyncRecs.create({file: 'arap_sync_aptsise.json', max: HIST_MAX, read: () => ({recs: histLoad(), dels: histDels()}), apply: histApply, valid: histHasResult}) : null;
+function paintSync(){
+  const on = !!(HSYNC && HSYNC.token()), st = on ? HSYNC.getStatus() || '☁️ 연결됨' : HSYNC ? HSYNC.getStatus() : '', err = st.startsWith('⚠️');
+  $('histNote').textContent = on || err ? st + (err ? '' : histMiss ? ` · 저장공간이 모자라 ${histMiss}건은 이 기기에 못 받음` : ' · 최근 100건') : '이 브라우저에만 저장 · 최근 100건';
+  $('histNote').classList.toggle('err', err);
+  $('histSync').style.display = HSYNC ? '' : 'none';
+  $('hsNow').classList.toggle('hidden', !on); $('hsPhone').classList.toggle('hidden', !on);
+  $('hsOpen').textContent = on ? '토큰 바꾸기' : '폰·PC 동기화 연결';
+  $('hsOpen').classList.toggle('hidden', on && !err); // 연결이 멀쩡하면 토큰 칸은 필요 없음
+  if (on && st.startsWith('☁️')) $('hsForm').classList.add('hidden');
+}
+if (HSYNC){
+  HSYNC.onStatus(paintSync);
+  $('hsNow').onclick = () => HSYNC.sync().catch(() => {});
+  $('hsOpen').onclick = () => $('hsForm').classList.toggle('hidden');
+  $('hsGo').onclick = () => { const v = $('hsTok').value; $('hsTok').value = ''; HSYNC.connect(v).catch(() => {}); };
+  $('hsCred').onclick = async () => { const t = await ArapCred.load(); if (t) HSYNC.connect(t).catch(() => {}); else alert('크롬에 저장된 토큰이 없어요. 토큰을 직접 붙여넣고 「연결」을 눌러 주세요.'); };
+  $('hsPhone').onclick = async () => {
+    const g = k => localStorage.getItem(k) || '', d = {t: g('arap-gh-token'), g: g('arap-gh-gist-id'), u: g('arap-user-name'), p: g('arap-access-aptsise')};
+    const l = location.origin + location.pathname + '#arap-link=' + btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    try { await navigator.clipboard.writeText(l); alert('📱 폰 연결 링크를 복사했어요.\n카톡 「나와의 채팅」에 붙여넣고 폰에서 한 번 열면 끝 — 그다음부터 조회 기록이 저절로 맞춰져요.\n(링크 안에 백업 열쇠가 들어 있으니 남에게 보내지 마세요)'); }
+    catch (e) { prompt('아래 링크를 복사하세요', l); }
+  };
+}
+paintSync();
 
 /* ══ 주변 유사 단지 (2026-11-23) ══
    본건 좌표 반경 안 단지(본건 시군구 + 반경에 걸친 이웃 시군구, 최대 3곳)의 실거래를 본건과 같은 기준월, 같은 조회 기간으로
