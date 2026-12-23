@@ -194,6 +194,13 @@
     .hhead::after{content:' ▾'}
     .hist:not(.open) #histList,.hist:not(.open) .hnote{display:none}
   }
+  /* 폰: 스크롤해도 보이는 본건 줄(주소 · 동·호·층·전용) — 자리는 paintSubjBar가 정함 */
+  #subjBar{position:fixed;left:0;top:0;z-index:9998;transform-origin:0 0;display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;
+    padding:7px 14px;background:var(--a-card);border-bottom:1px solid var(--line-strong);box-shadow:0 2px 8px rgba(15,23,42,.12);font-size:13px;line-height:1.4}
+  #subjBar[hidden]{display:none}
+  #subjBar b{font-size:14px;color:var(--t-accent-ink)}
+  #subjBar span{color:var(--ink);overflow-wrap:anywhere}
+  @media print{#subjBar{display:none}}
 </style>
 <script src="arap_busy.js?v=20261216a" defer></script><!-- 조회·계산 진행 표시(도는 시계, 걸린 시간, 단계) 공통 -->
 </head>
@@ -220,6 +227,7 @@
   <span class="tb-title"><span class="tb-ico">🏢</span>아파트 실거래 시점수정</span>
   <span class="tb-right"><span class="tb-tag">탁상용</span></span>
 </header>
+<div id="subjBar" aria-label="본건" hidden><span id="sbAddr"></span><b id="sbUnit"></b></div>
 
 <div class="layout">
 <aside class="hist" id="histPanel"><div class="hist-in">
@@ -1627,6 +1635,7 @@ function render(){
   renderSummary();
   paintCx();
   paintFold();
+  subjBarSoon();
   nearAfterMain();
 }
 
@@ -1732,6 +1741,25 @@ ${safeRange(s.mid)}` + ((last.missing || []).length ? '\n' + missText(last.missi
   navigator.clipboard.writeText(t).then(() => { $('copy').textContent = '복사됨'; setTimeout(() => $('copy').textContent = '결론 복사', 1200); });
 };
 $('xlsx').onclick = () => exportXlsx(Object.assign({}, last, {rows: last.rows.filter(r => shownRows(last).includes(r))})).catch(e => showMsg(e.message || String(e))); // 화면에 보이는 줄, 화면 순서
+/* 폰 본건 줄(2026-12-23 사용자 요청): 소재지·동·호 칸이 화면 위로 지나가면 본건을 화면 맨 위에 붙여 둔다. 화면에 나온 결과(last) 기준.
+   손가락으로 확대하면 sticky·fixed는 확대된 화면 밖에 남으므로 visualViewport(실제 보이는 부분)에 맞춰 옮기고 글자 크기는 확대 전 그대로 둔다 */
+const sbTouch = window.matchMedia('(pointer:coarse)'), sbNarrow = window.matchMedia('(max-width:1100px)');
+let sbWait = 0;
+function paintSubjBar(){
+  sbWait = 0;
+  const bar = $('subjBar'), v = window.visualViewport, vTop = v ? v.offsetTop : 0, z = v ? v.scale : 1;
+  const top = Math.max(vTop, document.querySelector('.ttop').getBoundingClientRect().bottom); // 상단바가 보이면 그 아래
+  if (!last || !(sbTouch.matches || sbNarrow.matches) || $('result').classList.contains('hidden') || $('ho').getBoundingClientRect().bottom > top){ bar.hidden = true; return; }
+  const a = last.addr || {}, apts = [...new Set(last.rows.map(r => r.apt).filter(Boolean))];
+  $('sbAddr').textContent = [a.sgg, a.umd, a.jibun, apts.length === 1 ? apts[0] : a.keyword].filter(Boolean).join(' ');
+  $('sbUnit').textContent = subjectText(last);
+  bar.style.width = (v ? v.width * z : document.documentElement.clientWidth) + 'px';
+  bar.style.transform = `translate(${v ? v.offsetLeft : 0}px,${top}px) scale(${1 / z})`;
+  bar.hidden = false;
+}
+const subjBarSoon = () => { if (!sbWait) sbWait = requestAnimationFrame(paintSubjBar); };
+['scroll', 'resize'].forEach(e => { window.addEventListener(e, subjBarSoon, {passive: true}); if (window.visualViewport) visualViewport.addEventListener(e, subjBarSoon, {passive: true}); });
+
 /* 본건 거래표 접기, 펴기: 처음엔 펴 둠, 마지막 상태를 이 브라우저에 기억(실패해도 그냥 동작) */
 function paintFold(){
   const folded = $('mainTbl').classList.contains('hidden');
