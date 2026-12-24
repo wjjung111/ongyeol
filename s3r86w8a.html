@@ -234,6 +234,7 @@
     };
   })();
   </script>
+  <script src="arap_caseshot.js"></script><!-- 메모 캡처를 건 폴더 받은자료에 저장 -->
   <script src="arap_filebak.js"></script><!-- 💾 백업 파일 내려받기/불러오기(GitHub 백업과 별개의 두 번째 백업) -->
   <script src="arap_sync.js"></script><!-- ArapCred: GitHub 토큰을 크롬 비밀번호 관리자에 보관 -->
   <script>
@@ -1641,18 +1642,28 @@ function RightMemo({caseId,collapsed,setCollapsed}){
   const addText=()=>{if(!text.trim())return;save([{id:Date.now(),type:"text",content:text,time:new Date().toLocaleString("ko-KR")},...notesRef.current]);setText("");};
   // 이미지 붙여넣기 — 줄인 뒤 저장. 줄이는 사이 다른 건으로 옮겨 갔으면 붙여넣은 그 건의 메모에 넣는다
   const handlePaste=(e)=>{const items=e.clipboardData?.items;if(!items)return;for(const item of items){if(item.type.startsWith("image/")){e.preventDefault();const file=item.getAsFile(),k=memoKey;
-    memoShrinkImage(file).then(url=>{if(!url)return;const note={id:Date.now(),type:"image",content:url,time:new Date().toLocaleString("ko-KR")};
-      if(k===keyRef.current){if(!save([note,...notesRef.current]))alert(memoFullMsg());}
-      else{try{localStorage.setItem(k,JSON.stringify([note,...(JSON.parse(localStorage.getItem(k)||"[]")||[])]));}catch(err){console.warn('memo save failed',err);alert(memoFullMsg());}}});
+    const put=note=>{
+      if(k===keyRef.current){if(!save([note,...notesRef.current])){alert(memoFullMsg());return false;}}
+      else{try{localStorage.setItem(k,JSON.stringify([note,...(JSON.parse(localStorage.getItem(k)||"[]")||[])]));}catch(err){console.warn('memo save failed',err);alert(memoFullMsg());return false;}}};
+    const old=()=>memoShrinkImage(file).then(url=>{if(url)put({id:Date.now(),type:"image",content:url,time:new Date().toLocaleString("ko-KR")});});
+    const CS=window.ArapCaseShot;
+    if(CS&&CS.active())CS.capture(file,put).then(ok=>{if(!ok)old();});   // 건 폴더 받은자료에 원본 저장(arap_caseshot.js)
+    else old();                                                          // 폴더를 고르기 전엔 예전 방식(줄여서 메모에 저장)
     return;}}};
+  // 폴더 저장이 끝나면(미저장 → 저장됨) 목록을 다시 읽는다. 저장 못 한 메모가 화면에 있으면 건드리지 않는다
+  useEffect(()=>{const f=e=>{if(e.detail.key!==keyRef.current||dirtyRef.current)return;try{const l=JSON.parse(localStorage.getItem(keyRef.current)||"[]")||[];notesRef.current=l;setNotes(l);}catch(err){console.warn('memo reload failed',err);}};
+    window.addEventListener("arap-caseshot",f);return()=>window.removeEventListener("arap-caseshot",f);},[]);
+  const view=n=>{setViewer(n.content);if(n.cf&&window.ArapCaseShot)window.ArapCaseShot.open(n).then(r=>{if(r.url)setViewer(v=>v===n.content?r.url:v);else alert(r.err);});};
   // 삭제
-  const del=(id)=>save(notesRef.current.filter(n=>n.id!==id));
+  const del=(id)=>{const CS=window.ArapCaseShot,n=notesRef.current.find(x=>x.id===id);if(CS&&!CS.canDelete(n))return;
+    save(notesRef.current.filter(x=>x.id!==id));if(CS){CS.removed(n);CS.refresh();}};
 
   // 위쪽 가로 메모장(2026-11-29 사용자 요청 — 오른쪽 세로 칸 → 요약 띠 위 가로 띠). 접으면 한 줄(메모 수·최근 글 미리보기)
   const last=notes.find(n=>n.type==="text");
   if(collapsed)return(<div className="memo-top memo-collapsed" style={{display:"flex",alignItems:"center",gap:8,background:"#fafbfc",border:"1px solid #e2e5ea",borderRadius:6,padding:"4px 10px",marginBottom:8,cursor:"pointer",fontSize:12,minWidth:0}} onClick={()=>setCollapsed(false)}>
     <span className="memo-open" style={{fontWeight:700,color:"#1a2744",whiteSpace:"nowrap"}}>📝 메모 ▼</span>
     <span style={{color:"#64748b",whiteSpace:"nowrap"}}>{notes.length?notes.length+"개":"없음"}</span>
+    <span ref={el=>{if(el&&window.ArapCaseShot)window.ArapCaseShot.badge(el);}}/>
     {last&&<span style={{color:"#64748b",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0}}>· {String(last.content).replace(/\s+/g," ")}</span>}
   </div>);
   return(<div className="memo-top" style={{display:"flex",gap:10,alignItems:"stretch",background:"#fafbfc",border:"1px solid #e2e5ea",borderRadius:6,padding:"8px 10px",marginBottom:8,fontSize:12,minWidth:0}}>
@@ -1666,6 +1677,7 @@ function RightMemo({caseId,collapsed,setCollapsed}){
       </div>}
       <textarea style={{width:"100%",boxSizing:"border-box",border:"1px solid #e2e5ea",borderRadius:4,padding:6,fontSize:12,resize:"vertical",minHeight:50,outline:"none",fontFamily:"inherit"}} value={text} onChange={e=>setText(e.target.value)} onPaste={handlePaste} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();addText();}}} placeholder="텍스트 입력 후 Enter / 이미지 Ctrl+V"/>
       <button style={{width:"100%",padding:"5px 0",borderRadius:4,...BTN.p,fontWeight:600,fontSize:11,cursor:"pointer",marginTop:4}} onClick={addText}>+ 메모 추가</button>
+      <div ref={el=>{if(el&&window.ArapCaseShot)window.ArapCaseShot.mount(el,memoKey);}}/>
     </div>
     <div className="memo-list" style={{flex:1,minWidth:0,display:"flex",gap:6,overflowX:"auto",alignItems:"flex-start",paddingBottom:2}}>
       {!notes.length&&<div style={{color:"#94a3b8",fontSize:11,alignSelf:"center"}}>메모가 없습니다 — 왼쪽 칸에 쓰고 Enter, 캡처는 Ctrl+V</div>}
@@ -1675,7 +1687,8 @@ function RightMemo({caseId,collapsed,setCollapsed}){
           <span style={{cursor:"pointer",color:"#dc2626",fontSize:10,fontWeight:700}} onClick={()=>del(n.id)}>✕</span>
         </div>
         {n.type==="text"&&<div style={{fontSize:12,whiteSpace:"pre-wrap",wordBreak:"break-all"}}>{n.content}</div>}
-        {n.type==="image"&&<img src={n.content} style={{width:"100%",borderRadius:3,cursor:"pointer"}} onClick={()=>setViewer(n.content)}/>}
+        {n.type==="image"&&<img src={n.content} style={{width:"100%",borderRadius:3,cursor:"pointer"}} onClick={()=>view(n)}/>}
+        {n.cf&&window.ArapCaseShot&&<div style={{fontSize:10,color:"#94a3b8"}}>{window.ArapCaseShot.label(n)}</div>}
       </div>)}
     </div>
     {/* 이미지 뷰어 */}
@@ -5305,6 +5318,7 @@ function App(){
     if(!r.ok){alert(`${id} 접수번호로 저장된 건이 이미 있습니다.`);return;}
     curIdRef.current=id;setCaseList(r.list);bump();
     if(!prev)memoAdoptTemp(id);   // 저장 전에 붙여넣은 메모를 이 건으로 옮긴다
+    if(window.ArapCaseShot&&window.ArapCaseShot.active())window.ArapCaseShot.flush();   // 번호 없이 붙여넣은 캡처를 이제 건 폴더로
     setCurrentId(id);setSaveStatus("✅");
   };
   const caseLabel=(id,o)=>`${id} ${o.buildingName||""} ${o.dong?o.dong+"동":""} ${o.ho?o.ho+"호":""}`.trim();
@@ -6141,18 +6155,28 @@ function RightMemo({caseId,collapsed,setCollapsed}){
   const addText=()=>{if(!text.trim())return;save([{id:Date.now(),type:"text",content:text,time:new Date().toLocaleString("ko-KR")},...notesRef.current]);setText("");};
   // 이미지 붙여넣기 — 줄인 뒤 저장. 줄이는 사이 다른 건으로 옮겨 갔으면 붙여넣은 그 건의 메모에 넣는다
   const handlePaste=(e)=>{const items=e.clipboardData?.items;if(!items)return;for(const item of items){if(item.type.startsWith("image/")){e.preventDefault();const file=item.getAsFile(),k=memoKey;
-    memoShrinkImage(file).then(url=>{if(!url)return;const note={id:Date.now(),type:"image",content:url,time:new Date().toLocaleString("ko-KR")};
-      if(k===keyRef.current){if(!save([note,...notesRef.current]))alert(memoFullMsg());}
-      else{try{localStorage.setItem(k,JSON.stringify([note,...(JSON.parse(localStorage.getItem(k)||"[]")||[])]));}catch(err){console.warn('memo save failed',err);alert(memoFullMsg());}}});
+    const put=note=>{
+      if(k===keyRef.current){if(!save([note,...notesRef.current])){alert(memoFullMsg());return false;}}
+      else{try{localStorage.setItem(k,JSON.stringify([note,...(JSON.parse(localStorage.getItem(k)||"[]")||[])]));}catch(err){console.warn('memo save failed',err);alert(memoFullMsg());return false;}}};
+    const old=()=>memoShrinkImage(file).then(url=>{if(url)put({id:Date.now(),type:"image",content:url,time:new Date().toLocaleString("ko-KR")});});
+    const CS=window.ArapCaseShot;
+    if(CS&&CS.active())CS.capture(file,put).then(ok=>{if(!ok)old();});   // 건 폴더 받은자료에 원본 저장(arap_caseshot.js)
+    else old();                                                          // 폴더를 고르기 전엔 예전 방식(줄여서 메모에 저장)
     return;}}};
+  // 폴더 저장이 끝나면(미저장 → 저장됨) 목록을 다시 읽는다. 저장 못 한 메모가 화면에 있으면 건드리지 않는다
+  useEffect(()=>{const f=e=>{if(e.detail.key!==keyRef.current||dirtyRef.current)return;try{const l=JSON.parse(localStorage.getItem(keyRef.current)||"[]")||[];notesRef.current=l;setNotes(l);}catch(err){console.warn('memo reload failed',err);}};
+    window.addEventListener("arap-caseshot",f);return()=>window.removeEventListener("arap-caseshot",f);},[]);
+  const view=n=>{setViewer(n.content);if(n.cf&&window.ArapCaseShot)window.ArapCaseShot.open(n).then(r=>{if(r.url)setViewer(v=>v===n.content?r.url:v);else alert(r.err);});};
   // 삭제
-  const del=(id)=>save(notesRef.current.filter(n=>n.id!==id));
+  const del=(id)=>{const CS=window.ArapCaseShot,n=notesRef.current.find(x=>x.id===id);if(CS&&!CS.canDelete(n))return;
+    save(notesRef.current.filter(x=>x.id!==id));if(CS){CS.removed(n);CS.refresh();}};
 
   // 위쪽 가로 메모장(2026-11-29 사용자 요청 — 오른쪽 세로 칸 → 요약 띠 위 가로 띠). 접으면 한 줄(메모 수·최근 글 미리보기)
   const last=notes.find(n=>n.type==="text");
   if(collapsed)return(<div className="memo-top memo-collapsed" style={{display:"flex",alignItems:"center",gap:8,background:"#fafbfc",border:"1px solid #e2e5ea",borderRadius:6,padding:"4px 10px",marginBottom:8,cursor:"pointer",fontSize:12,minWidth:0}} onClick={()=>setCollapsed(false)}>
     <span className="memo-open" style={{fontWeight:700,color:"#1a2744",whiteSpace:"nowrap"}}>📝 메모 ▼</span>
     <span style={{color:"#64748b",whiteSpace:"nowrap"}}>{notes.length?notes.length+"개":"없음"}</span>
+    <span ref={el=>{if(el&&window.ArapCaseShot)window.ArapCaseShot.badge(el);}}/>
     {last&&<span style={{color:"#64748b",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0}}>· {String(last.content).replace(/\s+/g," ")}</span>}
   </div>);
   return(<div className="memo-top" style={{display:"flex",gap:10,alignItems:"stretch",background:"#fafbfc",border:"1px solid #e2e5ea",borderRadius:6,padding:"8px 10px",marginBottom:8,fontSize:12,minWidth:0}}>
@@ -6166,6 +6190,7 @@ function RightMemo({caseId,collapsed,setCollapsed}){
       </div>}
       <textarea style={{width:"100%",boxSizing:"border-box",border:"1px solid #e2e5ea",borderRadius:4,padding:6,fontSize:12,resize:"vertical",minHeight:50,outline:"none",fontFamily:"inherit"}} value={text} onChange={e=>setText(e.target.value)} onPaste={handlePaste} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();addText();}}} placeholder="텍스트 입력 후 Enter / 이미지 Ctrl+V"/>
       <button style={{width:"100%",padding:"5px 0",borderRadius:4,...BTN.p,fontWeight:600,fontSize:11,cursor:"pointer",marginTop:4}} onClick={addText}>+ 메모 추가</button>
+      <div ref={el=>{if(el&&window.ArapCaseShot)window.ArapCaseShot.mount(el,memoKey);}}/>
     </div>
     <div className="memo-list" style={{flex:1,minWidth:0,display:"flex",gap:6,overflowX:"auto",alignItems:"flex-start",paddingBottom:2}}>
       {!notes.length&&<div style={{color:"#94a3b8",fontSize:11,alignSelf:"center"}}>메모가 없습니다 — 왼쪽 칸에 쓰고 Enter, 캡처는 Ctrl+V</div>}
@@ -6175,7 +6200,8 @@ function RightMemo({caseId,collapsed,setCollapsed}){
           <span style={{cursor:"pointer",color:"#dc2626",fontSize:10,fontWeight:700}} onClick={()=>del(n.id)}>✕</span>
         </div>
         {n.type==="text"&&<div style={{fontSize:12,whiteSpace:"pre-wrap",wordBreak:"break-all"}}>{n.content}</div>}
-        {n.type==="image"&&<img src={n.content} style={{width:"100%",borderRadius:3,cursor:"pointer"}} onClick={()=>setViewer(n.content)}/>}
+        {n.type==="image"&&<img src={n.content} style={{width:"100%",borderRadius:3,cursor:"pointer"}} onClick={()=>view(n)}/>}
+        {n.cf&&window.ArapCaseShot&&<div style={{fontSize:10,color:"#94a3b8"}}>{window.ArapCaseShot.label(n)}</div>}
       </div>)}
     </div>
     {/* 이미지 뷰어 */}
@@ -9131,6 +9157,7 @@ function App(){
     if(!r.ok){alert(`${id} 접수번호로 저장된 건이 이미 있습니다.`);return;}
     curIdRef.current=id;setCaseList(r.list);bump();
     if(!prev)memoAdoptTemp(id);   // 저장 전에 붙여넣은 메모를 이 건으로 옮긴다
+    if(window.ArapCaseShot&&window.ArapCaseShot.active())window.ArapCaseShot.flush();   // 번호 없이 붙여넣은 캡처를 이제 건 폴더로
     setCurrentId(id);setSaveStatus("✅");
   };
   const caseLabel=(id,o)=>`${id} ${o.buildingName||""} ${o.dong?o.dong+"동":""} ${o.ho?o.ho+"호":""}`.trim();
