@@ -44,6 +44,8 @@
   .js-kind{font-size:11px;font-weight:700;padding:1px 7px;border-radius:4px;background:var(--a-bg);color:var(--a-ink2);border:1px solid var(--a-line);white-space:nowrap;}
   .js-desk b{font-weight:700;}
   .js-desk b.none{font-weight:400;color:var(--a-ink2);font-size:11.5px;}
+  .js-desk #db_unit{margin-left:6px;white-space:nowrap;}
+  .js-desk #db_unit:empty{display:none;}
   .js-tools .btn{white-space:nowrap;}
   #caseTag{display:none!important;}   /* 접수번호는 띠 맨 앞(.js-no)에 — 옛 태그는 값만 유지 */
   /* 둘째 줄은 3칸 격자 — 기준시점 | 토지 정보(남는 폭) | 지금 결과(좁으면 안에서 줄바꿈). 새 줄로 떨어지지 않게 */
@@ -697,6 +699,7 @@
 <script src="arap_eum.js?v=20261215a"></script><!-- 토지이음 토지이용계획 가져오기(프록시 8판 /eum) -->
 <script src="arap_bldfetch.js"></script><!-- 건축물대장 프록시 호출: 일시 장애 자동 재시도·동시 호출 제한·한도 초과 안내 -->
 <script src="arap_map.js"></script>
+<script src="arap_caseshot.js"></script><!-- 메모 캡처를 건 폴더 받은자료에 저장 -->
 <script src="arap_filebak.js"></script><!-- 💾 백업 파일 내려받기/불러오기 -->
 <script src="arap_sync.js"></script><!-- 저장건 GitHub 자동 백업(집합건물과 같은 토큰·Gist) --><!-- 위치도 공용 엔진 — 거래사례 지도 페이지와 같은 코드 -->
 
@@ -729,9 +732,10 @@
         </div>
         <textarea id="memoInput" placeholder="텍스트 입력 후 Enter / 이미지 Ctrl+V"></textarea>
         <button class="btn" onclick="addMemoText()">+ 메모 추가</button>
+        <div id="memoShot"></div>
       </div>
       <div id="memoList"></div>
-      <div class="memo-collapsed-bar" onclick="toggleMemo()"><span class="memo-open">📝 메모 ▼</span><span class="mc-n" id="memoCnt">없음</span><span class="mc-last" id="memoLast"></span></div>
+      <div class="memo-collapsed-bar" onclick="toggleMemo()"><span class="memo-open">📝 메모 ▼</span><span class="mc-n" id="memoCnt">없음</span><span id="memoShotBadge"></span><span class="mc-last" id="memoLast"></span></div>
     </div>
 
     <!-- 탭 위 요약 띠(집합건물 SummaryBar와 같은 모양, 2026-12-07) — 예전 왼쪽 어두운 「📋 대상물건」 + 노란 탁상 줄 + 건 관리 바를 하나로. 값은 sd()·renderCaseBar() -->
@@ -740,7 +744,7 @@
         <span class="js-no" id="sd_caseNo"></span>
         <span class="js-nm empty" id="sd_addr">새 평가서</span>
         <span class="js-kind" id="sd_kind">토지건물</span>
-        <span class="js-desk" id="deskBar" title="탁상가격 · 감정평가액 대비 (1번 탭 「탁상가격」 칸)"><i>탁상</i><b id="db_desk">미입력</b><em id="db_diff"></em></span>
+        <span class="js-desk" id="deskBar" title="탁상가격 · 감정평가액 대비 (1번 탭 「탁상가격」 칸)"><i>탁상</i><b id="db_desk">미입력</b><span id="db_unit" title="탁상단가 = 탁상가격 ÷ 토지 평가면적"></span><em id="db_diff"></em></span>
         <span class="js-tools">
           <button type="button" class="btn sm rail-alt" onclick="newCase()">+ 새 평가서</button>
           <button type="button" class="btn gh sm rail-alt cl-btn" onclick="toggleCaseList()">📂 저장된 건 (0)</button>
@@ -5602,6 +5606,8 @@ function sd(){
   var db=document.getElementById('deskBar');
   if(db){db.hidden=false;
     var dbd=document.getElementById('db_desk');dbd.textContent=desk?won(desk)+'원':'미입력';dbd.classList.toggle('none',!desk);
+    // 토지만 평가면 탁상단가도(2026-12-23). 토지건물은 탁상가격에 건물이 섞여 토지단가가 아니므로 안 보임(필지별 칸엔 따로 있음)
+    var da=(desk&&LAND_ONLY)?deskLandArea():0;document.getElementById('db_unit').textContent=da?'('+won(desk/da)+'원/㎡)':'';
     document.getElementById('db_diff').textContent=(desk&&total)?('감정평가액 대비 '+sign+pct.toFixed(2)+'%'):'';}
   renderDeskParcels();
   if(db){var dl=document.getElementById('sd_deskList');db.title='탁상가격 · 감정평가액 대비 (1번 탭 「탁상가격」 칸)'+(dl&&dl.textContent?'\n'+Array.prototype.map.call(dl.children,function(x){return x.textContent;}).join('\n'):'');}
@@ -5625,6 +5631,9 @@ function deskParcelEval(i){
   var rows=((window.GONGSI_RESULT||{}).rows)||[],a=0,t=0,hit=false;
   rows.forEach(function(r){if(typeof r.key!=='number'||r.out||landParentIdx(r.key)!==i)return;hit=true;var d=landDecided(r);a+=num(d.size);t+=num(d.total);});
   return {area:hit?roundArea(a):landArea(LANDS[i]),total:hit?t:0};}
+// 토지 전체 평가면적 — 계산된 줄이 있으면 평가외를 뺀 면적, 아직 없으면 필지 면적 합
+function deskLandArea(){var g=window.GONGSI_RESULT||{};if(num(g.size)>0)return num(g.size);
+  return deskParcelIdx().reduce(function(s,i){return s+num(landArea(LANDS[i]));},0);}
 function deskCmp(ev,desk){if(!(ev>0&&desk>0))return '-';var p=(ev/desk-1)*100;return (p>=0?'+':'−')+Math.abs(p).toFixed(2)+'%';}
 function deskSig(){return [LAND_ONLY,BLD_ONLY,deskParcelIdx().map(function(i){var L=LANDS[i];return landNo(i)+'|'+(L['소재지']||'')+'|'+(L['지번']||'');}).join(';')].join('#');}
 function deskReset(){var b=document.getElementById('deskParcels');if(b)b.dataset.sig='';}
@@ -7066,6 +7075,7 @@ function commitCaseNo(){
     }
   }catch(e){console.error('commit case no',e);}
   currentId=id;delete REVS[landCaseKey(id)];CONFLICT=null;renderConflict();
+  if(window.ArapCaseShot&&ArapCaseShot.active())ArapCaseShot.flush();   // 번호 없이 붙여넣은 캡처를 이제 건 폴더로
   doSave();renderMemos();
   if(showCaseList)renderCaseListPanel();
 }
@@ -7306,11 +7316,18 @@ function getMemos(){try{return JSON.parse(localStorage.getItem(memoKey())||'[]')
 function setMemos(list){try{localStorage.setItem(memoKey(),JSON.stringify(list));}catch(e){console.warn('memo save',e);}}
 function addMemoText(){var ta=document.getElementById('memoInput'),t=ta.value;if(!t.trim())return;
   var l=getMemos();l.unshift({id:Date.now(),type:'text',content:t,time:new Date().toLocaleString('ko-KR')});setMemos(l);ta.value='';renderMemos();}
-function addMemoImage(url){var l=getMemos();l.unshift({id:Date.now(),type:'image',content:url,time:new Date().toLocaleString('ko-KR')});setMemos(l);renderMemos();}
-function delMemo(id){setMemos(getMemos().filter(function(n){return n.id!==id;}));renderMemos();}
+// 이미지는 줄이거나 폴더에 넣는 동안 다른 건으로 옮겨 갈 수 있어, 붙여넣은 순간의 건(key)에 넣는다
+function addMemoNote(note,key){var l=[];try{l=JSON.parse(localStorage.getItem(key)||'[]')||[];}catch(e){console.warn('memo read',e);}
+  l.unshift(note);try{localStorage.setItem(key,JSON.stringify(l));}catch(e){console.warn('memo save',e);return false;}if(key===memoKey())renderMemos();}
+function addMemoImage(url,key){addMemoNote({id:Date.now(),type:'image',content:url,time:new Date().toLocaleString('ko-KR')},key||memoKey());}
+function delMemo(id){var n=getMemos().filter(function(x){return x.id===id;})[0];if(window.ArapCaseShot&&!ArapCaseShot.canDelete(n))return;
+  setMemos(getMemos().filter(function(n){return n.id!==id;}));if(window.ArapCaseShot)ArapCaseShot.removed(n);renderMemos();}
 function memoPaste(e){var items=(e.clipboardData||{}).items;if(!items)return;
   for(var i=0;i<items.length;i++){var it=items[i];
-    if(it.type&&it.type.indexOf('image/')===0){e.preventDefault();memoShrinkImage(it.getAsFile(),function(url){if(url)addMemoImage(url);});return;}}}
+    if(it.type&&it.type.indexOf('image/')===0){e.preventDefault();var file=it.getAsFile(),key=memoKey(),old=function(){memoShrinkImage(file,function(url){if(url)addMemoImage(url,key);});};
+      if(!window.ArapCaseShot||!ArapCaseShot.active())old();   // 건 폴더를 고르기 전엔 예전 방식(줄여서 메모에 저장)
+      else ArapCaseShot.capture(file,function(note){return addMemoNote(note,key);}).then(function(ok){if(!ok)old();});
+      return;}}}
 // 메모 이미지는 긴 변 1600px 이하로 줄여 [원본 / JPEG(0.85) / 줄인 PNG] 중 가장 작은 것을 저장(집합건물 memoShrinkImage와 같은 규칙). 120KB 미만은 원본.
 // 화면 캡처를 그대로 담아 메모 하나가 4MB가 되며 저장공간을 채운 일(2026-10-28) 뒤 도입
 function memoShrinkImage(file,done){
@@ -7325,15 +7342,18 @@ function memoShrinkImage(file,done){
       im.onerror=function(){URL.revokeObjectURL(url);done(orig);};im.src=url;}
     catch(e){try{URL.revokeObjectURL(url);}catch(e2){}done(orig);}});
 }
-function memoView(src){var v=document.getElementById('memoViewer');v.querySelector('img').src=src;v.hidden=false;}
+function memoView(src,id){var v=document.getElementById('memoViewer'),im=v.querySelector('img');im.src=src;v.hidden=false;
+  var n=id&&getMemos().filter(function(x){return x.id===id;})[0];if(!n||!n.cf||!window.ArapCaseShot)return;
+  ArapCaseShot.open(n).then(function(r){if(v.hidden||im.src!==src)return;if(r.url)im.src=r.url;else alert(r.err);});}
 function renderMemos(){var box=document.getElementById('memoList');if(!box)return;
+  if(window.ArapCaseShot){ArapCaseShot.mount(document.getElementById('memoShot'),memoKey());ArapCaseShot.badge(document.getElementById('memoShotBadge'));ArapCaseShot.refresh();}
   var l=getMemos(),last=l.filter(function(n){return n.type==='text';})[0];
   var cn=document.getElementById('memoCnt'),ls=document.getElementById('memoLast');
   if(cn)cn.textContent=l.length?l.length+'개':'없음';
   if(ls)ls.textContent=last?'· '+String(last.content).replace(/\s+/g,' '):'';
   if(!l.length){box.innerHTML='<div class="memo-empty">메모가 없습니다 — 왼쪽 칸에 쓰고 Enter, 캡처는 Ctrl+V</div>';return;}
   box.innerHTML=l.map(function(n){
-    var body=n.type==='image'?'<img src="'+eh(n.content)+'" onclick="memoView(this.src)">':'<div class="mi-text">'+eh(n.content)+'</div>';
+    var body=n.type==='image'?'<img src="'+eh(n.content)+'" onclick="memoView(this.src,'+n.id+')">'+(n.cf&&window.ArapCaseShot?'<div class="mi-time">'+ArapCaseShot.label(n)+'</div>':''):'<div class="mi-text">'+eh(n.content)+'</div>';
     return '<div class="memo-item"><div class="mi-head"><span class="mi-time">'+eh(n.time)+'</span>'+
       '<span class="mi-del" onclick="delMemo('+n.id+')">✕</span></div>'+body+'</div>';}).join('');}
 function toggleMemo(){var p=document.getElementById('memoPanel');
@@ -7344,6 +7364,7 @@ function initMemo(){
   if(col)document.getElementById('memoPanel').classList.add('collapsed');
   var ta=document.getElementById('memoInput');
   ta.addEventListener('paste',memoPaste);
+  window.addEventListener('arap-caseshot',function(e){if(e.detail.key===memoKey())renderMemos();});   // 폴더 저장이 끝나면 카드 표시 갱신
   ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addMemoText();}});
   document.getElementById('ov_caseNo').addEventListener('input',function(){renderMemos();renderCaseBar();});
   renderMemos();}
