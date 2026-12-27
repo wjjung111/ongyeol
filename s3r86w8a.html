@@ -3616,7 +3616,7 @@ function buildV2TokenMap(d,ov,cases,comp,fT,precs){
   v["소재지_지번"]=toks.slice(di).join(" ");
   v["건물명"]=window.ArapBldrgst?ArapBldrgst.buildingNameOnly(ov.buildingName):ov.buildingName||"";
   v["동"]=ov.dong||"";v["층"]=ov.floor||"";v["호수"]=ho;
-  v["규모"]="-"+(floors[1]||"0")+"/"+(floors[0]||"");
+  v["규모"]="-"+(/^0*$/.test(floors[1]||"")?"":floors[1])+"/"+(floors[0]||"");   // 지하 0층이면 「-/35」(2026-12-28, 옛 「-0/35」)
   v["설비_위생"]="○";v["설비_급배수"]="○";v["설비_급탕"]="○";v["설비_난방"]="○";v["설비_냉방"]="-";v["설비_승강기"]=ov.elev==="none"?"-":"○";v["설비_소방"]="○";v["설비_방송"]="-";v["설비_비고"]="-";
   v["합계면적"]=(d["계약면적"]&&d["계약면적"]!=="-")?d["계약면적"]:"";
   const shownC=cases.filter(c=>c.isShown);
