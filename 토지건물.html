@@ -204,6 +204,9 @@
   /* 묶기 — 여러 필지의 사정면적을 한 칸으로 합쳐 보여주는 셀 */
   td.grp-ck{text-align:center;}
   .grp-nos::after{content:attr(data-nos);}
+  /* 시산가액 표 일련번호 아래 본건 지번(2026-12-28) — 화면 전용 꾸밈 */
+  .no-jb::after{content:attr(data-jb);}
+  .no-jb{display:inline-block;margin-top:1px;font-size:11px;font-weight:400;color:var(--a-ink2,#64748b);white-space:nowrap;line-height:1.25;}
   .grp-nos{display:inline-block;margin-top:2px;font-size:11px;font-weight:700;color:#b91c1c;white-space:normal;max-width:90px;line-height:1.25;}
   /* 일단지(묶기) 필지 고르기 띠(2026-12-08 사용자: 7필지 중 두 필지만 일단지) — 표 위 칩을 눌러 켜고 끔. 묶음 필지 줄은 연한 빨강 */
   .grp-pick{margin:8px 0 6px;padding:8px 10px;border:1.5px solid #fca5a5;border-radius:8px;background:#fff7f7;}
@@ -1672,6 +1675,15 @@ function grpNosText(){var ns=grpIdx().map(function(i){return landNo(i);}),out=[]
 // 기호는 칸 글자가 아니라 꾸밈(::after)으로 — 표 복사·첫 칸 글자를 읽는 곳(테스트 포함)은 종전대로 「묶음」/「일단지」만
 function grpNosSpan(){var t=grpNosText();return t?'<br><span class="grp-nos" title="묶인 필지 기호" data-nos="기호 '+esc(t)+'"></span>':'';}
 function groupCellHtml(){return groupWord()+grpNosSpan();}
+// 시산가액 표(2-1·2-2) 일련번호 아래 본건 지번(2026-12-28 사용자: 「번호만 있으니 헷갈려」) — 「쌍동리 371」.
+// 묶음 기호처럼 꾸밈(::after)이라 표 복사·칸 글자는 번호 그대로. 나눈 줄(1-1)은 원 필지 지번
+function landJibunText(i){var L=LANDS[landParentIdx(i)]||{},jb=String(L['지번']||'').trim();
+  return jb?(String(L['소재지']||'').trim().split(/\s+/).pop()+' '+jb).trim():'';}
+function jibunSpan(t){return t?'<br><span class="no-jb" data-jb="'+esc(t)+'"></span>':'';}
+function landNoCell(i){return landNo(i)+jibunSpan(landJibunText(i));}
+// 묶음 줄 — 첫 필지 지번 + 「외 n」
+function groupNoCell(){var ks=grpIdx().filter(function(k){return !isSub(LANDS[k]);}),t=ks.length?landJibunText(ks[0]):'';
+  return groupCellHtml()+jibunSpan(t&&ks.length>1?t+' 외 '+(ks.length-1):t);}
 // 일단지를 체크하면 사정면적 「묶기」도 자동으로 켠다 → 개별요인·단가·면적이 「일단지」 한 줄(사용자 2026-11-22, 09-22 「따로 켜기」를 뒤집음).
 // 묶기 없이 면적만 묶는 경우(일단지 아님)는 종전대로 드롭다운에서 「묶기」. 체크를 끄면 일단지 체크로 켠 묶기만 원래 모드로 되돌린다.
 var ILDANJI_PREV_MODE=null;   // 일단지 체크로 묶기를 켰을 때 그 전 사정면적 모드(저장 안 함)
@@ -4861,7 +4873,7 @@ function calcGongsi(){
     if(isOut(L)){
       outSize+=size;
       docRows.push({key:i,stdIdx:j,out:true,price:0,time:stf,area:1,factors:landFactors(L).slice(),individual:0,etc:0,calculated:0,apply:0,size:size,gongbu:gongbu,total:0});
-      h+='<tr class="land-out"><td>'+landNo(i)+'</td><td colspan="8" class="out-c">감정평가 외'+(subReason(L)?' — '+esc(subReason(L)):'')+'</td>'
+      h+='<tr class="land-out"><td>'+landNoCell(i)+'</td><td colspan="8" class="out-c">감정평가 외'+(subReason(L)?' — '+esc(subReason(L)):'')+'</td>'
         +areaCell(size,gongbu)+'<td class="out-c">감정평가 외</td></tr>';
       return;
     }
@@ -4875,7 +4887,7 @@ function calcGongsi(){
     sumTotal+=tot;sumSize+=size;if(!firstSet){firstApply=apply;firstSet=true;}
     docRows.push({key:i,stdIdx:j,price:price,time:stf,area:1,factors:landFactors(L).slice(),individual:gfp,etc:etc,etcKey:er?er.type+er.idx:'',etcOwn:own,calculated:calc,apply:apply,size:size,gongbu:gongbu,total:tot});
     if(inG){grpSize+=size;grpTot+=tot;grpGongbu+=gongbu;if(!grpPut){grpPut=true;h+=GRP_MARK;}return;}   // 묶음 필지는 한 줄로(아래)
-    h+='<tr><td>'+landNo(i)+'</td>'+stdPickCell(i,false)+
+    h+='<tr><td>'+landNoCell(i)+'</td>'+stdPickCell(i,false)+
        '<td>'+(price?won(price):'-')+'</td><td>'+stf.toFixed(5)+'</td><td>1.000</td>'+
        '<td>'+gfp.toFixed(3)+'</td>'+etcPickCell(i,etc)+
        '<td class="calc-c">'+(calc?won(calc):'-')+'</td>'+
@@ -4885,7 +4897,7 @@ function calcGongsi(){
   // 묶기 — 묶음 필지를 한 줄로: 개별요인·결정단가 한 세트, 면적은 묶은 면적(첫 묶음 필지 자리에)
   if(group&&!zm){
     var L0=LANDS[rep]||{},g0=docRows.find(function(r){return r.key===rep;})||{};
-    h=h.replace(GRP_MARK,'<tr><td style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개를 한 덩어리로 평가">'+groupCellHtml()+'</td>'+stdPickCell(rep,true)+
+    h=h.replace(GRP_MARK,'<tr><td style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개를 한 덩어리로 평가">'+groupNoCell()+'</td>'+stdPickCell(rep,true)+
        '<td>'+(g0.price?won(g0.price):'-')+'</td><td>'+stdTimeOf(g0.stdIdx||0).toFixed(5)+'</td><td>1.000</td>'+
        '<td>'+(g0.individual||0).toFixed(3)+'</td>'+etcPickCell(rep,g0.etc)+
        '<td class="calc-c">'+(g0.calculated?won(g0.calculated):'-')+'</td>'+
@@ -5016,7 +5028,7 @@ function calcGeorae(){
     var size=landArea(L);   // 사정면적이 있으면 그 면적으로 평가 · 나눈 줄은 공부면적 없음
     if(isOut(L)){   // 감정평가 외 — 공시지가기준법 표와 같게 면적만, 금액 없음
       docRows.push({key:i,out:true,caseIdx:gv.k,source:gv.unit,sajeong:gv.sj,time:gv.st,area:gv.ar,factors:landGaFactors(L).slice(),individual:0,calculated:0,apply:0,size:size,gongbu:gongbu,total:0});
-      hs+='<tr class="land-out"><td>'+landNo(i)+'</td><td colspan="8" class="out-c">감정평가 외'+(subReason(L)?' — '+esc(subReason(L)):'')+'</td>'
+      hs+='<tr class="land-out"><td>'+landNoCell(i)+'</td><td colspan="8" class="out-c">감정평가 외'+(subReason(L)?' — '+esc(subReason(L)):'')+'</td>'
         +areaCell(size,gongbu)+'<td class="out-c">감정평가 외</td></tr>';
       return;}
     var gfp=facProduct(landGaFactors(L),landDaegu(inG?LANDS[rep]:L));
@@ -5026,7 +5038,7 @@ function calcGeorae(){
     sumTotal+=tot;sumSize+=size;if(!firstSet){firstCalc=calc;firstSet=true;}
     docRows.push({key:i,caseIdx:gv.k,source:gv.unit,sajeong:gv.sj,time:gv.st,area:gv.ar,factors:landGaFactors(L).slice(),individual:gfp,calculated:calc,apply:apply,size:size,gongbu:gongbu,total:tot});
     if(inG){grpSize+=size;grpTot+=tot;grpGongbu+=gongbu;if(!grpPut){grpPut=true;hs+=GRP_MARK;}return;}   // 묶음 필지는 한 줄로(아래)
-    hs+='<tr><td>'+landNo(i)+'</td><td title="거래사례 #'+(gv.k+1)+'">'+(gv.unit?won(gv.unit):'-')+'</td>'
+    hs+='<tr><td>'+landNoCell(i)+'</td><td title="거래사례 #'+(gv.k+1)+'">'+(gv.unit?won(gv.unit):'-')+'</td>'
        +facCell(gv.k,gv.sajRaw,'ga_sajeong','1.000')+facCell(gv.k,gv.timeRaw,'ga_time','자동')+facCell(gv.k,gv.areaRaw,'ga_area','1.000')
        +'<td>'+gfp.toFixed(3)+'</td>'
        +'<td class="calc-c">'+(calc?won(calc):'-')+'</td>'
@@ -5037,7 +5049,7 @@ function calcGeorae(){
   // 묶기 — 묶음 필지를 한 줄로: 개별요인·적용단가 한 세트, 면적은 묶은 면적(첫 묶음 필지 자리에)
   if(group&&!zm&&gvG){
     var Lg0=LANDS[rep]||{},a0=docRows.find(function(r){return r.key===rep;})||{};
-    hs=hs.replace(GRP_MARK,'<tr><td style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개를 한 덩어리로 평가">'+groupCellHtml()+'</td><td>'+(gvG.unit?won(gvG.unit):'-')+'</td>'
+    hs=hs.replace(GRP_MARK,'<tr><td style="white-space:nowrap" title="'+groupWord()+' — 필지 '+grpIdx().length+'개를 한 덩어리로 평가">'+groupNoCell()+'</td><td>'+(gvG.unit?won(gvG.unit):'-')+'</td>'
        +facCell(gvG.k,gvG.sajRaw,'ga_sajeong','1.000')+facCell(gvG.k,gvG.timeRaw,'ga_time','자동')+facCell(gvG.k,gvG.areaRaw,'ga_area','1.000')
        +'<td>'+(a0.individual||0).toFixed(3)+'</td>'
        +'<td class="calc-c">'+(a0.calculated?won(a0.calculated):'-')+'</td>'
