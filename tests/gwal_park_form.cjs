@@ -23,6 +23,8 @@ const TPLS=['템플릿/토건 괄호감정표 템플릿.hwpx','템플릿/exact v
       const r=await page.evaluate(async p=>{const b=new Uint8Array(await (await fetch(encodeURI(p))).arrayBuffer());
         const es=await ArapCheonggu.parseZip(b.buffer);return new TextDecoder().decode(es.find(e=>e.name==='Contents/section0.xml').data);},t);
       assert(!r.includes('fieldBegin'),t+' 계산식 필드 없음');
+      // 심사란 아래 10mm 여유(2026-12-28): 표 높이 41579+2835, 글자·(인) 자리는 아래 안여백으로 그대로
+      assert(r.includes('height="44414"')&&r.includes('bottom="2976"'),t+' 심사란 10mm 여유');
       for(const bad of ['이광욱','이호송','244,297,510'])assert(!r.includes(bad),t+' 옛 값 '+bad);
     }
     // ① 토건 4가지
