@@ -1460,6 +1460,12 @@ function useColResize(key,ncols){
   return{ref,cls:"rsz"+(cur?" rsz-on":""),style:cur?{tableLayout:"fixed",width:cur.reduce((a,x)=>a+x,0)}:null,cols:cur?<colgroup>{cur.map((x,j)=><col key={j} style={{width:x}}/>)}</colgroup>:null,grip};
 }
 
+// 사례 표 머리 「표시」 전체 체크·해제(2026-12-28) — 선정된 사례(locked)는 전체 해제해도 남긴다(산출값이 말없이 바뀌지 않게)
+function ShowAll({label,list,locked,onSet}){
+  const t=(list||[]).filter(x=>!(locked&&locked(x)&&x.isShown)),n=t.filter(x=>x.isShown).length,all=t.length>0?n===t.length:(list||[]).length>0;
+  return <input type="checkbox" className="show-all" aria-label={label+" 전체 표시"} disabled={!t.length} checked={all} ref={el=>{if(el)el.indeterminate=n>0&&n<t.length;}}
+    title={!t.length?"선정된 사례뿐이라 뺄 사례가 없음":(all?"누르면 전체 해제":"누르면 전체 체크")+(locked?" — 선정된 사례는 해제해도 남음":"")} style={{display:"block",margin:"2px auto 0",cursor:t.length?"pointer":"default"}} onChange={()=>onSet(!all)}/>;
+}
 function DragRow({children,index,onDrop,style}){
   const [hov,setHov]=useState(false);
   return(<tr style={style} draggable onDragStart={e=>e.dataTransfer.setData("text/plain",index)}
@@ -2317,6 +2323,7 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType}){
   const handleKaP=e=>{const t=e.clipboardData.getData("text");if(!t.trim()||!t.includes("\t"))return;e.preventDefault();const p=parseKapaRow(t,precs.length);if(p.length>0){setPrecs(prev=>reIdx([...prev,...p],true));setKapaHistory(prev=>[{id:Date.now(),time:new Date().toLocaleString("ko-KR"),raw:t,count:p.length},...prev]);}};
   const togC=(id,f)=>{setCases(p=>p.map(c=>{if(c.id!==id)return c;const nv={...c,[f]:!c[f]};if(f==="isSelected"&&!c.isSelected)nv.isShown=true;if(f==="isShown"&&c.isShown)nv.isSelected=false;return nv;}));};
   const togP=id=>{setPrecs(p=>p.map(x=>x.id===id?{...x,isShown:!x.isShown}:x));};
+  const togAllC=on=>setCases(p=>p.map(c=>on?{...c,isShown:true}:c.isSelected?c:{...c,isShown:false})),togAllP=on=>setPrecs(p=>p.map(x=>({...x,isShown:on})));   // 「표시」 전체 체크·해제
   const delC=id=>{const c0=cases.find(x=>x.id===id);pushUndo&&pushUndo("거래사례"+(c0&&c0.symbol?" "+(uiCaseSym(cases,c0)||"#"+c0.symbol):"")+" 삭제됨");setCases(p=>reIdx(p.filter(c=>c.id!==id),false));};
   const updC=(id,key,val)=>{setCases(p=>p.map(c=>c.id===id?{...c,[key]:val}:c));};
   // 거래사례 단가 직접 수정 — 처음 고칠 때 복붙 원래값을 unitPriceOrig에 남겨 두고(↺로 언제든 복귀), 복붙 직후 값은 파서가 같이 넣는다(2026-10-13)
@@ -2435,7 +2442,7 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType}){
     <div style={S.h2}>거래사례 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{cases.length}건 · 선정 {cases.filter(c=>c.isSelected).length}건{cases.filter(c=>c.isShown!==false&&!c.timeAdj).length?<b style={{color:"#b45309"}}> · 시점수정치 미입력 {cases.filter(c=>c.isShown!==false&&!c.timeAdj).length}건</b>:null}</span></div>
     {cases.length>0&&(<div style={{overflowX:"auto",marginBottom:16}}>{(()=>{const _s=cases.filter(c=>c.isSelected);if(!_s.length||!window.arapTradeOld)return null;const _o=_s.some(c=>window.arapTradeOld.over(c.tradeDate,ov.baseDate,3));return <div data-trade-reason={_o?"old":"recent"} style={{background:_o?"#fffbeb":"#f6f8fa",border:"1px solid "+(_o?"#f59e0b":"#e2e5ea"),color:_o?"#92400e":"#64748b",borderRadius:6,padding:"6px 10px",marginBottom:6,fontSize:12}}>📄 의견서 선정 이유 — 「{window.arapTradeOld.lead(_s.map(c=>c.tradeDate),ov.baseDate)} 본건과 … 비교사례로 선정하였음.」{_o?<b style={{marginLeft:6}}>⚠️ 선정 사례가 기준시점에서 3년을 넘어 문장이 바뀝니다.</b>:null}</div>;})()}{cases.filter(c=>dateAfterWarn(c.tradeDate,ov)).length>0&&<div style={{background:"#fef2f2",border:"1px solid #fecaca",color:"#b91c1c",borderRadius:6,padding:"6px 10px",marginBottom:6,fontSize:12,fontWeight:600}}>⚠️ 작성일자/기준시점 이후 거래사례 {cases.filter(c=>dateAfterWarn(c.tradeDate,ov)).length}건 — 시점수정 불가, 거래시점을 확인하세요</div>}
       <datalist id="case-use-opts">{CASE_USE_OPTS.map(o=><option key={o} value={o}/>)}</datalist><table ref={crC.ref} className={crC.cls} style={{...S.tbl,...crC.style}}>{crC.cols}<thead><tr>
-        <th style={{...S.th,width:24}}>{crC.grip(0)}</th><th style={{...S.th,width:28}}>표시{crC.grip(1)}</th><th style={{...S.th,width:28}}>선정{crC.grip(2)}</th>
+        <th style={{...S.th,width:24}}>{crC.grip(0)}</th><th style={{...S.th,width:28}}>표시<ShowAll label="거래사례" list={cases} locked={c=>c.isSelected} onSet={togAllC}/>{crC.grip(1)}</th><th style={{...S.th,width:28}}>선정{crC.grip(2)}</th>
         <th style={{...S.th,width:36}}>기호{crC.grip(3)}</th>
         <CSortTh i={4} label="소재지" sortKey="location"/>
         <th style={S.th}>동/층/호{crC.grip(5)}</th>
@@ -2479,7 +2486,7 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType}){
     <div style={{...S.h2,marginTop:16}}>평가전례 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{precs.length}건</span></div>
     {precs.length>0&&(<div style={{overflowX:"auto"}}>{precs.filter(p=>dateAfterWarn(p.baseDate,ov)).length>0&&<div style={{background:"#fef2f2",border:"1px solid #fecaca",color:"#b91c1c",borderRadius:6,padding:"6px 10px",marginBottom:6,fontSize:12,fontWeight:600}}>⚠️ 작성일자/기준시점 이후 평가선례 {precs.filter(p=>dateAfterWarn(p.baseDate,ov)).length}건 — 기준시점을 확인하세요</div>}
       <table ref={crP.ref} className={crP.cls} style={{...S.tbl,...crP.style}}>{crP.cols}<thead><tr>
-        <th style={{...S.th,width:24}}>{crP.grip(0)}</th><th style={{...S.th,width:28}}>표시{crP.grip(1)}</th><th style={S.th}>기호{crP.grip(2)}</th>
+        <th style={{...S.th,width:24}}>{crP.grip(0)}</th><th style={{...S.th,width:28}}>표시<ShowAll label="평가전례" list={precs} onSet={togAllP}/>{crP.grip(1)}</th><th style={S.th}>기호{crP.grip(2)}</th>
         <PSortTh i={3} label="소재지" sortKey="location"/>
         <th style={S.th}>동/층/호{crP.grip(4)}</th>
         <PSortTh i={5} label="건물명" sortKey="buildingName"/>
@@ -5952,6 +5959,12 @@ function useColResize(key,ncols){
   return{ref,cls:"rsz"+(cur?" rsz-on":""),style:cur?{tableLayout:"fixed",width:cur.reduce((a,x)=>a+x,0)}:null,cols:cur?<colgroup>{cur.map((x,j)=><col key={j} style={{width:x}}/>)}</colgroup>:null,grip};
 }
 
+// 사례 표 머리 「표시」 전체 체크·해제(2026-12-28) — 선정된 사례(locked)는 전체 해제해도 남긴다(산출값이 말없이 바뀌지 않게)
+function ShowAll({label,list,locked,onSet}){
+  const t=(list||[]).filter(x=>!(locked&&locked(x)&&x.isShown)),n=t.filter(x=>x.isShown).length,all=t.length>0?n===t.length:(list||[]).length>0;
+  return <input type="checkbox" className="show-all" aria-label={label+" 전체 표시"} disabled={!t.length} checked={all} ref={el=>{if(el)el.indeterminate=n>0&&n<t.length;}}
+    title={!t.length?"선정된 사례뿐이라 뺄 사례가 없음":(all?"누르면 전체 해제":"누르면 전체 체크")+(locked?" — 선정된 사례는 해제해도 남음":"")} style={{display:"block",margin:"2px auto 0",cursor:t.length?"pointer":"default"}} onChange={()=>onSet(!all)}/>;
+}
 function DragRow({children,index,onDrop,style}){
   const [hov,setHov]=useState(false);
   return(<tr style={style} draggable onDragStart={e=>e.dataTransfer.setData("text/plain",index)}
@@ -6933,6 +6946,7 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType,setProp
   const handleKaP=e=>{const t=e.clipboardData.getData("text");if(!t.trim()||!t.includes("\t"))return;e.preventDefault();const p=parseKapaRow(t,precs.length);if(p.length>0){setPrecs(prev=>reIdx([...prev,...p],true));setKapaHistory(prev=>[{id:Date.now(),time:new Date().toLocaleString("ko-KR"),raw:t,count:p.length},...prev]);}};
   const togC=(id,f)=>{setCases(p=>p.map(c=>{if(c.id!==id)return c;const nv={...c,[f]:!c[f]};if(f==="isSelected"&&!c.isSelected)nv.isShown=true;if(f==="isShown"&&c.isShown)nv.isSelected=false;return nv;}));};
   const togP=id=>{setPrecs(p=>p.map(x=>x.id===id?{...x,isShown:!x.isShown}:x));};
+  const togAllC=on=>setCases(p=>p.map(c=>on?{...c,isShown:true}:c.isSelected?c:{...c,isShown:false})),togAllP=on=>setPrecs(p=>p.map(x=>({...x,isShown:on})));   // 「표시」 전체 체크·해제
   const delC=id=>{setCases(p=>reIdx(p.filter(c=>c.id!==id),false));};
   const updC=(id,key,val)=>{setCases(p=>p.map(c=>c.id===id?{...c,[key]:val}:c));};
   // 거래사례 단가 직접 수정 — 처음 고칠 때 복붙 원래값을 unitPriceOrig에 남겨 두고(↺로 언제든 복귀), 복붙 직후 값은 파서가 같이 넣는다(2026-10-13)
@@ -7082,7 +7096,7 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType,setProp
     <div style={S.h2}>거래사례 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{cases.length}건 · 선정 {cases.filter(c=>c.isSelected).length}건{cases.filter(c=>c.isShown!==false&&!c.timeAdj).length?<b style={{color:"#b45309"}}> · 시점수정치 미입력 {cases.filter(c=>c.isShown!==false&&!c.timeAdj).length}건</b>:null}</span></div>
     {cases.length>0&&(<div style={{overflowX:"auto",marginBottom:16}}>{cases.filter(c=>dateAfterWarn(c.tradeDate,ov)).length>0&&<div style={{background:"#fef2f2",border:"1px solid #fecaca",color:"#b91c1c",borderRadius:6,padding:"6px 10px",marginBottom:6,fontSize:12,fontWeight:600}}>⚠️ 작성일자/기준시점 이후 거래사례 {cases.filter(c=>dateAfterWarn(c.tradeDate,ov)).length}건 — 시점수정 불가, 거래시점을 확인하세요</div>}
       <datalist id="case-use-optsM">{CASE_USE_OPTS.map(o=><option key={o} value={o}/>)}</datalist><table ref={crC.ref} className={crC.cls} style={{...S.tbl,...crC.style}}>{crC.cols}<thead><tr>
-        <th style={{...S.th,width:24}}>{crC.grip(0)}</th><th style={{...S.th,width:28}}>표시{crC.grip(1)}</th><th style={{...S.th,width:28}}>선정{crC.grip(2)}</th>
+        <th style={{...S.th,width:24}}>{crC.grip(0)}</th><th style={{...S.th,width:28}}>표시<ShowAll label="거래사례" list={cases} locked={c=>c.isSelected} onSet={togAllC}/>{crC.grip(1)}</th><th style={{...S.th,width:28}}>선정{crC.grip(2)}</th>
         <th style={{...S.th,width:36}}>기호{crC.grip(3)}</th>
         <CSortTh i={4} label="소재지" sortKey="location"/>
         <th style={S.th}>동/층/호{crC.grip(5)}</th>
@@ -7126,7 +7140,7 @@ function Step3({cases,setCases,precs,setPrecs,pushUndo,ov,setOv,propType,setProp
     <div style={{...S.h2,marginTop:16}}>평가전례 <span style={{fontWeight:400,fontSize:11,color:"#64748b",marginLeft:6}}>{precs.length}건</span></div>
     {precs.length>0&&(<div style={{overflowX:"auto"}}>{precs.filter(p=>dateAfterWarn(p.baseDate,ov)).length>0&&<div style={{background:"#fef2f2",border:"1px solid #fecaca",color:"#b91c1c",borderRadius:6,padding:"6px 10px",marginBottom:6,fontSize:12,fontWeight:600}}>⚠️ 작성일자/기준시점 이후 평가선례 {precs.filter(p=>dateAfterWarn(p.baseDate,ov)).length}건 — 기준시점을 확인하세요</div>}
       <table ref={crP.ref} className={crP.cls} style={{...S.tbl,...crP.style}}>{crP.cols}<thead><tr>
-        <th style={{...S.th,width:24}}>{crP.grip(0)}</th><th style={{...S.th,width:28}}>표시{crP.grip(1)}</th><th style={S.th}>기호{crP.grip(2)}</th>
+        <th style={{...S.th,width:24}}>{crP.grip(0)}</th><th style={{...S.th,width:28}}>표시<ShowAll label="평가전례" list={precs} onSet={togAllP}/>{crP.grip(1)}</th><th style={S.th}>기호{crP.grip(2)}</th>
         <PSortTh i={3} label="소재지" sortKey="location"/>
         <th style={S.th}>동/층/호{crP.grip(4)}</th>
         <PSortTh i={5} label="건물명" sortKey="buildingName"/>
