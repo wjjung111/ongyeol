@@ -317,6 +317,7 @@
   td.op-c{text-align:center;white-space:nowrap;font-size:11px;color:var(--a-ink);}
   td.op-c label{cursor:pointer;display:inline-flex;align-items:center;gap:3px;}
   td.op-c.off{color:#b91c1c;}
+  input.op-all{display:block;margin:2px auto 0;cursor:pointer;}
   #tblTrade .op-off,#tblAppr tr.op-off td:not(.op-c){opacity:.4;}
   #stdTbl tr.std-off td:not(.jud-c){opacity:.4;}   /* 선택 안 한 비교표준지 — 흐리게 */
   .kp{display:block;width:100%;height:22px;border:1px dashed #94a3b8;border-radius:3px;font-size:11px;font-family:inherit;padding:2px 4px;resize:none;overflow:hidden;white-space:nowrap;text-align:center;line-height:16px;color:#2563eb;background:#fff;}
@@ -3482,7 +3483,7 @@ function renderTrade(){
       +(i===ui?' <span class="undo" title="방금 '+(u.spliced?'삭제':'비움')+'한 거래사례 #'+(u.i+1)+'('+attr(u.data.loc||'내용 없음')+') 복구" onclick="undoTrade()">↩</span>':'')+'</th>';}).join('')+'</tr>';
   // 의견서 표시 — 끄면 의견서 거래사례 표·위치도에서 빠진다(집건 「표시」 체크와 같은 뜻, 2026-11-03)
   var usedT=opUsedSafe().t;opClearUsed('t',usedT);var hidT=opHiddenList('t');
-  h+='<tr><th class="rowh" title="끄면 이 사례는 의견서 거래사례 표와 위치도에 나가지 않습니다. 의견서 번호(거래사례#)는 남은 사례끼리 차례로 다시 매깁니다. 산정에 선정된 사례는 끌 수 없습니다.">의견서<br>표시</th>'+TRADES.map(function(c,i){
+  h+='<tr><th class="rowh" title="끄면 이 사례는 의견서 거래사례 표와 위치도에 나가지 않습니다. 의견서 번호(거래사례#)는 남은 사례끼리 차례로 다시 매깁니다. 산정에 선정된 사례는 끌 수 없습니다.">의견서<br>표시'+opAllBox('t',hidT,usedT)+'</th>'+TRADES.map(function(c,i){
     return opCheckCell('t',i,hidT,usedT);}).join('')+'</tr>';
   // kais 붙여넣기 칸 하나 — 토지 행·건물 행을 한꺼번에 붙여도, 같은 칸에 하나씩 차례로 붙여도 한 사례로 합친다(2026-11-24, 종전 토지/건물 두 칸)
   h+='<tr><th class="rowh" style="font-weight:600;color:#475569;font-size:11px" title="KAIS 실거래 엑셀의 토지 행·건물 행을 머리글째 복사해 붙이세요. 한꺼번에 붙여도 되고, 같은 칸에 토지 → 건물 순서로 하나씩 붙여도 한 사례로 합쳐집니다.">kais</th>'+TRADES.map(function(c,i){
@@ -3511,7 +3512,7 @@ function renderTrade(){
   // 비고: 사례별 자유 메모 — 하나라도 적으면 의견서 거래사례 표 맨 아래 '비 고' 행으로 나간다(2026-10-29)
   h+='<tr><th class="rowh" title="사례에 대한 메모 — 적으면 의견서 거래사례 표 맨 아래 \'비 고\' 행에 그대로 들어갑니다">비고</th>'+TRADES.map(function(c,i){
     return '<td><input value="'+attr(c.note||'')+'" placeholder="자유 입력" oninput="tradeIn('+i+',\'note\',this.value)"></td>';}).join('')+'</tr>';
-  var tblT=document.getElementById('tblTrade');tblT.innerHTML=h;
+  var tblT=document.getElementById('tblTrade');tblT.innerHTML=h;opAllSync();
   // 끈 사례 열은 흐리게(의견서 표시 칸만 또렷이)
   hidT.forEach(function(off,i){if(!off)return;
     Array.prototype.forEach.call(tblT.rows,function(tr){var cell=tr.cells[i+1];if(cell&&!cell.classList.contains('op-c'))cell.classList.add('op-off');});});
@@ -3645,7 +3646,7 @@ function apprHasData(a){return a&&['loc','use','jimok','cond','road','unit','bas
 function renderAppr(){
   while(APPRS.length<3)APPRS.push({});   // 기본 화면은 항상 빈 3행(거래사례와 같은 규격)
   var usedA=opUsedSafe().a;opClearUsed('a',usedA);var hidA=opHiddenList('a');
-  var h='<tr><th style="width:22px"></th><th>선정</th><th title="끄면 이 사례는 의견서 평가사례 표와 위치도에 나가지 않습니다. 기호가 기본 순서(a·b·c…)면 의견서에서는 남은 사례끼리 다시 매깁니다. 산정에 선정된 사례는 끌 수 없습니다." style="font-size:11px;line-height:1.15">의견서<br>표시</th><th style="font-weight:600;color:#475569;font-size:11px;line-height:1.15">kapa<br>hub</th>'+APPR_COLS.map(function(c){return '<th class="ac-'+c[1]+'">'+c[0]+(c[1]==='road'?roadAutoBtn('a'):'')+'</th>';}).join('')+'<th></th></tr>';
+  var h='<tr><th style="width:22px"></th><th>선정</th><th title="끄면 이 사례는 의견서 평가사례 표와 위치도에 나가지 않습니다. 기호가 기본 순서(a·b·c…)면 의견서에서는 남은 사례끼리 다시 매깁니다. 산정에 선정된 사례는 끌 수 없습니다." style="font-size:11px;line-height:1.15">의견서<br>표시'+opAllBox('a',hidA,usedA)+'</th><th style="font-weight:600;color:#475569;font-size:11px;line-height:1.15">kapa<br>hub</th>'+APPR_COLS.map(function(c){return '<th class="ac-'+c[1]+'">'+c[0]+(c[1]==='road'?roadAutoBtn('a'):'')+'</th>';}).join('')+'<th></th></tr>';
   APPRS.forEach(function(a,i){
     h+='<tr data-i="'+i+'"'+(hidA[i]?' class="op-off"':'')+' ondragover="apprDragOver(event,'+i+')" ondragleave="apprDragLeave(event)" ondrop="apprDrop(event,'+i+')">'
       +'<td class="grip-c" draggable="true" title="끌어서 위아래로 옮기기 — 기호(a·b·c…)는 자리 순서대로 다시 매겨집니다"'
@@ -3658,7 +3659,7 @@ function renderAppr(){
       h+='<td class="ac-'+c[1]+'">'+(c[1]==='loc'?'<div class="loc-w">'+inp+relBtn('a',i,a)+'</div>':inp)+'</td>';});
     h+='<td><span class="del" title="이 사례 비우기/삭제" onclick="delAppr('+i+')">✕</span></td></tr>';
   });
-  document.getElementById('tblAppr').innerHTML=h;
+  document.getElementById('tblAppr').innerHTML=h;opAllSync();
   markFutureCases();
 }
 
@@ -3694,6 +3695,21 @@ function opCheckCell(kind,i,hid,used){
   var lab=kind==='t'?(off?'제외':'의견서 '+no):(off||same?'':no);
   return '<td class="op-c'+(off?' off':'')+'" title="'+attr(tip)+'"><label><input type="checkbox" class="op-ck" '+(off?'':'checked ')+(lock?'disabled ':'')
     +'onchange="togOpShow(\''+kind+'\','+i+',this.checked)">'+(lab?'<span>'+lab+'</span>':'')+'</label></td>';
+}
+// 머리 칸 「의견서 표시」 전체 체크·해제(2026-12-28) — 선정된 사례는 해제해도 남고, 빈 칸엔 _hide를 달지 않는다(나중에 붙여넣은 사례가 숨은 채 들어가지 않게)
+function opAllTargets(kind,used){var has=kind==='t'?tradeHasData:apprHasData;return caseArr(kind).map(function(o,i){return i;}).filter(function(i){return !used[i]&&has(caseArr(kind)[i]);});}
+function opAllBox(kind,hid,used){
+  var t=opAllTargets(kind,used),off=t.filter(function(i){return hid[i];}).length,all=!off,some=off>0&&off<t.length;
+  var tip=!t.length?'전체 체크·해제할 사례가 없습니다(선정된 사례는 항상 나감)':(all?'누르면 전체 해제':'누르면 전체 체크')+' — 선정된 사례는 해제해도 남습니다';
+  return '<input type="checkbox" class="op-all'+(some?' some':'')+'" aria-label="'+(kind==='t'?'거래사례':'평가사례')+' 전체 의견서 표시" title="'+attr(tip)+'" '+(all?'checked ':'')+(t.length?'':'disabled ')+'onchange="togOpAll(\''+kind+'\','+!all+')">';
+}
+function opAllSync(){Array.prototype.forEach.call(document.querySelectorAll('input.op-all'),function(c){c.indeterminate=c.classList.contains('some');});}
+function togOpAll(kind,on){
+  var arr=caseArr(kind);
+  if(on)arr.forEach(function(o){if(o)delete o._hide;});
+  else opAllTargets(kind,opUsedSafe()[kind]).forEach(function(i){arr[i]._hide=true;});
+  renderTrade();renderAppr();saveForm();
+  if(MAPV)mapOpen();
 }
 function togOpShow(kind,i,on){
   var o=caseArr(kind)[i];if(!o)return;
