@@ -40,6 +40,11 @@ check('s3r86w8a.html V2GWAL_TPL_B64',Buffer.from(jip.match(/V2GWAL_TPL_B64\s*=\s
 // 집건 — {{심사자}}에 이름(심사자·평가사)을 넣지 않는다
 const line=jip.split('\n').find(l=>l.includes('v["심사자"]='));
 assert(line,'집건 심사자 토큰 줄');
-assert(line.includes('v["심사자"]="\\u3000\\u3000\\u3000";'),'집건 심사자 = 전각 빈칸 3개');
+assert(line.includes('v["심사자"]="\\u3000 \\u3000 \\u3000";'),'집건 심사자 = 전각 빈칸 3개와 사이 빈칸(토건·입주권과 같은 (인) 자리)');
 assert(!/v\["심사자"\]=[^;]*(reviewerName|appraiserName)/.test(line),'집건 심사자에 이름 변수 없음');
+// 여러 호수 통합본(2026-12-28) — 이름 칸이 비면 전각 빈칸 3개, 틀의 빈칸 수로 (인)이 토건과 같은 자리에 온다
+const mjs=fs.readFileSync(path.join(root,'arap_multi_hwpx.js'),'utf8');
+for(const [k,v] of [['감정평가사','appraiserName'],['심사자','reviewerName']])assert(mjs.includes(`'${k}':ov.${v}||'\\u3000\\u3000\\u3000'`),'여러 호수 '+k+' 빈칸 폭');
+const mr=reviewerRuns(unzipEntry(fs.readFileSync(path.join(root,'templates/jiphap_multi_res.hwpx')),'Contents/section0.xml').toString('utf8'));
+assert.deepEqual(mr,['심 사 자'+' '.repeat(58),'{{심사자}}','   (인)'],'여러 호수 심사자 줄');
 console.log('ok gwal_no_reviewer_name');
