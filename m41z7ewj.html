@@ -363,7 +363,7 @@
 <script src="arap_bldrgst.js?v=20261207a"></script><!-- 주소 검색: 건축물대장 조회와 같은 모듈(ArapBldrgst.search, V-World 지번/도로명 → 필지 후보) -->
 <script src="arap_apt_nearby.js?v=20261223a"></script><!-- 주변 단지: 거리, 시군구 고르기, 세대수 -->
 <script src="arap_apt_sise.js?v=20261223a"></script>
-<script src="arap_sync.js?v=20261223a"></script><!-- 조회 기록 폰·PC 동기화(집건·토건과 같은 토큰·같은 비공개 Gist, 파일만 arap_sync_aptsise.json) -->
+<script src="arap_sync.js?v=20261230a"></script><!-- 조회 기록 폰·PC 동기화(집건·토건과 같은 토큰·같은 비공개 Gist, 파일만 arap_sync_aptsise.json) -->
 <script src="arap_tblcopy.js?v=20261207a"></script><!-- 거래표 줄 누르면 선택 → 아래 막대 「📋 복사」 = 제목 줄 붙여 스프레드시트 모양으로 --><!-- 엔진 고치면 v 올리기(Pages 캐시) -->
 <script>
 (function(){
@@ -657,63 +657,75 @@ async function calc(aptPick, parcel, keepSort){
   } finally { $('go').disabled = false; $('go').textContent = '계산'; }
 }
 
-/* ── 조회 기록: 이 브라우저(localStorage)에 최근 100건 + 연결돼 있으면 폰·PC 동기화(HSYNC, 2026-12-23). 같은 입력(주소, 동, 호, 층, 면적, 작성일, 고른 단지)이면 덮어씀.
+/* ── 조회 기록: 이 브라우저(IndexedDB)에 최근 100건 + 연결돼 있으면 폰·PC 동기화(HSYNC, 2026-12-23). 같은 입력(주소, 동, 호, 층, 면적, 작성일, 고른 단지)이면 덮어씀.
       누르면 다시 조회하지 않고 저장된 결과(입력값, 거래표, 집계 체크, 정렬)를 그대로 보여줌. ── */
 const HIST_KEY = 'arap-apt-sise-history', HIST_MAX = 100;
 let curHist = null;
 const histHasResult = h => { try { return A.summarize(h.res.rows).n > 0; } catch (e) { return false; } };
-function histLoad(){
-  let v; try { v = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (e) { v = []; }
-  if (!Array.isArray(v)) v = [];
-  const ok = v.filter(histHasResult); // 결과 없는 기록(면적 고르기 전, 실패)은 빼고 저장소도 정리
-  if (ok.length !== v.length) { try { localStorage.setItem(HIST_KEY, JSON.stringify(ok)); } catch (e) {} }
-  return ok;
-}
-function histSave(list){
-  for (let n = list.length; n >= 0; n = n ? Math.floor(n * 0.8) : -1){ // 용량이 넘치면 오래된 것부터 덜어냄
-    try { localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, n))); return true; } catch (e) {}
-  }
-  return false;
-}
-// 삭제 표시 {key: 삭제 시각} — 다른 기기에 남은 같은 기록도 지우고, 되살아나지 않게
-const HIST_DEL = 'arap-apt-sise-history-del', HIST_SYNC_CHARS = 2000000;
+const HIST_DEL = HIST_KEY + '-del';
 const histU = h => h.u || h.t || 0;
-function histDels(){ try { const d = JSON.parse(localStorage.getItem(HIST_DEL) || '{}'); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch (e) { return {}; } }
+let histState = {recs: [], dels: {}}, histDb, histError = '';
+// 화면에서 바꾼 거래표가 저장된 원본까지 바꾸지 않도록 열 때만 복제한다.
+function histLoad(){ return histState.recs.slice(); }
+function histDels(){ return {...histState.dels}; }
+function histFailure(e){
+  console.error('조회 기록 저장 실패', e);
+  histError = '⚠️ 이 기기에 기록을 저장하지 못했어요. 창을 닫기 전에 저장공간을 확인하고 다시 동기화해 주세요.';
+  paintSync();
+}
+// 여러 탭의 변경과 삭제 표시를 같은 트랜잭션 안에서 합친다.
+function histCommit(){
+  return new Promise((resolve, reject) => {
+    if (!histDb) return reject(new Error('조회 기록 저장소를 열 수 없어요'));
+    const tx = histDb.transaction('history', 'readwrite'), store = tx.objectStore('history');
+    const get = store.get('current');
+    let saved;
+    get.onsuccess = () => {
+      saved = ArapSyncRecs._merge(histState, get.result, HIST_MAX);
+      store.put(saved, 'current');
+    };
+    tx.onabort = () => reject(tx.error || new Error('조회 기록 저장 중단'));
+    tx.oncomplete = () => {
+      histState = ArapSyncRecs._merge(histState, saved, HIST_MAX);
+      histError = '';
+      paintHist(); paintSync(); resolve();
+    };
+  });
+}
+async function histInit(){
+  const old = localStorage.getItem(HIST_KEY), del = localStorage.getItem(HIST_DEL);
+  const recs = JSON.parse(old || '[]'), dels = JSON.parse(del || '{}');
+  histState = ArapSyncRecs._merge(histState, {recs: recs.filter(histHasResult), dels}, HIST_MAX);
+  histDb = await new Promise((resolve, reject) => {
+    const req = indexedDB.open(HIST_KEY, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('history');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  await histCommit();
+  // 이전 버전 탭이 그 사이 바꾼 기록은 다음 실행 때 가져온다.
+  if (old && localStorage.getItem(HIST_KEY) === old) localStorage.removeItem(HIST_KEY);
+  if (del && localStorage.getItem(HIST_DEL) === del) localStorage.removeItem(HIST_DEL);
+}
+const histReady = histInit().catch(histFailure);
+function histSave(recs, dels = histDels()){
+  histState = {recs, dels};
+  histReady.then(histCommit).catch(histFailure);
+}
 // 고친 시각: 앞 값보다 늘 크고, 두 기기가 같은 값을 만들지 않게 소수점 아래를 섞음
 const histNow = min => Math.max(Date.now(), (min || 0) + 1) + Math.random() * 0.9;
 function histDelete(id){
   const list = histLoad(), h = list.find(z => z.id === id);
   if (!h) { paintHist(); return; }
   const d = histDels(); d[h.key] = histNow(histU(h));
-  histSave(list.filter(z => z.id !== id)); // 목록을 먼저 줄여야 저장공간이 꽉 찼어도 삭제 표시가 들어감
-  try { localStorage.setItem(HIST_DEL, JSON.stringify(d)); }
-  catch (e) { histSave(list); showMsg('저장공간이 가득 차 삭제하지 못했어요.'); return; }
+  histSave(list.filter(z => z.id !== id), d);
   if (curHist === id) curHist = null;
   paintHist(); if (HSYNC) HSYNC.touch();
 }
-// 동기화로 합친 목록을 이 기기에 반영. 저장공간(집건·토건과 같이 씀)을 다 차지하지 않게, 새로 받는 기록은 약 200만 글자까지만 — 넘친 기록은 다른 기기와 백업에 그대로 있음
-let histMiss = 0; // 저장공간이 모자라 이 기기에 못 넣은 기록 수(상태 줄에 표시)
+// 동기화로 합친 목록과 삭제 표시를 함께 저장한다.
 function histApply(m){
-  const before = histLoad(), have = new Set(before.map(h => h.key)), sig = l => l.map(h => h.id + ':' + histU(h)).join();
-  let room = HIST_SYNC_CHARS - before.reduce((n, h) => n + JSON.stringify(h).length, 0);
-  const list = m.recs.filter(h => {
-    if (have.has(h.key)) return true;
-    room -= JSON.stringify(h).length; return room >= 0;
-  });
-  try { localStorage.setItem(HIST_DEL, JSON.stringify(m.dels)); } catch (e) {}
-  histMiss = m.recs.length - list.length;
-  if (sig(list) === sig(before)) return;
-  const cur = before.find(h => h.id === curHist);
-  // 저장공간이 모자라면 새로 받은 기록만 오래된 것부터 덜어냄. 이 기기에 있던 기록은 버리지 않음(아직 안 올라간 것일 수 있음)
-  for (;;){
-    try { localStorage.setItem(HIST_KEY, JSON.stringify(list)); break; } catch (e) {}
-    let i = list.length - 1; while (i >= 0 && have.has(list[i].key)) i--;
-    if (i < 0){ // 고친 내용조차 못 넣음 — 옛 화면이 다른 기기에서 고친 걸 덮지 않게 연결만 끊음
-      const n = m.recs.find(h => cur && h.key === cur.key); if (cur && (!n || histU(n) > histU(cur))) curHist = null;
-      histMiss = Math.max(1, m.recs.filter(h => !before.some(b => b.key === h.key && histU(b) === histU(h))).length); paintHist(); return;
-    }
-    list.splice(i, 1); histMiss++;
-  }
+  const cur = histState.recs.find(h => h.id === curHist), list = m.recs;
+  histState = m;
   if (cur){
     const now = list.find(h => h.key === cur.key);
     curHist = now ? now.id : null;
@@ -725,6 +737,7 @@ function histApply(m){
     }
   }
   paintHist();
+  return histCommit().catch(e => { histFailure(e); throw new Error(histError.slice(3)); });
 }
 // 조회 기간(년) — 예전 기록·마지막 입력은 「5년까지」 체크(long5)로 저장돼 있음
 const yearsOf = i => { const y = +(i && i.years); return y === 5 || y === 7 ? y : (i && i.long5 ? 5 : 3); };
@@ -800,7 +813,7 @@ function histOpen(id){
   if (i.mode === 'paste') $('paste').value = i.paste || '';
   document.querySelector(`[data-mode=${i.mode === 'paste' ? 'paste' : 'api'}]`).click();
   paintBaseHint();
-  last = h.res; sortK = h.sortK || null; sortDir = h.sortDir || 1; curHist = id;
+  last = structuredClone(h.res); sortK = h.sortK || null; sortDir = h.sortDir || 1; curHist = id;
   setNearCtx(null);
   selAreas = (h.res.sameAreas || []).slice();
   curParcel = h.res.parcel || null;
@@ -817,11 +830,11 @@ function histOpen(id){
 }
 
 /* 조회 기록 폰·PC 동기화 — 집건·토건 「GitHub 자동 백업」과 같은 토큰·같은 비공개 Gist. 엔진은 arap_sync.js ArapSyncRecs */
-const HSYNC = window.ArapSyncRecs ? ArapSyncRecs.create({file: 'arap_sync_aptsise.json', max: HIST_MAX, read: () => ({recs: histLoad(), dels: histDels()}), apply: histApply, valid: histHasResult}) : null;
+const HSYNC = window.ArapSyncRecs ? ArapSyncRecs.create({file: 'arap_sync_aptsise.json', max: HIST_MAX, ready: histReady, read: () => ({recs: histLoad(), dels: histDels()}), apply: histApply, valid: histHasResult}) : null;
 function paintSync(){
   const on = !!(HSYNC && HSYNC.token()), st = on ? HSYNC.getStatus() || '☁️ 연결됨' : HSYNC ? HSYNC.getStatus() : '', err = st.startsWith('⚠️');
-  $('histNote').textContent = on || err ? st + (err ? '' : histMiss ? ` · 저장공간이 모자라 ${histMiss}건은 이 기기에 못 받음` : ' · 최근 100건') : '이 브라우저에만 저장 · 최근 100건';
-  $('histNote').classList.toggle('err', err);
+  $('histNote').textContent = histError || (on || err ? st + (err ? '' : ' · 최근 100건') : '이 브라우저에만 저장 · 최근 100건');
+  $('histNote').classList.toggle('err', !!histError || err);
   $('histSync').style.display = HSYNC ? '' : 'none';
   $('hsNow').classList.toggle('hidden', !on); $('hsPhone').classList.toggle('hidden', !on);
   $('hsOpen').textContent = on ? '토큰 바꾸기' : '폰·PC 동기화 연결';
