@@ -204,7 +204,7 @@
     if(!o||!Array.isArray(o.recs)||!o.recs.every(function(r){return r&&r.id&&r.key&&recU(r)>0;}))throw new Error('동기화 자료를 못 읽었어요');
     return {recs:o.recs,dels:o.dels||{}};
   }
-  /* cfg: {file, max, read()=>{recs,dels}, apply(merged), valid(rec)} — read·apply는 동기 함수(합치는 사이 다른 저장이 끼지 않게) */
+  /* cfg: {file, max, read()=>{recs,dels}, apply(merged), valid(rec)} — ready 이후 read와 apply 호출 사이에는 대기하지 않음 */
   function createRecs(cfg){
     var timer=null,dirty=false,running=null,later=false,lastPush=0,lastSync=0,retryAt=0,status='',listeners=[];
     function token(){return lsGet(TOKEN_KEY)||'';}
@@ -222,7 +222,9 @@
       }
       if(token()!==t)return;             // 받는 사이 연결을 끊었으면 그만
       dirty=false;
-      var m=mergeRecs(cfg.read(),remote,cfg.max);cfg.apply(m);
+      if(cfg.ready)await cfg.ready;
+      var m=mergeRecs(cfg.read(),remote,cfg.max);await cfg.apply(m);
+      if(token()!==t)return;
       if(remote?recsSig(m)===recsSig(remote):!m.recs.length&&!Object.keys(m.dels).length)return;
       dirty=true;lastPush=Date.now();
       var files={};files[cfg.file]={content:await recsPack(m)};

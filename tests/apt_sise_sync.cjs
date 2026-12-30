@@ -39,6 +39,15 @@ const rone={SttsApiTblData:[{head:[]},{row:[{CLS_ID:530038,DTA_VAL:100,CLS_FULLN
       await p.evaluate(()=>document.getElementById('go').click());await p.waitForFunction(()=>document.getElementById('go').textContent==='계산',null,{timeout:20000});await p.waitForTimeout(400);};
     const names=p=>p.$$eval('#histList .hopen b',a=>a.map(x=>(x.textContent.match(/10-(\d+)/)||[])[1]));
     const now=async p=>{await p.evaluate(()=>document.getElementById('hsNow').onclick());await p.waitForFunction(()=>/동기화됨|⚠️/.test(document.getElementById('histNote').textContent),null,{timeout:10000});};
+    const stored=p=>p.evaluate(()=>new Promise((resolve,reject)=>{
+      const req=indexedDB.open('arap-apt-sise-history');
+      req.onerror=()=>reject(req.error);
+      req.onsuccess=()=>{
+        const db=req.result, get=db.transaction('history').objectStore('history').get('current');
+        get.onsuccess=()=>{db.close();resolve(get.result);};
+        get.onerror=()=>reject(get.error);
+      };
+    }));
     const cloud=p=>p.evaluate(t=>ArapSyncRecs._unpack(t),gists.G1.files[FILE].content);
 
     const pc=await device({viewport:{width:1500,height:1000}});
@@ -74,7 +83,7 @@ const rone={SttsApiTblData:[{head:[]},{row:[{CLS_ID:530038,DTA_VAL:100,CLS_FULLN
     await phone.evaluate(()=>document.querySelector('#tbody input[type=checkbox]').click());await now(phone);await now(pc);
     assert.match(await pc.textContent('#msg'),/다른 기기에서 이 기록을 고쳤어요/);
     await pc.evaluate(()=>document.querySelectorAll('#tbody input[type=checkbox]').forEach(x=>x.click()));   // ⑨
-    assert.equal(await pc.evaluate(()=>JSON.parse(localStorage.getItem('arap-apt-sise-history'))[0].res.rows.filter(r=>!r.include).length),1,'옛 화면이 덮지 않음');
+    assert.equal((await stored(pc)).recs[0].res.rows.filter(r=>!r.include).length,1,'옛 화면이 덮지 않음');
     await pc.click('#msg button');
     assert.equal(await pc.evaluate(()=>[...document.querySelectorAll('#tbody input[type=checkbox]')].filter(x=>!x.checked).length),1);
     // 바뀐 게 없으면 올리지 않음
@@ -91,10 +100,10 @@ const rone={SttsApiTblData:[{head:[]},{row:[{CLS_ID:530038,DTA_VAL:100,CLS_FULLN
     assert.match(await pc.textContent('#histNote'),/⚠️/);assert.equal(patches,k);assert.equal((await names(pc)).length,5);gists.G1.files[FILE]=good;
     // ⑩ 공개 Gist
     gists.G1.public=true;await calc(pc,'606');await now(pc);assert.match(await pc.textContent('#histNote'),/공개/);assert.equal(patches,k);gists.G1.public=false;
-    // ⑪ PC 저장공간 가득 → 폰의 새 기록은 못 받아도 PC 기록 6건은 그대로, 폰 기록은 백업에 있음. 공간이 나면 받음
+    // ⑪ localStorage가 가득 차도 IndexedDB로 수신 및 삭제 가능
     await calc(phone,'707');await now(phone);
     await pc.evaluate(()=>{let s='x'.repeat(1e6),i=0;for(;s.length;){try{localStorage.setItem('fill'+i++,s);}catch(e){s=s.slice(0,s.length>>1);}}});
-    const old6=await names(pc);assert.equal(old6.length,6);await now(pc);assert.deepEqual(await names(pc),old6,'가득 차도 안 버림');assert.match(await pc.textContent('#histNote'),/1건은 이 기기에 못 받음/);
+    const old6=await names(pc);assert.equal(old6.length,6);await now(pc);assert.equal((await names(pc)).length,7);assert.ok((await names(pc)).includes('707'));
     assert.equal((await cloud(pc)).recs.length,7);
     await pc.evaluate(()=>[...document.querySelectorAll('#histList li')].find(l=>/10-101/.test(l.textContent)).querySelector('.hdel').click());   // 가득 차도 삭제 표시는 저장됨
     await pc.evaluate(()=>{Object.keys(localStorage).filter(x=>/^fill/.test(x)).forEach(x=>localStorage.removeItem(x));});
@@ -104,6 +113,32 @@ const rone={SttsApiTblData:[{head:[]},{row:[{CLS_ID:530038,DTA_VAL:100,CLS_FULLN
     const p2=await pc.context().newPage();let q='';p2.on('dialog',d=>{q=d.message();d.dismiss();});await p2.goto(URL0+evil);
     assert.match(q,/연결할까요/);assert.equal(await p2.evaluate(()=>localStorage.getItem('arap-gh-token')+location.hash),'TOK');await p2.close();
     if(process.env.SYNC_SHOT){await now(pc);await pc.screenshot({path:process.env.SYNC_SHOT+'_pc.png'});await phone.evaluate(()=>{document.getElementById('histPanel').classList.add('open');scrollTo(0,0);});await phone.screenshot({path:process.env.SYNC_SHOT+'_phone.png'});}
+    // 기존 20건 + 원격 43건. 이전 200만 글자 제한을 초과해도 오프라인 재실행 시 유지.
+    const legacy=await device();
+    await legacy.addInitScript(()=>{
+      localStorage.setItem('arap-user-name','테스트');
+      if(localStorage.getItem('seeded'))return;
+      const recs=Array.from({length:20},(_,i)=>({id:'r'+i,key:'k'+i,t:i+1,res:{rows:[{include:true,subjectPrice:1,apt:'테스트'}],memo:'가'.repeat(100000)}}));
+      localStorage.setItem('arap-apt-sise-history',JSON.stringify(recs));
+      localStorage.setItem('arap-apt-sise-history-del',JSON.stringify({gone:100}));
+      localStorage.setItem('seeded','1');
+    });
+    await legacy.goto(URL0);
+    await legacy.waitForFunction(()=>document.querySelectorAll('#histList .hopen').length===20);
+    assert.equal(await legacy.evaluate(()=>localStorage.getItem('arap-apt-sise-history')),null);
+    gists.G1.files[FILE].content=await legacy.evaluate(async()=>{
+      const recs=Array.from({length:43},(_,i)=>({id:'new'+i,key:'new'+i,t:30+i,res:{rows:[{include:true,subjectPrice:1,apt:'신규'}],memo:'나'.repeat(100000)}}));
+      localStorage.setItem('arap-gh-token','TOK');
+      localStorage.setItem('arap-gh-gist-id','G1');
+      return ArapSyncRecs._pack({recs,dels:{}});
+    });
+    await now(legacy);
+    assert.equal((await names(legacy)).length,63);
+    await legacy.evaluate(()=>localStorage.removeItem('arap-gh-token'));
+    await legacy.reload();
+    await legacy.waitForFunction(()=>document.querySelectorAll('#histList .hopen').length===63);
+    assert.equal((await stored(legacy)).dels.gone,100);
+    await legacy.close();
     assert.deepEqual(errors,[]);console.log('조회 기록 폰·PC 동기화 OK',asks.length);
   }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
