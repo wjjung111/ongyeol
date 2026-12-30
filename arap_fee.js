@@ -94,5 +94,18 @@ function specialMode(text){
   var t=String(text==null?'':text).replace(/[\s()（）\[\]]/g,'').replace(/요율|수수료/g,'').replace(/[‐‑‒–—−~∼～]/g,'-');
   var m=t.match(/(상한|기준)-?(하한|기준)/);return m&&m[1]!==m[2]?m[1]+'-'+m[2]:'';
 }
-window.ArapFee={specialMode:specialMode,calc:calc,statementText:statementText,parse:parse,check:check,scanSaved:scanSaved,TABLE:TABLE};
+// 접수 캡처에서 인식한 착수금·특용비·요율(feeDownPayment·feeSpecial·feeBasis) → 집건 청구서 칸에 넣을 값. 넣을 게 없으면 null
+//  - prev 없이: 비어 있는 칸만(탭을 열 때) / prev(인식 전 ov)와 함께: 이번에 달라진 인식값은 칸에 있던 값 대신 넣는다(자동 인식 때)
+function recognizedPatch(ov,prev){
+  var out={},any=false,txt=function(v){return v==null?'':String(v).trim();};
+  var money=function(t){var d=t.replace(/,/g,'');return /^\d+$/.test(d)?won(+d):d;};
+  var basis=function(t){var m=t.match(/하한|기준|상한/);return m?m[0]:'';};
+  [['feeDownPayment','downPaymentInput',money],['feeSpecial','specialFeeInput',money],['feeBasis','feeBasisSel',basis]].forEach(function(f){
+    var t=txt(ov[f[0]]),v=t&&f[2](t);if(!v)return;
+    var fresh=!!prev&&t!==txt(prev[f[0]]);
+    if((fresh||txt(ov[f[1]])==='')&&ov[f[1]]!==v){out[f[1]]=v;any=true;}
+  });
+  return any?out:null;
+}
+window.ArapFee={specialMode:specialMode,recognizedPatch:recognizedPatch,calc:calc,statementText:statementText,parse:parse,check:check,scanSaved:scanSaved,TABLE:TABLE};
 })();
