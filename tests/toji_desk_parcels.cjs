@@ -32,7 +32,8 @@ const pct=(ev,d)=>{const p=(ev/d-1)*100;return (p>=0?'+':'−')+Math.abs(p).toFi
     await page.goto(base+'/토지건물.html',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.ArapTojiOpinion&&window.ArapTojiDocuments);
     // 1필지면 숨김
-    assert.equal(await page.locator('#deskParcels').isVisible(),false,'1필지 = 숨김');
+    await page.evaluate(()=>showTab('daesang'));
+    assert.equal(await page.locator('#deskParcels input.desk-in').count(),2,'1필지 토지건물 = 토지 + 건물');
     const f=await fixture(page);
     assert.equal(f.rows.length,2);
     await page.evaluate(()=>showTab('daesang'));
@@ -77,9 +78,37 @@ const pct=(ev,d)=>{const p=(ev/d-1)*100;return (p>=0?'+':'−')+Math.abs(p).toFi
     assert.equal(await page.locator('#ov_deskPrice').inputValue(),'150,000,000','토지만 합계');
     await page.evaluate(()=>setEvalKind('tb'));
     assert.equal(await page.locator('#ov_deskPrice').inputValue(),'350,000,000');
-    // 필지 2 삭제 → 1필지 = 숨김(합계는 필지 1 + 건물)
+    // 필지 2 삭제 → 1필지 = 토지·건물 두 칸(합계는 필지 1 + 건물)
     await page.evaluate(()=>{window.confirm=()=>true;delLand(1);});
-    assert.equal(await box.isVisible(),false,'1필지가 되면 숨김');
+    assert.equal(await box.locator('input.desk-in').count(),2,'1필지 = 토지 + 건물');
+    assert.equal(await box.locator('.desk-hd b').textContent(),'토지·건물 탁상가격');
+    const ov=()=>page.locator('#ov_deskPrice').inputValue();
+    assert.equal(await ov(),'300,000,000','1필지 합계');
+    await page.evaluate(()=>{calcGongsi();calcFinal();sd();});
+    await box.locator('input[data-i="0"]').fill('120000000');await box.locator('input[data-i="-1"]').fill('180000000');
+    r=await page.evaluate(()=>({u:document.querySelector('.desk-u[data-i="0"]').textContent,d:document.querySelector('.desk-d[data-i="0"]').textContent,land:LAND_FINAL,side:document.getElementById('sd_deskList').textContent}));
+    assert.equal(r.u,'1,200,000원/㎡');assert.equal(r.d,pct(r.land,120000000));assert(r.side.includes('토지 · 120,000,000')&&r.side.includes('건물 · 180,000,000'),r.side);
+    if(process.env.SHOT1)await box.screenshot({path:process.env.SHOT1});
+    await page.evaluate(()=>setEvalKind('land'));assert.equal(await box.isVisible(),false,'1필지 토지만 = 숨김');assert.equal(await ov(),'120,000,000','토지만 = 토지 금액');
+    await page.evaluate(()=>setEvalKind('bld'));assert.equal(await ov(),'120,000,000','숨은 상태에서는 그대로');
+    await page.evaluate(()=>setEvalKind('tb'));await box.locator('input[data-i="0"]').fill('120000001');await box.locator('input[data-i="0"]').fill('120000000');
+    assert.equal(await ov(),'300,000,000');
+    await page.evaluate(()=>setEvalKind('bld'));assert.equal(await ov(),'180,000,000','건물만 = 건물 금액');
+    await page.evaluate(()=>setEvalKind('tb'));
+    // 저장·복원(1필지)
+    await box.locator('input[data-i="0"]').fill('130000000');await page.evaluate(()=>doSave());
+    await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.ArapTojiOpinion);
+    await page.evaluate(()=>{calcGongsi();renderBldCalc();calcFinal();showTab('daesang');});
+    assert.equal(await box.locator('input[data-i="0"]').inputValue(),'130,000,000');assert.equal(await box.locator('input[data-i="-1"]').inputValue(),'180,000,000');assert.equal(await ov(),'310,000,000');
+    // 직접 고친 탁상가격은 건을 다시 열어도 합계로 덮이지 않음(토지만·건물만으로 저장한 건)
+    for(const k of ['land','bld']){
+      await page.evaluate(k=>setEvalKind(k),k);await page.locator('#ov_deskPrice').fill('500000000');await page.evaluate(()=>doSave());
+      await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.ArapTojiOpinion);
+      assert.equal(await page.evaluate(()=>evalKind()),k);assert.equal(await ov(),'500,000,000',k+' 다시 열기');
+      await page.evaluate(()=>{setEvalKind('tb');showTab('daesang');restore();});   // 토지건물 화면에서 다시 불러오기
+      assert.equal(await ov(),'500,000,000');
+      await page.evaluate(()=>{setEvalKind('tb');showTab('daesang');});
+    }
     // 건물만 = 숨김
     await page.evaluate(()=>{addLand();renderLands();sd();});
     assert(await box.isVisible());

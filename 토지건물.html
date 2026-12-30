@@ -838,7 +838,7 @@
         </div>
         <!-- 평가목적 자산재평가면 의견서에 들어갈 문구 안내(2026-12-01, purposeUiRefresh) -->
         <div id="auditHint" class="audit-hint" style="display:none"></div>
-        <!-- 필지별 탁상가격(2026-11-29) — 필지가 둘 이상이면 필지마다(+건물) 넣고 합계가 위 탁상가격 칸으로. renderDeskParcels -->
+        <!-- 필지별 탁상가격(2026-11-29) — 필지가 둘 이상이면 필지마다(+건물), 하나면 토지·건물(2026-12-30) 넣고 합계가 위 탁상가격 칸으로. renderDeskParcels -->
         <div class="desk-pc" id="deskParcels" hidden></div>
       </div>
       </div>
@@ -5648,14 +5648,17 @@ function sd(){
 // 합계와 다르면 「⚠ 위 칸과 다름」만 표시. 필지별 탁상단가 = 탁상가격 ÷ 평가면적, 평가액 대비 = 그 필지 토지가액(결정 단가 기준).
 // 용도지역별로 나눈(구역) 건은 필지별 토지가액이 없어 대비 칸 「-」.
 var DESK_BLD='';
-function deskOn(){return !BLD_ONLY&&landParcelCount()>1;}
+// 필지가 하나여도 토지건물 평가면 「토지」「건물」 두 칸(2026-12-30 사용자 「토지 건물 탁상가격 각각 입력」)
+function deskOn(){return !BLD_ONLY&&(landParcelCount()>1||deskBldOn());}
+function deskOne(){return landParcelCount()<=1;}
 function deskParcelIdx(){var out=[];LANDS.forEach(function(L,i){if(!isSub(L))out.push(i);});return out;}
 function deskBldOn(){return !LAND_ONLY&&!BLD_ONLY;}
-function deskAny(){return deskParcelIdx().some(function(i){return hasV(LANDS[i]._desk);})||(deskBldOn()&&hasV(DESK_BLD));}
-function deskSum(){var s=0;deskParcelIdx().forEach(function(i){s+=num(LANDS[i]._desk);});if(deskBldOn())s+=num(DESK_BLD);return s;}
+function deskAny(){return (!BLD_ONLY&&deskParcelIdx().some(function(i){return hasV(LANDS[i]._desk);}))||(!LAND_ONLY&&hasV(DESK_BLD));}
+function deskSum(){var s=0;if(!BLD_ONLY)deskParcelIdx().forEach(function(i){s+=num(LANDS[i]._desk);});if(!LAND_ONLY)s+=num(DESK_BLD);return s;}
 function deskFmt(v){var d=String(v==null?'':v).replace(/[^\d]/g,'');return d?Number(d).toLocaleString('ko-KR'):'';}
 // 그 필지의 평가 면적·토지가액 — 나눈 줄(구분평가) 포함, 평가외 제외. 구역으로 나눴으면 필지별 값이 없어 면적만
 function deskParcelEval(i){
+  if(deskOne())return {area:deskLandArea(),total:window.LAND_FINAL||0};   // 필지 하나 = 토지 전체(구역으로 나눈 건도)
   var rows=((window.GONGSI_RESULT||{}).rows)||[],a=0,t=0,hit=false;
   rows.forEach(function(r){if(typeof r.key!=='number'||r.out||landParentIdx(r.key)!==i)return;hit=true;var d=landDecided(r);a+=num(d.size);t+=num(d.total);});
   return {area:hit?roundArea(a):landArea(LANDS[i]),total:hit?t:0};}
@@ -5674,18 +5677,19 @@ function deskSyncTotal(){var ov=document.getElementById('ov_deskPrice');if(!ov||
   var t=deskFmt(deskSum());if(ov.value!==t)ov.value=t;}
 function renderDeskParcels(){
   var box=document.getElementById('deskParcels'),lst=document.getElementById('sd_deskList');if(!box)return;
-  if(!deskOn()){box.hidden=true;box.innerHTML='';box.dataset.sig='';if(lst)lst.innerHTML='';return;}
+  if(!deskOn()){if(box.dataset.sig)deskSyncTotal();   // 토지만·건물만으로 바꿔 숨을 때도 합계는 남는 쪽만
+    box.hidden=true;box.innerHTML='';box.dataset.sig='';if(lst)lst.innerHTML='';return;}
   box.hidden=false;
   var sig=deskSig(),idx=deskParcelIdx(),bo=deskBldOn(),h=function(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;');};
   if(box.dataset.sig!==sig&&!box.contains(document.activeElement)){
     var had=box.dataset.sig;box.dataset.sig=sig;
     if(had)deskSyncTotal();   // 필지를 지우거나 평가대상(토지만)을 바꾸면 합계도 다시 — 건을 막 연 때(had 빈칸)는 저장된 값 그대로
-    var t='<div class="desk-hd"><b>필지별 탁상가격</b><span class="hint">넣으면 합계가 위 탁상가격 칸으로</span></div>';
+    var one=deskOne(),t='<div class="desk-hd"><b>'+(one?'토지·건물 탁상가격':'필지별 탁상가격')+'</b><span class="hint">넣으면 합계가 위 탁상가격 칸으로</span></div>';
     var row=function(no,ad,i,val,lab){return '<div class="desk-r"><div class="desk-t"><b>'+no+'</b><span title="'+esc(ad)+'">'+(h(ad)||'<span class="hint">(소재지 없음)</span>')+'</span>'
       +'<em class="desk-d" data-i="'+i+'" title="감정평가액 대비 = 감정평가액 ÷ 탁상가격 − 1"></em></div>'
       +'<div class="desk-v"><input class="desk-in" data-i="'+i+'" inputmode="numeric" placeholder="원" value="'+esc(val||'')+'" aria-label="'+lab+' 탁상가격" oninput="deskIn(this,'+i+')">'
       +'<span class="desk-u" data-i="'+i+'" title="탁상단가 = 탁상가격 ÷ 평가면적"></span></div></div>';};
-    idx.forEach(function(i){var L=LANDS[i];t+=row(landNo(i),((L['소재지']||'')+' '+(L['지번']||'')).trim(),i,L._desk,landNo(i)+'번 필지');});
+    idx.forEach(function(i){var L=LANDS[i];t+=row(one?'토지':landNo(i),((L['소재지']||'')+' '+(L['지번']||'')).trim(),i,L._desk,one?'토지':landNo(i)+'번 필지');});
     if(bo)t+=row('건물','건물 전체',-1,DESK_BLD,'건물');
     t+='<div class="desk-r desk-sum"><div class="desk-t"><b>합계</b><span id="deskSumC">-</span><em class="desk-d" id="deskSumD" title="감정평가액 대비"></em></div></div>'
       +'<div class="hint" id="deskWarn" style="margin-top:4px"></div>';
@@ -5697,7 +5701,7 @@ function renderDeskParcels(){
     var u=box.querySelector('.desk-u[data-i="'+i+'"]'),c=box.querySelector('.desk-d[data-i="'+i+'"]');
     if(u)u.textContent=(d&&E.area)?won(d/E.area)+'원/㎡':'';
     if(c)c.textContent=d?deskCmp(E.total,d):'';
-    if(d)side.push(landNo(i)+' · '+won(d)+(E.area?' ('+won(d/E.area)+'/㎡)':'')+(E.total?' '+deskCmp(E.total,d):''));});
+    if(d)side.push((deskOne()?'토지':landNo(i))+' · '+won(d)+(E.area?' ('+won(d/E.area)+'/㎡)':'')+(E.total?' '+deskCmp(E.total,d):''));});
   if(bo){var bd=num(DESK_BLD),B=window.BLD_RESULT||{},ba=num(B.size),bt=num(B.total);
     var u=box.querySelector('.desk-u[data-i="-1"]'),c=box.querySelector('.desk-d[data-i="-1"]');
     if(u)u.textContent=(bd&&ba)?won(bd/ba)+'원/㎡':'';if(c)c.textContent=bd?deskCmp(bt,bd):'';
@@ -5707,7 +5711,7 @@ function renderDeskParcels(){
   var sdd=document.getElementById('deskSumD');if(sdd)sdd.textContent=sum?deskCmp(total,sum):'';
   var w=document.getElementById('deskWarn'),ov=num(document.getElementById('ov_deskPrice').value);
   if(w){var bad=deskAny()&&ov!==sum;w.className=bad?'desk-warn':'hint';
-    w.textContent=bad?'⚠ 위 탁상가격 칸('+(ov?won(ov):'빈칸')+')이 필지별 합계와 다릅니다 — 필지 칸을 하나 고치면 합계로 맞춰집니다':'';}
+    w.textContent=bad?'⚠ 위 탁상가격 칸('+(ov?won(ov):'빈칸')+')이 아래 칸 합계와 다릅니다 — 아래 칸을 하나 고치면 합계로 맞춰집니다':'';}
   if(lst)lst.innerHTML=side.map(function(x){return '<div class="sd-desk-li">'+h(x)+'</div>';}).join('');
 }
 
@@ -6937,6 +6941,7 @@ function applyForm(o){
   CG_SPECIAL_MANUAL=o.cgSpecialManual===true;
   TRADES=o.TRADES||[];APPRS=o.APPRS||[];ETC=o.ETC||{type:'t',idx:-1};GA=o.GA||{idx:-1};window.BLD_STATE=o.BLD_STATE||{};
   try{gaCidToPicks();}catch(e){console.error('표준지별 거래사례 옮기기',e);}
+  deskReset();   // 저장된 탁상가격 그대로(평가대상 복원으로 합계를 다시 쓰지 않게)
   setEvalKind(o.landOnly===true?'land':o.bldOnly===true?'bld':'tb',true);
   // 그 밖의 사항 — 이 기능 전에 저장된 건(etcItems 없음)은 양식 기본 문구로
   ETC_ITEMS=Array.isArray(o.etcItems)?etcMigrate(o.etcItems.map(function(s){return String(s==null?'':s);})):etcDefaults();
